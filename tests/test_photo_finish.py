@@ -186,6 +186,7 @@ def test_race_first_green_cancels_pending(monkeypatch):
     monkeypatch.setattr(photo_finish, "patch_text", lambda raw, sources: "PATCH")
     monkeypatch.setattr(photo_finish, "solution_copy", lambda root, dest: None)
     monkeypatch.setattr(photo_finish, "apply_patch", lambda dest, patch: None)
+    monkeypatch.setattr(photo_finish, "validate_candidate", lambda *_: None)
 
     async def fake_pytest_run(dest, image, pythonpath, test):
         return 0, "1 passed"

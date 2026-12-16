@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Repair Race</title>
+    <link rel="stylesheet" href="/static/race.css">
+</head>
+<body>
+    <div class="app">
+        <header class="header">
+            <div class="header-left">
+                <h1>Repair Race</h1>
+                <span class="badge" id="stage-badge">Idle</span>
+            </div>
+            <div class="header-right">
+                <button id="start-btn" class="btn btn-primary">Start</button>
+                <button id="cancel-btn" class="btn btn-danger" disabled>Cancel</button>
+            </div>
+        </header>
+        <main class="main">
+            <section class="lanes" id="lanes"></section>
+            <aside class="auto-panel" id="auto-panel">
+                <h2>Auto-alone</h2>
+                <div class="auto-stats">
+                    <div class="stat">
+                        <span class="stat-label">Attempt</span>
+                        <span class="stat-value" id="auto-round">-</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-label">Time</span>
+                        <span class="stat-value" id="auto-time">-</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-label">Spend</span>
+                        <span class="stat-value" id="auto-spend">$0.0000</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-label">Status</span>
+                        <span class="stat-value" id="auto-status">Idle</span>
+                    </div>
+                </div>
+            </aside>
+        </main>
+        <footer class="footer">
+            <div class="note" id="note">Sandboxed</div>
+            <div class="winner" id="winner"></div>
+        </footer>
+    </div>
+    <script src="/static/race.js"></script>
+</body>
+</html>

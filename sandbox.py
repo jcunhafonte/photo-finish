@@ -8,11 +8,12 @@ import tokenize
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional, Set, Tuple
+
+from guard import validate_candidate as validate_candidate  # noqa: PLC0414
 
 
 def _validate_rel_path(p: str) -> str:
-    if p.startswith("/") or p.startswith("\\"):
+    if p.startswith(("/", "\\")):
         raise ValueError("absolute path not allowed")
     if "\\" in p:
         raise ValueError("backslash not allowed")
@@ -27,7 +28,7 @@ def _validate_rel_path(p: str) -> str:
 
 
 def canonicalize_rel_path(p: str) -> str:
-    if p.startswith("a/") or p.startswith("b/"):
+    if p.startswith(("a/", "b/")):
         p = p[2:]
     return _validate_rel_path(p)
 
@@ -37,9 +38,11 @@ def _is_test_path(p: str) -> bool:
     for part in parts:
         if part in ("tests", "test"):
             return True
-        if part.startswith("test_"):
+        if part.startswith(("test_", "pytest_")):
             return True
-        if part in ("conftest.py", "setup.py"):
+        if part.endswith(("_test.py", "_pytest.py")):
+            return True
+        if part in ("conftest.py", "pytest.py", "setup.py"):
             return True
     return False
 
@@ -58,6 +61,8 @@ def _is_forbidden_path(p: str) -> bool:
         if part in _FORBIDDEN_DIR_NAMES:
             return True
         if part.startswith(".env"):
+            return True
+        if part in ("config.py", "settings.py"):
             return True
     return False
 
@@ -84,7 +89,7 @@ class EditBlock:
     replacement: tuple[str, ...]
 
 
-def parse_blocks(raw: str, sources: Set[str]) -> list[EditBlock]:
+def parse_blocks(raw: str, sources: set[str]) -> list[EditBlock]:
     lines = raw.replace("\r\n", "\n").split("\n")
     search_marker, separator, replace_marker = "<<<<<<< SEARCH", "=======", ">>>>>>> REPLACE"
     markers = {search_marker, separator, replace_marker}
@@ -109,8 +114,7 @@ def parse_blocks(raw: str, sources: Set[str]) -> list[EditBlock]:
         if not lines[i].startswith("FILE: "):
             raise ValueError("expected FILE: path")
         path = _validate_rel_path(lines[i][len("FILE: "):])
-        name = path.rsplit("/", 1)[-1]
-        if _is_forbidden_path(path) or name.endswith("_test.py") or name in {"config.py", "settings.py"}:
+        if _is_forbidden_path(path):
             raise ValueError(f"forbidden path: {path}")
         if path not in sources:
             raise ValueError(f"path not allowed: {path}")
@@ -168,7 +172,7 @@ def _replace_block(text: str, block: EditBlock) -> str:
 
 
 def apply_blocks(
-    target: Path, raw: str, sources: Set[str]
+    target: Path, raw: str, sources: set[str]
 ) -> tuple[tuple[str, bytes], ...]:
     """Apply blocks to a candidate copy and return a key for its final changes."""
     blocks = parse_blocks(raw, sources)
@@ -204,7 +208,7 @@ def apply_blocks(
     return tuple(changes)
 
 
-def _parse_diff_git(line: str) -> Optional[Tuple[str, str]]:
+def _parse_diff_git(line: str) -> tuple[str, str] | None:
     rest = line[len("diff --git "):]
     if rest.startswith('"'):
         m = re.match(r'^"a/(.+)" "b/(.+)"$', rest)
@@ -244,7 +248,7 @@ def _parse_diff_git(line: str) -> Optional[Tuple[str, str]]:
     return (c1, c2)
 
 
-def patch_text(raw: str, sources: Set[str]) -> str:
+def patch_text(raw: str, sources: set[str]) -> str:
     text = raw.strip()
     lines = text.splitlines()
     if len(lines) >= 2 and lines[0].startswith("```") and lines[-1].strip() == "```":
@@ -376,7 +380,20 @@ def patch_text(raw: str, sources: Set[str]) -> str:
         if line.startswith("index "):
             i += 1
             continue
-        if line.startswith("new file mode") or line.startswith("deleted file mode") or line.startswith("old mode") or line.startswith("new mode") or line.startswith("rename from") or line.startswith("rename to") or line.startswith("similarity index") or line.startswith("dissimilarity index") or line.startswith("Binary files") or line.startswith("GIT binary patch"):
+        if line.startswith(
+            (
+                "new file mode",
+                "deleted file mode",
+                "old mode",
+                "new mode",
+                "rename from",
+                "rename to",
+                "similarity index",
+                "dissimilarity index",
+                "Binary files",
+                "GIT binary patch",
+            )
+        ):
             raise ValueError(f"unsupported diff feature: {line!r}")
         if line.strip() == "":
             i += 1
@@ -425,7 +442,7 @@ def solution_copy(root: Path, target: Path) -> None:
             if name == ".git":
                 ignored.add(name)
                 continue
-            if name.startswith(".env") or name.startswith(".aider"):
+            if name.startswith((".env", ".aider")):
                 ignored.add(name)
                 continue
             if full.is_symlink():
@@ -468,6 +485,7 @@ def apply_patch(target: Path, patch: str) -> None:
                 env=env,
                 timeout=10,
                 capture_output=True,
+                check=False,
             )
         except subprocess.TimeoutExpired:
             raise ValueError("git apply timed out")
@@ -482,7 +500,7 @@ def apply_patch(target: Path, patch: str) -> None:
 def _validate_pythonpath(p: str) -> str:
     if p == ".":
         return p
-    if p.startswith("/") or p.startswith("\\"):
+    if p.startswith(("/", "\\")):
         raise ValueError("PYTHONPATH must be relative")
     if "\\" in p:
         raise ValueError("PYTHONPATH must use POSIX separators")
@@ -499,7 +517,7 @@ def _validate_pythonpath(p: str) -> str:
 def _validate_node(node: str) -> None:
     if not node.startswith("tests/"):
         raise ValueError("node must start with tests/")
-    if node.startswith("/") or node.startswith("\\"):
+    if node.startswith(("/", "\\")):
         raise ValueError("node must be relative")
     if "\\" in node:
         raise ValueError("node must use POSIX separators")
@@ -546,11 +564,13 @@ async def _docker_rm_force(name: str) -> None:
             stderr=asyncio.subprocess.DEVNULL,
         )
         await asyncio.wait_for(proc.wait(), timeout=5)
-    except Exception:
+    except Exception:  # noqa: BLE001, S110
         pass
 
 
-async def pytest_run(root: Path, image: str, pythonpath: str, node: Optional[str] = None) -> Tuple[int, str]:
+async def pytest_run(
+    root: Path, image: str, pythonpath: str, node: str | None = None
+) -> tuple[int, str]:
     pythonpath = _validate_pythonpath(pythonpath)
     if node is not None:
         _validate_node(node)
@@ -597,13 +617,13 @@ async def pytest_run(root: Path, image: str, pythonpath: str, node: Optional[str
         output = await asyncio.wait_for(_read_bounded(proc.stdout, 10000), timeout=20)
         await asyncio.wait_for(proc.wait(), timeout=5)
         return proc.returncode, output
-    except asyncio.TimeoutError:
+    except TimeoutError:
         await _docker_rm_force(name)
         if proc.returncode is None:
             proc.kill()
             try:
                 await asyncio.wait_for(proc.wait(), timeout=5)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 pass
         return 124, ""
     except asyncio.CancelledError:
@@ -612,6 +632,6 @@ async def pytest_run(root: Path, image: str, pythonpath: str, node: Optional[str
             proc.kill()
             try:
                 await asyncio.wait_for(proc.wait(), timeout=5)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 pass
         raise

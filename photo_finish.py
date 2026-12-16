@@ -1,7 +1,27 @@
-import argparse, ast, asyncio, json, os, re, sys, tempfile, time
+import argparse
+import ast
+import asyncio
+import copy
+import json
+import os
+import re
+import sys
+import tempfile
+import time
 from pathlib import Path
-import httpx, models
-from sandbox import safe_source, patch_text, solution_copy, apply_patch, apply_blocks, pytest_run
+
+import httpx
+
+import models
+from sandbox import (
+    apply_blocks,
+    apply_patch,
+    patch_text,
+    pytest_run,
+    safe_source,
+    solution_copy,
+    validate_candidate,
+)
 
 BUDGET, MODEL_TIMEOUT, DIAG, TB = 45000, 120.0, 2000, 12000
 FAILURE_PRIORITY = ("infra", "timeout", "wrong_fix", "bad_edit")
@@ -36,7 +56,7 @@ def test_method(root, node):
     rel = node.split("::", 1)[0]
     try:
         p = safe_test_file(root, rel); text = p.read_text(errors="replace"); tree = ast.parse(text)
-    except Exception:
+    except Exception:  # noqa: BLE001
         return ""
     name = node.split("::")[-1].split("[", 1)[0]
     for n in tree.body:
@@ -54,7 +74,7 @@ def context(root, node, out, sources):
     for rel in sorted(sources):
         try:
             p = safe_source(root, rel); parts.append(f"SOURCE {rel}:\n" + p.read_text(errors="replace"))
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             parts.append(f"SOURCE {rel}: <unreadable: {e}>")
     return "\n\n".join(parts)[:BUDGET]
 
@@ -68,14 +88,14 @@ def check_sources(root, sources):
     for rel in sorted(sources):
         try:
             p = safe_source(root, rel)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             return f"setup: source {rel} rejected: {e}"
         if not p.is_file():
             return f"setup: source {rel} is not a regular file"
         try:
             if not p.read_text(errors="replace").strip():
                 return f"setup: source {rel} is empty"
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             return f"setup: source {rel} unreadable: {e}"
     return None
 
@@ -100,32 +120,58 @@ def test_failure_class(rc: int) -> str:
 def fail_lane(rec: dict, kind: str, reason: str) -> None:
     rec.update(failure_class=kind, reason=cap(reason))
 
-async def lane(client, idx, root, args, ctx, sources, seen, lock, rec):
-    rec.update(index=idx, reason="started", usd=0.0)
+def closest(recs):
+    if not recs:
+        return None
+    return max(recs, key=lambda r: (r.get("progress", 0), -r.get("index", 0)))
+
+async def lane(client, idx, root, args, ctx, sources, seen, lock, rec, rnd=1, emit=None):
+    t0 = time.monotonic()
+    status = "running"
+    rec.update(index=idx, round=rnd, reason="started", usd=0.0)
+
+    def emit_lane(st):
+        nonlocal status
+        status = st
+        rec["status"] = st
+        rec["progress"] = max(rec.get("progress", 0), {"target": 1, "suite": 2, "green": 3}.get(st, 0))
+        if emit:
+            emit({"type": "lane", "mode": args.mode, "round": rnd, "index": idx,
+                  "status": st, "seconds": time.monotonic() - t0,
+                  "usd": float(rec.get("usd", 0) or 0), "reason": cap(rec.get("reason"), 160)})
+
+    def fail(kind, reason):
+        fail_lane(rec, kind, reason)
+        emit_lane("red")
+
+    emit_lane("running")
     blocks = getattr(args, "edit_format", "unified") == "blocks"
     try:
+        kw = {}
         if blocks:
-            suggestion = models.suggest(client, args.mode, ctx, idx, rec, edit_format="blocks")
-        else:
-            suggestion = models.suggest(client, args.mode, ctx, idx, rec)
+            kw["edit_format"] = "blocks"
+        mo = getattr(args, "model_override", None)
+        if mo:
+            kw["model_override"] = mo
+        suggestion = models.suggest(client, args.mode, ctx, idx, rec, **kw)
         raw = await asyncio.wait_for(suggestion, MODEL_TIMEOUT)
         if float(rec.get("usd", 0) or 0) > models.MAX_REQUEST_USD:
-            return fail_lane(rec, "infra", "model cost exceeded MAX_REQUEST_USD")
+            return fail("infra", "model cost exceeded MAX_REQUEST_USD")
         if not raw:
             reason = rec.get("reason")
-            return fail_lane(
-                rec, model_failure_class(reason),
+            return fail(
+                model_failure_class(reason),
                 "model returned empty suggestion" if reason in (None, "", "started") else reason,
             )
         if not blocks:
             try:
                 patch = patch_text(raw, sources)
             except ValueError as e:
-                return fail_lane(rec, "bad_edit", f"error: {type(e).__name__}: {e}")
+                return fail("bad_edit", f"error: {type(e).__name__}: {e}")
             key = canonical(patch)
             async with lock:
                 if key in seen:
-                    return fail_lane(rec, "bad_edit", "duplicate patch")
+                    return fail("bad_edit", "duplicate patch")
                 seen.add(key)
         with tempfile.TemporaryDirectory() as td:
             cand = Path(td) / "candidate"
@@ -134,10 +180,10 @@ async def lane(client, idx, root, args, ctx, sources, seen, lock, rec):
                 try:
                     key = apply_blocks(cand, raw, sources)
                 except ValueError as e:
-                    return fail_lane(rec, "bad_edit", f"error: {type(e).__name__}: {e}")
+                    return fail("bad_edit", f"error: {type(e).__name__}: {e}")
                 async with lock:
                     if key in seen:
-                        return fail_lane(rec, "bad_edit", "duplicate patch")
+                        return fail("bad_edit", "duplicate patch")
                     seen.add(key)
                 patch = raw if raw.endswith("\n") else raw + "\n"
             else:
@@ -145,71 +191,93 @@ async def lane(client, idx, root, args, ctx, sources, seen, lock, rec):
                     apply_patch(cand, patch)
                 except ValueError as e:
                     kind = "infra" if str(e) == "git apply timed out" else "bad_edit"
-                    return fail_lane(rec, kind, f"error: {type(e).__name__}: {e}")
+                    return fail(kind, f"error: {type(e).__name__}: {e}")
+            try:
+                validate_candidate(root, cand, sources)
+            except ValueError as e:
+                return fail("bad_edit", f"error: {type(e).__name__}: {e}")
+            emit_lane("target")
             rc, out = await pytest_run(cand, args.image, args.pythonpath, args.test)
             if rc != 0:
-                return fail_lane(rec, test_failure_class(rc), f"target: rc={rc}\n{out}")
+                return fail(test_failure_class(rc), f"target: rc={rc}\n{out}")
+            emit_lane("suite")
             rc, out = await pytest_run(cand, args.image, args.pythonpath, None)
             if rc != 0:
-                return fail_lane(rec, test_failure_class(rc), f"full: rc={rc}\n{out}")
+                return fail(test_failure_class(rc), f"full: rc={rc}\n{out}")
             n = passed_count(out)
             if n < args.min_passed:
-                return fail_lane(rec, "wrong_fix", f"full: passed={n} < min={args.min_passed}\n{out}")
-        rec["reason"] = "green"; rec["green_at"] = time.monotonic(); return idx, patch
+                return fail("wrong_fix", f"full: passed={n} < min={args.min_passed}\n{out}")
+        rec["reason"] = "green"; rec["green_at"] = time.monotonic()
+        emit_lane("green")
+        return idx, patch
     except asyncio.CancelledError:
-        rec["reason"] = "cancelled"; raise
-    except (asyncio.TimeoutError, httpx.TimeoutException):
-        return fail_lane(rec, "timeout", "timeout")
-    except Exception as e:
-        return fail_lane(rec, "infra", f"error: {type(e).__name__}: {e}")
+        rec["reason"] = "cancelled"; emit_lane("cancelled"); raise
+    except (httpx.TimeoutException, TimeoutError):
+        return fail("timeout", "timeout")
+    except Exception as e:  # noqa: BLE001
+        return fail("infra", f"error: {type(e).__name__}: {e}")
+    finally:
+        if status not in ("green", "red", "cancelled"):
+            emit_lane("red")
 
-async def race(client, root, args, ctx, sources):
+async def race(client, root, args, ctx, sources, emit=None):
     seen, lock = set(), asyncio.Lock()
-    recs = [{"index": i, "reason": "pending", "usd": 0.0} for i in range(8)]
-    tasks = [asyncio.create_task(lane(client, i, root, args, ctx, sources, seen, lock, recs[i])) for i in range(8)]
-    task_index = {t: i for i, t in enumerate(tasks)}
-    pending, winner, patch = set(tasks), None, None
-    while pending and winner is None:
-        done, pending = await asyncio.wait(pending, return_when=asyncio.FIRST_COMPLETED)
-        for t in sorted(done, key=lambda t: task_index[t]):
-            try: res = t.result()
-            except asyncio.CancelledError: res = None
-            except Exception: res = None
-            if res: winner, patch = res; break
-    if winner is not None:
-        for t in pending: t.cancel()
-        await asyncio.gather(*pending, return_exceptions=True)
-    else:
-        await asyncio.gather(*tasks, return_exceptions=True)
-    for r in recs: r["reason"] = "cancelled" if r.get("reason") == "pending" else r.get("reason")
+    max_rounds = max(1, min(3, getattr(args, "max_rounds", 2)))
+    recs, winner, patch = [], None, None
+    prior = None
+    for rnd in range(1, max_rounds + 1):
+        rargs = copy.copy(args)
+        if rnd > 1:
+            rargs.model_override = models.KIMI_MODEL
+        rctx = ctx
+        if prior:
+            room = max(0, BUDGET - len(prior) - 2)
+            rctx = ctx[:room] + "\n\nPRIOR ATTEMPT FAILED: " + prior
+        round_recs = [{"index": i, "round": rnd, "reason": "pending", "usd": 0.0} for i in range(8)]
+        recs.extend(round_recs)
+        tasks = [asyncio.create_task(lane(client, i, root, rargs, rctx, sources, seen, lock, round_recs[i], rnd, emit)) for i in range(8)]
+        task_index = {t: i for i, t in enumerate(tasks)}
+        pending = set(tasks)
+        try:
+            while pending and winner is None:
+                done, pending = await asyncio.wait(pending, return_when=asyncio.FIRST_COMPLETED)
+                for t in sorted(done, key=lambda t: task_index[t]):
+                    try: res = t.result()
+                    except asyncio.CancelledError: res = None
+                    except Exception: res = None  # noqa: BLE001
+                    if res: winner, patch = res; break
+        finally:
+            for t in pending: t.cancel()
+            await asyncio.gather(*pending, return_exceptions=True)
+        for r in round_recs:
+            if r.get("reason") == "pending": r["reason"] = "cancelled"
+        if winner is not None:
+            break
+        c = closest(round_recs)
+        prior = f"lane {c['index']} [{c.get('failure_class', 'unclassified')}]: {c.get('reason')}" if c else None
     return winner, patch, recs
 
-async def auto(client, root, args, ctx, sources):
+async def auto(client, root, args, ctx, sources, emit=None):
     seen, lock = set(), asyncio.Lock()
     recs = []
     for i in range(8):
-        rec = {"index": i, "reason": "pending", "usd": 0.0}; recs.append(rec)
-        res = await lane(client, i, root, args, ctx, sources, seen, lock, rec)
+        rec = {"index": i, "round": 1, "reason": "pending", "usd": 0.0}; recs.append(rec)
+        res = await lane(client, i, root, args, ctx, sources, seen, lock, rec, 1, emit)
         if res: return res[0], res[1], recs
     return None, None, recs
 
-async def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--root", required=True); ap.add_argument("--test", required=True)
-    ap.add_argument("--source", action="append", default=[]); ap.add_argument("--image", default="photo-finish-pytest:local")
-    ap.add_argument("--pythonpath", default="."); ap.add_argument("--mode", choices=("race", "auto"), default="race")
-    ap.add_argument("--edit-format", choices=("unified", "blocks"), default="unified")
-    ap.add_argument("--output", required=True); ap.add_argument("--min-passed", type=int, default=1)
-    args = ap.parse_args()
+async def run_repair(args, emit=None):
     start, failure, winner, patch, lanes = time.monotonic(), None, None, None, []
-    failure_class = None
+    failure_class, winning_round = None, None
     try:
         root, sources = Path(args.root).resolve(), set(args.source)
         with tempfile.TemporaryDirectory() as td:
             repro = Path(td) / "repro"; solution_copy(root, repro)
+            if emit: emit({"type": "stage", "stage": "reproduce"})
             rc, out = await pytest_run(repro, args.image, args.pythonpath, args.test)
             ok, why = repro_ok(rc, out, args.test)
             if not ok:
+                if emit: emit({"type": "stage", "stage": "failed"})
                 failure = cap(why + "\n" + out)
                 failure_class = "timeout" if rc == 124 else "infra"
             else:
@@ -221,13 +289,14 @@ async def main():
                     if not key:
                         failure, failure_class = "setup: FIREWORKS_NEXUS_API_KEY not set", "infra"
                     else:
+                        if emit: emit({"type": "stage", "stage": "ready"})
                         async with httpx.AsyncClient(
                             base_url="https://api.fireworks.ai/inference/v1/",
                             headers={"Authorization": f"Bearer {key}"},
                             timeout=httpx.Timeout(MODEL_TIMEOUT, connect=10.0),
                         ) as client:
-                            if args.mode == "race": winner, patch, lanes = await race(client, root, args, ctx, sources)
-                            else: winner, patch, lanes = await auto(client, root, args, ctx, sources)
+                            if args.mode == "race": winner, patch, lanes = await race(client, root, args, ctx, sources, emit)
+                            else: winner, patch, lanes = await auto(client, root, args, ctx, sources, emit)
                         if winner is None:
                             summary = "; ".join(
                                 f"lane {r['index']} [{r.get('failure_class', 'unclassified')}]: "
@@ -236,25 +305,43 @@ async def main():
                             failure = cap("no green candidate; " + summary)
                             classes = {r.get("failure_class") for r in lanes}
                             failure_class = next((c for c in FAILURE_PRIORITY if c in classes), "infra")
-    except Exception as e:
+                            c = closest(lanes)
+                            if c:
+                                failure = cap(failure + f"\nclosest: lane {c['index']} round {c.get('round')} "
+                                              f"[{c.get('failure_class', 'unclassified')}]: {cap(c.get('reason'), 200)}")
+    except Exception as e:  # noqa: BLE001
         winner, patch = None, None
         failure = cap(f"setup: {type(e).__name__}: {e}")
-        failure_class = "timeout" if isinstance(e, (asyncio.TimeoutError, httpx.TimeoutException)) else "infra"
+        failure_class = "timeout" if isinstance(e, (asyncio.TimeoutError, httpx.TimeoutException, TimeoutError)) else "infra"
     elapsed = time.monotonic() - start
     if winner is not None:
-        wr = next((r for r in lanes if r.get("index") == winner), None)
-        seconds = (wr["green_at"] - start) if wr and "green_at" in wr else elapsed
+        wr = next((r for r in reversed(lanes) if r.get("index") == winner and "green_at" in r), None)
+        winning_round = wr.get("round") if wr else None
+        seconds = (wr["green_at"] - start) if wr else elapsed
     else:
         seconds = elapsed
     result = {
         "mode": args.mode, "fixed": winner is not None, "seconds": seconds, "elapsed": elapsed,
-        "winner": winner, "lanes": lanes,
+        "winner": winner, "winning_round": winning_round, "lanes": lanes,
         "usd_total": sum(float(r.get("usd", 0) or 0) for r in lanes),
         "failure": failure, "failure_class": failure_class,
     }
     if winner is not None: result["patch"] = patch
+    return result
+
+
+async def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--root", required=True); ap.add_argument("--test", required=True)
+    ap.add_argument("--source", action="append", default=[]); ap.add_argument("--image", default="photo-finish-pytest:local")
+    ap.add_argument("--pythonpath", default="."); ap.add_argument("--mode", choices=("race", "auto"), default="race")
+    ap.add_argument("--edit-format", choices=("unified", "blocks"), default="blocks")
+    ap.add_argument("--max-rounds", type=int, choices=(1, 2, 3), default=2)
+    ap.add_argument("--output", required=True); ap.add_argument("--min-passed", type=int, default=1)
+    args = ap.parse_args()
+    result = await run_repair(args)
     Path(args.output).write_text(json.dumps(result, indent=2))
-    if winner is not None: sys.stdout.write(patch)
+    if result.get("fixed"): sys.stdout.write(result["patch"])
 
 if __name__ == "__main__":
     asyncio.run(main())

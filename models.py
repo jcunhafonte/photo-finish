@@ -10,6 +10,7 @@ import httpx
 MAX_REQUEST_USD = 0.25
 MAX_CONTEXT_CHARS = 45_000
 RACE_MODEL = "accounts/fireworks/routers/deepseek-v4p1-flash-1017-ultrafast"
+KIMI_MODEL = "accounts/fireworks/routers/kimi-k3p1-pro-ultrafast"
 AUTO_MODEL = "auto"
 
 HINTS = (
@@ -69,6 +70,7 @@ RATES = {
     "glm-5p3-fast": (2.10, 0.39, 6.60),
     "kimi-k3": (3.00, 0.30, 15.00),
     "kimi-k3p1-pro": (5.00, 0.50, 25.00),
+    "kimi-k3p1-pro-ultrafast": (5.00, 0.50, 25.00),
     "minimax-m3": (0.30, 0.06, 1.20),
     "qwen3p8-max": (2.00, 0.25, 6.00),
 }
@@ -119,8 +121,7 @@ def _estimate_usd(rate_key: str | None, usage: dict[str, Any]) -> float | None:
     cached = _cached_tokens(usage)
     if cached < 0:
         cached = 0.0
-    if cached > float(prompt):
-        cached = float(prompt)
+    cached = min(cached, float(prompt))
     uncached = float(prompt) - cached
     input_rate, cache_rate, output_rate = rates
     return (
@@ -160,11 +161,13 @@ async def suggest(
     index: int,
     record: dict,
     edit_format: str = "unified",
+    model_override: str | None = None,
 ) -> str:
     start = time.monotonic()
-    requested = RACE_MODEL if mode == "race" else AUTO_MODEL
+    requested = (model_override or RACE_MODEL) if mode == "race" else AUTO_MODEL
     record.update(
         route=mode,
+        model_sent=requested,
         model_used=None,
         usd=MAX_REQUEST_USD,
         cost_source="reserved",
@@ -172,7 +175,9 @@ async def suggest(
         reason="",
     )
 
-    system, hints = (BLOCK_SYSTEM, BLOCK_HINTS) if edit_format == "blocks" else (SYSTEM, HINTS)
+    system, hints = (
+        (BLOCK_SYSTEM, BLOCK_HINTS) if edit_format == "blocks" else (SYSTEM, HINTS)
+    )
     hint = hints[index % len(hints)]
     payload = {
         "model": requested,
@@ -185,7 +190,11 @@ async def suggest(
         "stream_options": {"include_usage": True},
     }
     if mode == "race":
-        payload["reasoning_effort"] = "none"
+        if requested == KIMI_MODEL:
+            payload["max_tokens"] = 4200
+            payload["reasoning_effort"] = "low"
+        elif requested == RACE_MODEL:
+            payload["reasoning_effort"] = "none"
 
     headers = {"Accept": "text/event-stream"}
     if mode == "auto":
@@ -271,7 +280,7 @@ async def suggest(
     except httpx.TimeoutException:
         record["reason"] = "model timeout"
         return ""
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         record["reason"] = type(exc).__name__
         return ""
     finally:

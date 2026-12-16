@@ -1,0 +1,287 @@
+import argparse
+import asyncio
+import json
+import math
+from collections.abc import AsyncGenerator
+from pathlib import Path
+from typing import Any
+
+import anyio
+import uvicorn
+from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+
+from photo_finish import run_repair
+
+
+class Config:
+    def __init__(self) -> None:
+        self.root: str = ""
+        self.test: str = ""
+        self.source: list[str] = []
+        self.pythonpath: str = "."
+        self.image: str = "photo-finish-pytest:local"
+        self.min_passed: int = 1
+        self.max_rounds: int = 2
+        self.port: int = 8000
+
+
+config = Config()
+
+
+_STAGES = {"reproduce", "repair", "verify", "ready", "done"}
+_STATUSES = {
+    "queued",
+    "running",
+    "green",
+    "red",
+    "passed",
+    "failed",
+    "timeout",
+    "error",
+    "cancelled",
+}
+_REASONS = {
+    "queued": "queued",
+    "running": "running",
+    "green": "passed",
+    "red": "failed",
+    "passed": "passed",
+    "failed": "failed",
+    "timeout": "timeout",
+    "error": "error",
+    "cancelled": "cancelled",
+}
+
+
+def _safe_number(value: Any) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    try:
+        number = float(value)
+    except (OverflowError, TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _safe_index(value: Any) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        return 0
+    return max(0, value)
+
+
+def _result_event(result: Any, mode: str) -> dict[str, Any]:
+    if not isinstance(result, dict):
+        result = {}
+    fixed = result.get("fixed") is True
+    return {
+        "type": "result",
+        "mode": mode,
+        "fixed": fixed,
+        "seconds": _safe_number(result.get("seconds")),
+        "usd_total": _safe_number(result.get("usd_total")),
+        "failure": None if fixed else "Repair failed",
+    }
+
+
+def sanitize_event(event: dict[str, Any], mode: str) -> dict[str, Any] | None:
+    if not isinstance(event, dict):
+        return None
+    event_type = event.get("type")
+    if event_type == "stage":
+        stage = event.get("stage")
+        return {
+            "type": "stage",
+            "mode": mode,
+            "stage": (
+                stage
+                if isinstance(stage, str) and stage in _STAGES
+                else "update"
+            ),
+        }
+    if event_type == "lane":
+        raw_status = event.get("status")
+        status = (
+            raw_status
+            if isinstance(raw_status, str) and raw_status in _STATUSES
+            else "unknown"
+        )
+        return {
+            "type": "lane",
+            "mode": mode,
+            "round": _safe_index(event.get("round")),
+            "index": _safe_index(event.get("index")),
+            "status": status,
+            "seconds": _safe_number(event.get("seconds")),
+            "usd": _safe_number(event.get("usd")),
+            "reason": _REASONS.get(status, "update"),
+        }
+    if event_type == "result":
+        return _result_event(event, mode)
+    if event_type == "error":
+        return {"type": "error", "mode": mode, "message": "Run failed"}
+    if event_type == "cancelled":
+        return {"type": "cancelled", "mode": mode}
+    return None
+
+
+async def _run_mode(
+    mode: str,
+    settings: argparse.Namespace,
+    queue: asyncio.Queue[dict[str, Any] | None],
+) -> None:
+    args = argparse.Namespace(
+        root=settings.root,
+        test=settings.test,
+        source=list(settings.source),
+        pythonpath=settings.pythonpath,
+        image=settings.image,
+        min_passed=settings.min_passed,
+        max_rounds=settings.max_rounds,
+        mode=mode,
+        edit_format="blocks",
+    )
+
+    def emit(event: dict[str, Any]) -> None:
+        safe_event = sanitize_event(event, mode)
+        if safe_event is not None:
+            queue.put_nowait(safe_event)
+
+    try:
+        result = await run_repair(args, emit=emit)
+    except asyncio.CancelledError:
+        raise
+    except Exception:  # noqa: BLE001
+        queue.put_nowait({"type": "error", "mode": mode, "message": "Run failed"})
+    else:
+        queue.put_nowait(_result_event(result, mode))
+    finally:
+        queue.put_nowait(None)
+
+
+
+def create_app() -> FastAPI:
+    app = FastAPI()
+    app.add_middleware(
+        TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"]
+    )
+    static_dir = Path(__file__).parent / "static"
+    sources = (
+        [config.source] if isinstance(config.source, str) else list(config.source)
+    )
+    settings = argparse.Namespace(
+        root=config.root,
+        test=config.test,
+        source=tuple(sources),
+        pythonpath=config.pythonpath or ".",
+        image=config.image or "photo-finish-pytest:local",
+        min_passed=config.min_passed,
+        max_rounds=config.max_rounds,
+    )
+    active_run: asyncio.Task[Any] | None = None
+    app.mount("/static", StaticFiles(directory=static_dir), name="static")
+
+    @app.get("/")
+    async def index() -> FileResponse:
+        return FileResponse(static_dir / "index.html")
+
+    @app.middleware("http")
+    async def security_middleware(request: Request, call_next: Any) -> Any:
+        if request.method == "OPTIONS":
+            return JSONResponse(
+                status_code=403, content={"detail": "OPTIONS not allowed"}
+            )
+        origin = request.headers.get("origin")
+        if origin:
+            host = request.headers.get("host", "")
+            expected = f"http://{host}"
+            if origin != expected:
+                return JSONResponse(
+                    status_code=403, content={"detail": "Cross-origin request rejected"}
+                )
+        return await call_next(request)
+
+    @app.post("/run")
+    async def run(
+        x_race_request: str | None = Header(None),
+    ) -> StreamingResponse:
+        nonlocal active_run
+        if x_race_request != "1":
+            raise HTTPException(
+                status_code=403, detail="Missing X-Race-Request header"
+            )
+        if active_run is not None:
+            raise HTTPException(
+                status_code=409, detail="A comparison is already running"
+            )
+        request_task = asyncio.current_task()
+        if request_task is None:
+            raise HTTPException(status_code=500, detail="Run unavailable")
+        active_run = request_task
+        queue: asyncio.Queue[dict[str, Any] | None] = asyncio.Queue()
+
+        async def event_stream() -> AsyncGenerator[str, None]:
+            nonlocal active_run
+            workers: list[asyncio.Task[None]] = []
+            try:
+                workers.append(
+                    asyncio.create_task(_run_mode("race", settings, queue))
+                )
+                workers.append(
+                    asyncio.create_task(_run_mode("auto", settings, queue))
+                )
+                finished = 0
+                while finished < len(workers):
+                    event = await queue.get()
+                    if event is None:
+                        finished += 1
+                        continue
+                    yield f"data: {json.dumps(event)}\n\n"
+            finally:
+                with anyio.CancelScope(shield=True):
+                    for worker in workers:
+                        if not worker.done():
+                            worker.cancel()
+                    try:
+                        if workers:
+                            await asyncio.gather(*workers, return_exceptions=True)
+                    finally:
+                        if active_run is request_task:
+                            active_run = None
+
+        return StreamingResponse(
+            event_stream(),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-store"},
+        )
+
+    return app
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--root", required=True)
+    parser.add_argument("--test", required=True)
+    parser.add_argument("--source", required=True, action="append")
+    parser.add_argument("--pythonpath", default=".")
+    parser.add_argument("--image", default="photo-finish-pytest:local")
+    parser.add_argument("--min-passed", type=int, default=1)
+    parser.add_argument("--max-rounds", type=int, default=2, choices=[1, 2, 3])
+    parser.add_argument("--port", type=int, default=8000)
+    args = parser.parse_args()
+    config.root = args.root
+    config.test = args.test
+    config.source = list(args.source)
+    config.pythonpath = args.pythonpath
+    config.image = args.image
+    config.min_passed = args.min_passed
+    config.max_rounds = args.max_rounds
+    config.port = args.port
+    app = create_app()
+    uvicorn.run(app, host="127.0.0.1", port=config.port)
+
+
+if __name__ == "__main__":
+    main()
