@@ -73,11 +73,10 @@ Save the file once. The watcher will notice the change, run:
 
     pytest tests/test_rates.py::test_discount
 
-and then show the candidate patch it proposes. Watch for the GREEN
-timing line that reports how long the candidate took. Do not edit
-the file again until the watcher has printed its output; only after
-that, if you want to see it go green again, fix the file back. The
-watcher is configured with --min-passed 2.
+and then print the verified patch along with its timing. It will
+then prompt [y/N]: answer y to apply the patch, or press Enter to
+leave the file unchanged. The watcher is configured with
+--min-passed 2.
 
 If your photo-finish setup needs a key, export the one you already
 provisioned first, e.g.:

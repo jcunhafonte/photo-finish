@@ -2,6 +2,14 @@
 
 Photo Finish reproduces a failing pytest node on a temporary copy of a repository, asks Fireworks for candidate patches, and keeps the first candidate that makes the target pass and the full suite pass at least `--min-passed` tests. It is a local repair harness for vetted fixtures, not a general-purpose patcher.
 
+## Quickstart
+
+From a fresh clone, with Docker running and `uv` available (or Python 3.12 with `httpx` installed), export your existing Nexus key and run the demo:
+
+    bash quickstart.sh
+
+The wrapper handles the image build and dependencies, then copies a disposable public sample into a fresh directory and hands control to `watch`. Run `bash quickstart.sh --help` for options. In the sample, change the line marked `-` to the line marked `+` and save; the watcher reproduces the target and prints a candidate patch. It watches only the disposable copy, so your own tree is untouched.
+
 ## Intended use
 
 Only point Photo Finish at **vetted public or otherwise non-sensitive fixtures**. Use only trusted public fixtures, and never copy private material into a fixture. Do not run it against private repositories, internal code, or anything that might embed secrets, credentials, or production data. The harness copies the tree and runs it in a local container, but it does not sanitize your source.
@@ -94,7 +102,7 @@ Before a candidate is accepted, a heuristic static guard inspects the proposed e
 
 The watcher polls for saves rather than relying on filesystem events. A save that arrives while a run is in flight cancels the stale run and starts a new one, so only the latest content is evaluated.
 
-`watch` only displays the candidate as a search/replace diff. It never writes to your tree and never applies the patch, so it does not prompt for confirmation. The reported GREEN time starts when the save is observed and ends when the winning candidate passes the full suite; the patch is shown to you after cancellation cleanup completes.
+`watch` prints the candidate as a search/replace diff. On an interactive terminal it offers an optional single-file apply behind a `y/N` prompt, re-checking that the file is unchanged (stale check) before writing; the default answer is no, and non-interactive runs never write. Plain CLI output only prints the diff. Multi-file candidates are never applied automatically and stay manual. The reported GREEN time starts when the save is observed and ends when the winning candidate passes the full suite; the patch is shown to you after cancellation cleanup completes.
 
 The watch implementation was authored by Aider on Nexus and measured by Devin.
 

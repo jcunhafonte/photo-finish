@@ -3,43 +3,66 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Repair Race</title>
+    <title>Photo Finish — Repair Race</title>
     <link rel="stylesheet" href="/static/race.css">
 </head>
 <body>
     <div class="app">
         <header class="header">
             <div class="header-left">
-                <h1>Repair Race</h1>
+                <h1>Photo Finish</h1>
+                <span class="subtitle">Eight parallel lanes</span>
                 <span class="badge" id="stage-badge">Idle</span>
             </div>
             <div class="header-right">
-                <button id="start-btn" class="btn btn-primary">Start</button>
+                <button id="start-btn" class="btn btn-primary" aria-label="Start race">Start race</button>
                 <button id="cancel-btn" class="btn btn-danger" disabled>Cancel</button>
             </div>
         </header>
         <main class="main">
-            <section class="lanes" id="lanes"></section>
-            <aside class="auto-panel" id="auto-panel">
-                <h2>Auto-alone</h2>
-                <div class="auto-stats">
-                    <div class="stat">
-                        <span class="stat-label">Attempt</span>
-                        <span class="stat-value" id="auto-round">-</span>
+            <section class="lanes" id="lanes" aria-label="Race lanes"></section>
+            <aside class="side" aria-label="Comparison and diff">
+                <section class="auto-panel" id="auto-panel">
+                    <h2>Auto-alone</h2>
+                    <div class="auto-stats">
+                        <div class="stat">
+                            <span class="stat-label">Attempt</span>
+                            <span class="stat-value" id="auto-round">-</span>
+                        </div>
+                        <div class="stat">
+                            <span class="stat-label">Time</span>
+                            <span class="stat-value" id="auto-time">-</span>
+                        </div>
+                        <div class="stat">
+                            <span class="stat-label">Spend</span>
+                            <span class="stat-value" id="auto-spend">$0.0000</span>
+                        </div>
+                        <div class="stat">
+                            <span class="stat-label">Status</span>
+                            <span class="stat-value" id="auto-status">Idle</span>
+                        </div>
                     </div>
-                    <div class="stat">
-                        <span class="stat-label">Time</span>
-                        <span class="stat-value" id="auto-time">-</span>
+                    <div class="comparison" id="comparison-bars" aria-label="Time comparison">
+                        <div class="bar-row">
+                            <span class="bar-label">Race</span>
+                            <div class="bar-track"><div class="bar bar-race" id="race-bar"></div></div>
+                            <span class="bar-value" id="race-time">-</span>
+                        </div>
+                        <div class="bar-row">
+                            <span class="bar-label">Auto</span>
+                            <div class="bar-track"><div class="bar bar-auto" id="auto-bar"></div></div>
+                            <span class="bar-value" id="auto-bar-time">-</span>
+                        </div>
+                        <div class="speedup" id="speedup">Awaiting results</div>
                     </div>
-                    <div class="stat">
-                        <span class="stat-label">Spend</span>
-                        <span class="stat-value" id="auto-spend">$0.0000</span>
+                </section>
+                <section class="diff-panel" aria-label="Patch diff">
+                    <div class="diff-header">
+                        <h2>Diff</h2>
+                        <span class="patch-state" id="patch-state">No patch</span>
                     </div>
-                    <div class="stat">
-                        <span class="stat-label">Status</span>
-                        <span class="stat-value" id="auto-status">Idle</span>
-                    </div>
-                </div>
+                    <pre class="patch" id="patch">No patch yet — run the race to see the winning diff.</pre>
+                </section>
             </aside>
         </main>
         <footer class="footer">

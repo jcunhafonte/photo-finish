@@ -207,6 +207,7 @@ async def lane(client, idx, root, args, ctx, sources, seen, lock, rec, rnd=1, em
             n = passed_count(out)
             if n < args.min_passed:
                 return fail("wrong_fix", f"full: passed={n} < min={args.min_passed}\n{out}")
+            rec["passed_tests"] = n
         rec["reason"] = "green"; rec["green_at"] = time.monotonic()
         emit_lane("green")
         return idx, patch
@@ -329,8 +330,26 @@ async def run_repair(args, emit=None):
         "usd_total": sum(float(r.get("usd", 0) or 0) for r in lanes),
         "failure": failure, "failure_class": failure_class,
     }
-    if winner is not None: result["patch"] = patch
+    if winner is not None:
+        result["patch"] = patch
+        if wr is not None and "passed_tests" in wr:
+            result["passed_tests"] = wr["passed_tests"]
     return result
+
+
+def no_fix_hint(result):
+    f = (result.get("failure") or "").lower()
+    if "fireworks_nexus_api_key not set" in f:
+        return "No fix: FIREWORKS_NEXUS_API_KEY is not set. Export a valid API key and retry."
+    if "docker" in f:
+        return "No fix: Docker is unavailable. Start Docker (or its daemon) and retry."
+    if "repro: expected rc=1, got 0" in f:
+        return "No fix: the target test already passes, so there is nothing to repair."
+    if "repro: collection error" in f or "errors during collection" in f:
+        return "No fix: the test could not be collected. Fix the collection error and retry."
+    if "repro: missing named failed" in f:
+        return "No fix: the named test did not fail as expected. Check the test id and retry."
+    return "No fix: no candidate passed. See the JSON result for per-lane details."
 
 
 async def main():
@@ -338,17 +357,28 @@ async def main():
         import watch
         await watch.main(sys.argv[2:])
         return
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--root", required=True); ap.add_argument("--test", required=True)
-    ap.add_argument("--source", action="append", default=[]); ap.add_argument("--image", default="photo-finish-pytest:local")
-    ap.add_argument("--pythonpath", default="."); ap.add_argument("--mode", choices=("race", "auto"), default="race")
-    ap.add_argument("--edit-format", choices=("unified", "blocks"), default="blocks")
-    ap.add_argument("--max-rounds", type=int, choices=(1, 2, 3), default=2)
-    ap.add_argument("--output", required=True); ap.add_argument("--min-passed", type=int, default=1)
+    ap = argparse.ArgumentParser(
+        description="Repair a failing pytest test by racing model-generated patches in a sandbox.",
+        epilog="Example: python photo_finish.py --root . --test tests/test_x.py::test_y "
+               "--source pkg/mod.py --output result.json  |  watch: python photo_finish.py watch --root .",
+    )
+    ap.add_argument("--root", required=True, help="repository root to repair")
+    ap.add_argument("--test", required=True, help="pytest node id, e.g. tests/test_x.py::test_y")
+    ap.add_argument("--source", action="append", default=[], help="source file to include (repeatable)")
+    ap.add_argument("--image", default="photo-finish-pytest:local", help="docker image used to run pytest")
+    ap.add_argument("--pythonpath", default=".", help="PYTHONPATH inside the sandbox")
+    ap.add_argument("--mode", choices=("race", "auto"), default="race", help="race parallel lanes or run sequentially")
+    ap.add_argument("--edit-format", choices=("unified", "blocks"), default="blocks", help="model edit output format")
+    ap.add_argument("--max-rounds", type=int, choices=(1, 2, 3), default=2, help="race rounds before giving up")
+    ap.add_argument("--output", required=True, help="path to write the JSON result")
+    ap.add_argument("--min-passed", type=int, default=1, help="minimum passing tests required in the full suite")
     args = ap.parse_args()
     result = await run_repair(args)
     Path(args.output).write_text(json.dumps(result, indent=2))
-    if result.get("fixed"): sys.stdout.write(result["patch"])
+    if result.get("fixed"):
+        sys.stdout.write(result["patch"])
+    else:
+        sys.stderr.write(no_fix_hint(result) + "\n")
 
 if __name__ == "__main__":
     try:

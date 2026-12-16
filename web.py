@@ -2,6 +2,7 @@ import argparse
 import asyncio
 import json
 import math
+import unicodedata
 from collections.abc import AsyncGenerator
 from pathlib import Path
 from typing import Any
@@ -13,6 +14,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
+import sandbox
 from photo_finish import run_repair
 
 
@@ -31,7 +33,7 @@ class Config:
 config = Config()
 
 
-_STAGES = {"reproduce", "repair", "verify", "ready", "done"}
+_STAGES = {"reproduce", "repair", "verify", "ready", "done", "failed"}
 _STATUSES = {
     "queued",
     "running",
@@ -42,6 +44,9 @@ _STATUSES = {
     "timeout",
     "error",
     "cancelled",
+    "target",
+    "suite",
+    "cancel",
 }
 _REASONS = {
     "queued": "queued",
@@ -53,6 +58,9 @@ _REASONS = {
     "timeout": "timeout",
     "error": "error",
     "cancelled": "cancelled",
+    "target": "target",
+    "suite": "suite",
+    "cancel": "cancelled",
 }
 
 
@@ -84,6 +92,44 @@ def _result_event(result: Any, mode: str) -> dict[str, Any]:
         "usd_total": _safe_number(result.get("usd_total")),
         "failure": None if fixed else "Repair failed",
     }
+
+
+def _safe_text(value: str) -> bool:
+    for ch in value:
+        if ch in "\n\r\t":
+            continue
+        if unicodedata.category(ch).startswith("C"):
+            return False
+    return True
+
+
+def _valid_passed_tests(value: Any) -> bool:
+    return type(value) is int and value >= 0
+
+
+def _patch_event(result: Any, sources: list[str]) -> dict[str, Any] | None:
+    if not isinstance(result, dict):
+        return None
+    if result.get("fixed") is not True:
+        return None
+    patch = result.get("patch")
+    if not isinstance(patch, str):
+        return None
+    if len(patch) > 32000:
+        return None
+    if not _safe_text(patch):
+        return None
+    try:
+        blocks = sandbox.parse_blocks(patch, set(sources))
+    except ValueError:
+        return None
+    if not blocks:
+        return None
+    event: dict[str, Any] = {"type": "patch", "mode": "race", "patch": patch}
+    passed_tests = result.get("passed_tests")
+    if _valid_passed_tests(passed_tests):
+        event["passed_tests"] = passed_tests
+    return event
 
 
 def sanitize_event(event: dict[str, Any], mode: str) -> dict[str, Any] | None:
@@ -157,6 +203,10 @@ async def _run_mode(
         queue.put_nowait({"type": "error", "mode": mode, "message": "Run failed"})
     else:
         queue.put_nowait(_result_event(result, mode))
+        if mode == "race":
+            patch_event = _patch_event(result, list(settings.source))
+            if patch_event is not None:
+                queue.put_nowait(patch_event)
     finally:
         queue.put_nowait(None)
 

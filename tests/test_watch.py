@@ -63,3 +63,36 @@ def test_run_once_uses_temp_root_and_prints_green(tmp_path, monkeypatch, capsys)
     assert "GREEN" in capsys.readouterr().out
     assert seen["ns_root"] != str(tmp_path)
     assert src.read_text() == "x = 1\n"
+
+
+def test_run_once_missing_api_key_reaches_hint(tmp_path, monkeypatch, capsys):
+    src = tmp_path / "src.py"
+    src.write_text("x = 1\n")
+
+    def fake_copy(root, scratch):
+        scratch.mkdir(parents=True, exist_ok=True)
+
+    async def fake_repair(ns, emit):
+        return {
+            "fixed": False,
+            "usd_total": 0.0,
+            "failure": "setup: FIREWORKS_NEXUS_API_KEY not set",
+            "failure_class": "infra",
+        }
+
+    monkeypatch.setattr(sandbox, "solution_copy", fake_copy)
+    monkeypatch.setattr(photo_finish, "run_repair", fake_repair)
+
+    base = type("B", (), {})()
+    base.root = str(tmp_path)
+    base.source = ["src.py"]
+    base.image = "img"
+    base.pythonpath = "."
+    base.max_rounds = 1
+    base.min_passed = 1
+
+    renderer = watch.Renderer(sys.stdout, watch.LANES)
+    asyncio.run(watch.run_once(base, "t.py::test_x", 0.0, renderer))
+
+    out = capsys.readouterr().out
+    assert "FIREWORKS_NEXUS_API_KEY is not set" in out

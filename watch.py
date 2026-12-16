@@ -1,13 +1,16 @@
 """Watch mode for photo-finish.
 
 Polls a project for saved ``.py`` edits and races a sandboxed repair. The
-working tree is never written to: on a verified green candidate the
-search/replace edit is printed for human review.
+working tree is never written to without approval: on a verified green
+candidate the search/replace edit is printed for human review, and applying
+it requires explicit approval.
 """
 
 import argparse
 import asyncio
 import os
+import re
+import shutil
 import stat
 import sys
 import tempfile
@@ -17,6 +20,7 @@ from pathlib import Path
 
 import photo_finish
 import sandbox
+from watch_apply import offer_apply
 
 POLL = 0.1
 DEBOUNCE = 0.15
@@ -33,6 +37,103 @@ GLYPHS = {
     "running": "◐", "target": "◑", "suite": "◒",
     "green": "●", "red": "○", "cancelled": "×",
 }
+
+ANSI = {
+    "reset": "\x1b[0m", "bold": "\x1b[1m", "dim": "\x1b[2m",
+    "red": "\x1b[31m", "green": "\x1b[32m", "yellow": "\x1b[33m",
+    "blue": "\x1b[34m", "magenta": "\x1b[35m", "cyan": "\x1b[36m",
+    "gray": "\x1b[90m",
+}
+
+SPINNER = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
+
+STATUS_COLOR = {
+    "running": "cyan", "target": "blue", "suite": "magenta",
+    "green": "green", "red": "red", "cancelled": "gray",
+}
+
+TOKEN = re.compile(
+    r"(?P<comment>#.*$)"
+    r"|(?P<string>\"[^\"]*\"|'[^']*')"
+    r"|(?P<kw>\b(?:def|class|return|if|else|elif|for|while|import|from|as|"
+    r"with|try|except|finally|raise|yield|lambda|pass|break|continue|and|or|"
+    r"not|in|is|None|True|False)\b)"
+    r"|(?P<num>\b\d+(?:\.\d+)?\b)"
+)
+
+TOKEN_COLOR = {"comment": "gray", "string": "yellow", "kw": "magenta", "num": "cyan"}
+
+
+def visible_len(s):
+    """Count printable characters, ignoring ANSI SGR sequences."""
+    n = 0
+    i = 0
+    while i < len(s):
+        if s[i] == "\x1b":
+            j = s.find("m", i)
+            if j == -1:
+                break
+            i = j + 1
+            continue
+        n += 1
+        i += 1
+    return n
+
+
+def truncate_ansi(s, width):
+    """Truncate to ``width`` visible chars, preserving SGR and adding ellipsis."""
+    if visible_len(s) <= width:
+        return s
+    out = []
+    seen = 0
+    i = 0
+    while i < len(s):
+        if s[i] == "\x1b":
+            j = s.find("m", i)
+            if j == -1:
+                break
+            out.append(s[i:j + 1])
+            i = j + 1
+            continue
+        if seen >= width - 1:
+            break
+        out.append(s[i])
+        seen += 1
+        i += 1
+    out.append("…")
+    out.append(ANSI["reset"])
+    return "".join(out)
+
+
+def split_blocks(patch):
+    """Parse search/replace blocks into ``{file, search, replace}`` dicts."""
+    blocks = []
+    cur = None
+    mode = None
+    pending = None
+    for raw in patch.splitlines():
+        s = raw.strip()
+        if s == "<<<<<<< SEARCH":
+            cur = {"file": pending, "search": [], "replace": []}
+            mode = "search"
+            continue
+        if s == "=======" and cur is not None and mode == "search":
+            mode = "replace"
+            continue
+        if s == ">>>>>>> REPLACE" and cur is not None:
+            blocks.append(cur)
+            cur = None
+            mode = None
+            continue
+        if cur is None:
+            if s and not s.startswith("```"):
+                pending = s
+            continue
+        if mode == "search":
+            cur["search"].append(raw)
+        elif mode == "replace":
+            cur["replace"].append(raw)
+    return blocks
 
 
 def sanitize(text):
@@ -106,22 +207,39 @@ def changed(old, new):
 
 
 class Renderer:
-    """Eight live lane glyphs on a TTY, plain output otherwise."""
+    """Eight live lane lines on a TTY, plain output otherwise."""
 
     def __init__(self, stream, lanes=LANES):
         self.stream = stream
         self.lanes = lanes
         self.tty = bool(getattr(stream, "isatty", lambda: False)())
         self.state = {}
+        self.frame = 0
+        self._drawn = 0
+        self.active = True
 
     def reset(self):
         self.state = {}
+        self.frame = 0
+        self.active = True
 
     def update(self, ev):
         kind = ev.get("type")
         if kind == "lane":
             self.state[ev.get("index")] = ev
         self._draw()
+
+    def tick(self):
+        """Advance the spinner frame and redraw."""
+        if not self.active:
+            return
+        self.frame += 1
+        self._draw()
+
+    def _color(self, name, text):
+        if not self.tty:
+            return text
+        return f"{ANSI.get(name, '')}{text}{ANSI['reset']}"
 
     def _line(self):
         parts = []
@@ -131,16 +249,181 @@ class Renderer:
             parts.append(f"{i}{glyph}")
         return " ".join(parts)
 
+    def _lane_line(self, i):
+        ev = self.state.get(i)
+        status = ev.get("status") if ev else None
+        color = STATUS_COLOR.get(status, "gray")
+        if status in ("running", "target", "suite"):
+            glyph = SPINNER[self.frame % len(SPINNER)]
+        else:
+            glyph = GLYPHS.get(status, "·")
+        stage = (ev.get("stage") or status or "idle") if ev else "idle"
+        secs = ev.get("seconds") if ev else None
+        t = f"{secs:6.2f}s" if isinstance(secs, (int, float)) else "     -"
+        head = self._color(color, f"{i} {glyph}")
+        body = self._color(color, f"{stage:<10}")
+        tail = self._color("gray", t)
+        return f"{head} {body} {tail}"
+
+    def _width(self):
+        try:
+            return shutil.get_terminal_size((80, 24)).columns
+        except Exception:  # noqa: BLE001
+            return 80
+
     def _draw(self):
-        if not self.tty:
+        if not self.tty or not self.active:
             return
-        self.stream.write("\r\x1b[2K" + self._line())
+        w = self._width()
+        lines = [truncate_ansi(self._lane_line(i), w) for i in range(self.lanes)]
+        buf = []
+        if self._drawn:
+            buf.append(f"\x1b[{self._drawn}A")
+        for ln in lines:
+            buf.append("\x1b[2K" + ln + "\n")
+        self._drawn = len(lines)
+        self.stream.write("".join(buf))
         self.stream.flush()
 
     def finish(self):
+        if not self.tty:
+            return
+        self.active = False
+        self._drawn = 0
+        self.stream.flush()
+
+    def header(self, node):
+        if not self.tty:
+            return
+        self.stream.write(
+            self._color("bold", "Photo Finish") + " "
+            + self._color("gray", "watch") + "\n"
+        )
+        self.stream.write(self._color("dim", sanitize(node)) + "\n")
+        self.stream.flush()
+
+    def ready(self, count, node):
         if self.tty:
-            self.stream.write("\n")
+            self.stream.write(
+                self._color("green", "● Ready") + f" · watching {count} files\n"
+            )
             self.stream.flush()
+        else:
+            print(f"watch: ready ({count} files) {sanitize(node)}", flush=True)
+
+    def fixed(self, secs, usd, passed, node):
+        if self.tty:
+            verified = "verified" if passed is None else f"verified by {passed} tests"
+            line = (
+                self._color("green", "● Fixed")
+                + f" in {secs:.2f}s · USD {usd:.4f} modeled · {verified}"
+            )
+            self.stream.write(line + "\n")
+            self.stream.flush()
+        else:
+            print(f"GREEN {secs:.3f}s USD {usd:.4f} {sanitize(node)}", flush=True)
+
+    def passed(self, secs, usd, node):
+        if self.tty:
+            line = (
+                self._color("green", "● Pass")
+                + f" in {secs:.2f}s · USD {usd:.4f} modeled · already green"
+            )
+            self.stream.write(line + "\n")
+            self.stream.flush()
+        else:
+            print(f"PASS {secs:.3f}s USD {usd:.4f} {sanitize(node)} (already green)", flush=True)
+
+    def red(self, secs, usd, node, cls):
+        if self.tty:
+            line = (
+                self._color("red", "○ Red")
+                + f" in {secs:.2f}s · USD {usd:.4f} modeled · {cls or 'no fix'}"
+            )
+            self.stream.write(line + "\n")
+            self.stream.flush()
+        else:
+            print(f"RED {secs:.3f}s USD {usd:.4f} {sanitize(node)} [{cls}]", flush=True)
+
+    def _highlight(self, line):
+        if not self.tty:
+            return line
+        out = []
+        pos = 0
+        for m in TOKEN.finditer(line):
+            out.append(line[pos:m.start()])
+            color = TOKEN_COLOR.get(m.lastgroup, "reset")
+            out.append(self._color(color, m.group(0)))
+            pos = m.end()
+        out.append(line[pos:])
+        return "".join(out)
+
+    def render_patch(self, patch):
+        """Render a search/replace patch. Exposed for separate apply work."""
+        if not patch:
+            return
+        if not self.tty:
+            print(sanitize(patch), flush=True)
+            return
+        for block in split_blocks(patch):
+            self.render_block(block)
+
+    def render_block(self, block):
+        """Render one parsed block with File, old, and new sections."""
+        f = block.get("file")
+        if f:
+            self.stream.write(self._color("bold", f"File {sanitize(f)}") + "\n")
+        self.stream.write(self._color("red", "--- old") + "\n")
+        for ln in block.get("search", []):
+            self.stream.write(self._color("red", "- ") + self._highlight(sanitize(ln)) + "\n")
+        self.stream.write(self._color("green", "+++ new") + "\n")
+        for ln in block.get("replace", []):
+            self.stream.write(self._color("green", "+ ") + self._highlight(sanitize(ln)) + "\n")
+        self.stream.write("\n")
+        self.stream.flush()
+
+
+async def _tick(renderer):
+    """Periodically advance the spinner while a race is running."""
+    while True:
+        await asyncio.sleep(0.1)
+        renderer.tick()
+
+
+async def _show_result(base, node, saved_at, renderer, scratch, before, started, ended, result):
+    renderer.finish()
+    if changed(before, scan(base.root)):
+        return
+    usd = float(result.get("usd_total", 0) or 0)
+    failure = result.get("failure") or ""
+    if result.get("fixed"):
+        secs = (started - saved_at) + float(result.get("seconds", 0) or 0)
+        renderer.fixed(secs, usd, result.get("passed_tests"), node)
+        patch = result.get("patch", "")
+        if patch:
+            renderer.render_patch(patch)
+            status = await offer_apply(
+                Path(base.root), Path(scratch), patch, base.source,
+                lambda: not changed(before, scan(base.root)),
+            )
+            if status:
+                print(sanitize(status), flush=True)
+    elif "expected rc=1, got 0" in failure:
+        renderer.passed(ended - saved_at, usd, node)
+    else:
+        cls = result.get("failure_class")
+        low = failure.lower()
+        missing = cls != "exhausted" and (
+            "docker" in low or "api key" in low or "api_key" in low
+            or "missing key" in low or "no key" in low
+        )
+        hint = getattr(photo_finish, "no_fix_hint", None) if missing else None
+        if callable(hint):
+            hint = hint(result)
+        if hint:
+            print(sanitize(hint), flush=True)
+        else:
+            renderer.red(ended - saved_at, usd, node, cls)
 
 
 async def run_once(base, node, saved_at, renderer):
@@ -173,28 +456,18 @@ async def run_once(base, node, saved_at, renderer):
             renderer.finish()
             print(f"ERROR {sanitize(node)}: {type(e).__name__}", flush=True)
             return
-    renderer.finish()
-    if changed(before, scan(base.root)):
-        return
-    usd = float(result.get("usd_total", 0) or 0)
-    failure = result.get("failure") or ""
-    if result.get("fixed"):
-        secs = (started - saved_at) + float(result.get("seconds", 0) or 0)
-        print(f"GREEN {secs:.3f}s ${usd:.4f} {sanitize(node)}", flush=True)
-        patch = result.get("patch", "")
-        if patch:
-            print(sanitize(patch), flush=True)
-    elif "expected rc=1, got 0" in failure:
-        print(f"PASS {ended - saved_at:.3f}s ${usd:.4f} {sanitize(node)} (already green)", flush=True)
-    else:
-        print(f"RED {ended - saved_at:.3f}s ${usd:.4f} {sanitize(node)} [{result.get('failure_class')}]", flush=True)
+        await _show_result(
+            base, node, saved_at, renderer, scratch, before, started, ended, result
+        )
 
 
 async def watch_loop(base, node, renderer):
     snapshot = scan(base.root)
-    print(f"watch: ready ({len(snapshot)} files) {sanitize(node)}", flush=True)
+    renderer.header(node)
+    renderer.ready(len(snapshot), node)
     saved_at = None
     task = None
+    ticker = None
     try:
         while True:
             await asyncio.sleep(POLL)
@@ -204,6 +477,10 @@ async def watch_loop(base, node, renderer):
                 except asyncio.CancelledError:
                     pass
                 task = None
+                if ticker is not None:
+                    ticker.cancel()
+                    await asyncio.gather(ticker, return_exceptions=True)
+                    ticker = None
             cur = scan(base.root)
             if changed(snapshot, cur):
                 snapshot = cur
@@ -212,21 +489,32 @@ async def watch_loop(base, node, renderer):
                     task.cancel()
                     await asyncio.gather(task, return_exceptions=True)
                     task = None
+                if ticker is not None:
+                    ticker.cancel()
+                    await asyncio.gather(ticker, return_exceptions=True)
+                    ticker = None
             elif saved_at is not None and time.monotonic() - saved_at >= DEBOUNCE:
                 at = saved_at
                 saved_at = None
                 task = asyncio.create_task(run_once(base, node, at, renderer))
+                ticker = asyncio.create_task(_tick(renderer))
     except asyncio.CancelledError:
-        if task is not None and not task.done():
-            task.cancel()
-            await asyncio.gather(task, return_exceptions=True)
+        pending = [t for t in (task, ticker) if t is not None and not t.done()]
+        for t in pending:
+            t.cancel()
+        if pending:
+            await asyncio.gather(*pending, return_exceptions=True)
         raise
 
 
 def _parser():
     ap = argparse.ArgumentParser(
         prog="photo-finish watch",
-        description="Watch .py saves and race a sandboxed repair. Never writes to the working tree.",
+        description="Watch .py saves and race a sandboxed repair. Applies a verified single-file patch only after you confirm in a terminal.",
+        epilog=(
+            "example: photo-finish watch --source rates.py "
+            "-- pytest tests/test_rates.py::test_discount"
+        ),
         allow_abbrev=False,
     )
     ap.add_argument("--root", default=os.getcwd(), help="project root to watch (default: cwd)")
