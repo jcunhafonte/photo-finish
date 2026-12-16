@@ -133,7 +133,7 @@ Each fixture ships a visible contract test (`tests/test_contract.py::test_contra
 
 Costs are modeled, not hard caps. The runner reserves budget per arm and stops before exceeding the cap; accounting uses `usage.cost` when reported, otherwise an estimate or the reserve. `runs.jsonl` holds one record per arm with `fixed`, `hidden`, `seconds`, `usd_total`, and lane details. `results.json` aggregates per arm: `fixed_visible`, `confirmed_hidden`, `hidden_failures`, `median_seconds`, `p90_seconds`, `usd_total`, `usd_reported`, `usd_estimated`, `usd_reserved`, and `usd_per_confirmed_fix`. `median_seconds` and `p90_seconds` count confirmed-fix times only.
 
-Benchmark results: link to be added later.
+Benchmark results: [`eval/benchmark-30.md`](eval/benchmark-30.md), with the machine-readable summary in `eval/benchmark-30-summary.json`.
 
 ## Evaluation history
 
