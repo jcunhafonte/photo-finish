@@ -30,6 +30,25 @@ SYSTEM = (
     "headers and exactly 3 lines of surrounding context."
 )
 
+BLOCK_HINTS = HINTS[:6] + (
+    "Return a single applicable search/replace block edit.",
+) + HINTS[7:]
+
+BLOCK_SYSTEM = (
+    "Return only one or more search/replace blocks, without Markdown or commentary. "
+    "Use this layout for each block:\n"
+    "FILE: relative/path.py\n"
+    "<<<<<<< SEARCH\n"
+    "original source lines\n"
+    "=======\n"
+    "replacement source lines\n"
+    ">>>>>>> REPLACE\n"
+    "Use only paths labeled SOURCE in the request. Copy a nonempty, unique span "
+    "of complete original lines into SEARCH. Preserve indentation in REPLACE. "
+    "Blocks are applied in order. Repair the implementation; do not edit tests "
+    "or create, delete, or rename files."
+)
+
 KNOWN_AUTO_MODELS = frozenset({
     "deepseek-v4p1-flash-1214",
     "deepseek-v4p1-flash-1017",
@@ -140,6 +159,7 @@ async def suggest(
     context: str,
     index: int,
     record: dict,
+    edit_format: str = "unified",
 ) -> str:
     start = time.monotonic()
     requested = RACE_MODEL if mode == "race" else AUTO_MODEL
@@ -152,11 +172,12 @@ async def suggest(
         reason="",
     )
 
-    hint = HINTS[index % len(HINTS)]
+    system, hints = (BLOCK_SYSTEM, BLOCK_HINTS) if edit_format == "blocks" else (SYSTEM, HINTS)
+    hint = hints[index % len(hints)]
     payload = {
         "model": requested,
         "messages": [
-            {"role": "system", "content": SYSTEM},
+            {"role": "system", "content": system},
             {"role": "user", "content": f"{_truncate(context)}\n\nHint: {hint}"},
         ],
         "max_tokens": 1800,
@@ -247,6 +268,9 @@ async def suggest(
 
         record["reason"] = finish_reason or ""
         return "".join(out)
+    except httpx.TimeoutException:
+        record["reason"] = "model timeout"
+        return ""
     except Exception as exc:
         record["reason"] = type(exc).__name__
         return ""

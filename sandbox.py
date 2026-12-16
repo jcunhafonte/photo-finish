@@ -1,9 +1,12 @@
 import asyncio
+import io
 import os
 import re
 import shutil
 import subprocess
+import tokenize
 import uuid
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional, Set, Tuple
 
@@ -72,6 +75,133 @@ def safe_source(root: Path, rel: str) -> Path:
     if not target.is_file():
         raise ValueError("source is not a regular file")
     return target
+
+
+@dataclass(frozen=True)
+class EditBlock:
+    path: str
+    search: tuple[str, ...]
+    replacement: tuple[str, ...]
+
+
+def parse_blocks(raw: str, sources: Set[str]) -> list[EditBlock]:
+    lines = raw.replace("\r\n", "\n").split("\n")
+    search_marker, separator, replace_marker = "<<<<<<< SEARCH", "=======", ">>>>>>> REPLACE"
+    markers = {search_marker, separator, replace_marker}
+    blocks = []
+    i = 0
+
+    def read_body(end: str) -> tuple[str, ...]:
+        nonlocal i
+        start = i
+        while i < len(lines) and lines[i] not in markers:
+            i += 1
+        if i == len(lines) or lines[i] != end:
+            raise ValueError(f"expected {end}")
+        body = tuple(lines[start:i])
+        i += 1
+        return body
+
+    while i < len(lines):
+        if not lines[i].strip():
+            i += 1
+            continue
+        if not lines[i].startswith("FILE: "):
+            raise ValueError("expected FILE: path")
+        path = _validate_rel_path(lines[i][len("FILE: "):])
+        name = path.rsplit("/", 1)[-1]
+        if _is_forbidden_path(path) or name.endswith("_test.py") or name in {"config.py", "settings.py"}:
+            raise ValueError(f"forbidden path: {path}")
+        if path not in sources:
+            raise ValueError(f"path not allowed: {path}")
+        i += 1
+        if i == len(lines) or lines[i] != search_marker:
+            raise ValueError(f"expected {search_marker}")
+        i += 1
+        search = read_body(separator)
+        if not any(line.strip() for line in search):
+            raise ValueError("empty search")
+        replacement = read_body(replace_marker)
+        blocks.append(EditBlock(path, search, replacement))
+    if not blocks:
+        raise ValueError("empty block edit")
+    return blocks
+
+
+def _replace_block(text: str, block: EditBlock) -> str:
+    lines = text.split("\n")
+    terminated = lines[:-1]
+    endings = ["\r\n" if line.endswith("\r") else "\n" for line in terminated]
+    body = [line[:-1] if end == "\r\n" else line for line, end in zip(terminated, endings)]
+    if lines[-1]:
+        body.append(lines[-1])
+        endings.append("")
+    width = len(block.search)
+
+    def matches(haystack: list[str], needle: list[str]) -> list[int]:
+        return [
+            i for i in range(len(haystack) - width + 1)
+            if haystack[i:i + width] == needle
+        ]
+
+    found = matches(body, list(block.search))
+    if not found:
+        found = matches(
+            [" ".join(line.split()) for line in body],
+            [" ".join(line.split()) for line in block.search],
+        )
+    if not found:
+        raise ValueError(f"unmatched search: {block.path}")
+    if len(found) != 1:
+        raise ValueError(f"ambiguous search: {block.path}")
+    start = found[0]
+    end = start + width
+    newline = next((e for e in endings[start:end] if e), None)
+    if newline is None:
+        newline = next((e for e in endings if e), "\n")
+    replacement = [
+        line + (endings[end - 1] if i == len(block.replacement) - 1 else newline)
+        for i, line in enumerate(block.replacement)
+    ]
+    original = [line + ending for line, ending in zip(body, endings)]
+    return "".join(original[:start] + replacement + original[end:])
+
+
+def apply_blocks(
+    target: Path, raw: str, sources: Set[str]
+) -> tuple[tuple[str, bytes], ...]:
+    """Apply blocks to a candidate copy and return a key for its final changes."""
+    blocks = parse_blocks(raw, sources)
+    paths: dict[str, Path] = {}
+    originals: dict[str, bytes] = {}
+    encodings: dict[str, str] = {}
+    texts: dict[str, str] = {}
+    for block in blocks:
+        rel = block.path
+        if rel not in paths:
+            path = safe_source(target, rel)
+            data = path.read_bytes()
+            try:
+                encoding, _ = tokenize.detect_encoding(io.BytesIO(data).readline)
+                texts[rel] = data.decode(encoding)
+            except (SyntaxError, UnicodeError, LookupError) as exc:
+                raise ValueError(f"cannot decode source: {rel}") from exc
+            paths[rel], originals[rel], encodings[rel] = path, data, encoding
+        texts[rel] = _replace_block(texts[rel], block)
+
+    changes = []
+    for rel in sorted(paths):
+        try:
+            updated = texts[rel].encode(encodings[rel])
+        except UnicodeError as exc:
+            raise ValueError(f"replacement cannot be encoded: {rel}") from exc
+        if updated != originals[rel]:
+            changes.append((rel, updated))
+    if not changes:
+        raise ValueError("block edit makes no changes")
+    for rel, updated in changes:
+        paths[rel].write_bytes(updated)
+    return tuple(changes)
 
 
 def _parse_diff_git(line: str) -> Optional[Tuple[str, str]]:
