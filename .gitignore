@@ -1,0 +1,24 @@
+# Aider
+.aider*
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Data
+data/
+
+# Screenshots
+screenshots/
+screenshot*.png
+*.png
+*.jpg
+*.jpeg
+*.gif
+
+# Python
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
