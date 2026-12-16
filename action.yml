@@ -1,0 +1,78 @@
+name: Photo Finish
+description: >-
+  Run the photo-finish PR repair agent against a single source file using a
+  trusted test image. Invoke this action only from a workflow that has already
+  checked out trusted code; never run untrusted PR code on a secret-bearing host.
+
+inputs:
+  root:
+    description: Repo-relative directory containing the project to analyze.
+    required: true
+  node:
+    description: Project-relative pytest path::test_name to repair.
+    required: true
+  source:
+    description: Project-root-relative path to the single source file to analyze.
+    required: true
+  image:
+    description: Docker image used to run the project's tests.
+    required: false
+    default: photo-finish-pytest:local
+  pythonpath:
+    description: PYTHONPATH value passed to the repair tool.
+    required: false
+    default: .
+  min-passed:
+    description: Minimum number of passing tests required.
+    required: false
+    default: "1"
+  nexus-key:
+    description: Fireworks Nexus API key. Passed via env only.
+    required: true
+  github-token:
+    description: GitHub token used to post results. Passed via env only.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Run photo-finish repair
+      shell: bash
+      env:
+        PF_ROOT: ${{ inputs.root }}
+        PF_NODE: ${{ inputs.node }}
+        PF_SOURCE: ${{ inputs.source }}
+        PF_IMAGE: ${{ inputs.image }}
+        PF_PYTHONPATH: ${{ inputs.pythonpath }}
+        PF_MIN_PASSED: ${{ inputs.min-passed }}
+        PYTHONSAFEPATH: "1"
+        FIREWORKS_NEXUS_API_KEY: ${{ inputs.nexus-key }}
+        GH_TOKEN: ${{ inputs.github-token }}
+      run: |
+        set -euo pipefail
+        resolved="$(realpath -e -- "$PF_ROOT")"
+        canonical="$(realpath -ms -- "$PF_ROOT")"
+        if [ "$resolved" != "$canonical" ]; then
+          echo "::error::PF_ROOT contains symlinked components: $PF_ROOT" >&2
+          exit 1
+        fi
+        case "$resolved" in
+          "$GITHUB_WORKSPACE"/*) ;;
+          "$GITHUB_WORKSPACE")
+            if [ "$PF_ROOT" != "." ] && [ "$PF_ROOT" != "$GITHUB_WORKSPACE" ]; then
+              echo "::error::PF_ROOT resolves to workspace root: $PF_ROOT" >&2
+              exit 1
+            fi
+            ;;
+          *)
+            echo "::error::PF_ROOT resolves outside GITHUB_WORKSPACE: $PF_ROOT" >&2
+            exit 1
+            ;;
+        esac
+        PYTHONPATH="$GITHUB_ACTION_PATH" python -m ci.pr_repair \
+          --root="$resolved" \
+          --node="$PF_NODE" \
+          --source="$PF_SOURCE" \
+          --image="$PF_IMAGE" \
+          --pythonpath="$PF_PYTHONPATH" \
+          --min-passed="$PF_MIN_PASSED"

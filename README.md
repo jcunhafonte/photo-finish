@@ -4,7 +4,7 @@ Photo Finish reproduces a failing pytest node on a temporary copy of a repositor
 
 ## Intended use
 
-Only point Photo Finish at **vetted public or otherwise non-sensitive fixtures**. Do not run it against private repositories, internal code, or anything that might embed secrets, credentials, or production data. The harness copies the tree and runs it in a local container, but it does not sanitize your source.
+Only point Photo Finish at **vetted public or otherwise non-sensitive fixtures**. Use only trusted public fixtures, and never copy private material into a fixture. Do not run it against private repositories, internal code, or anything that might embed secrets, credentials, or production data. The harness copies the tree and runs it in a local container, but it does not sanitize your source.
 
 ## Scope and data
 
@@ -90,7 +90,7 @@ Before a candidate is accepted, a heuristic static guard inspects the proposed e
 
     ./photo-finish watch --root /path --source rates.py --min-passed 2 -- pytest tests/test_rates.py::test_discount
 
-`demo/watch-demo.sh` copies a pristine sample to a fresh directory and hands control to `watch` so you can try the flow without editing your own tree.
+`demo/watch-demo.sh` copies a pristine sample to a fresh directory and hands control to `watch` so you can try the flow without editing your own tree. A single VM experiment on the packaged demo reached 10/10 green (p50 3.552s, p90 4.033s save-to-terminal GREEN); see [`eval/watch-demo.md`](eval/watch-demo.md). It is a demo, not a measure of general performance.
 
 The watcher polls for saves rather than relying on filesystem events. A save that arrives while a run is in flight cancels the stale run and starts a new one, so only the latest content is evaluated.
 
@@ -107,6 +107,10 @@ The watch implementation was authored by Aider on Nexus and measured by Devin.
 It binds to `127.0.0.1` and streams sanitized events; open `http://127.0.0.1:8000/` (or the port uvicorn reports). The race UI was newly written for Photo Finish and is not copied from Instant Help.
 
 For background on the coding approach, see the local [Photo Finish skill](skills/photo-finish/SKILL.md). To load it in Aider, use `/read skills/photo-finish/SKILL.md`. For Claude Code, place the skill at `.claude/skills/photo-finish/SKILL.md`.
+
+## GitHub Action (optional)
+
+`examples/photo-finish-ci.yml` is an optional workflow. Copy it to `.github/workflows/` only after the action is merged to a trusted base. All collaborators with branch push access must be trusted, since they can change the workflow. It targets GitHub-hosted Linux and public same-repo trusted contributors only; forks, private repos, and Dependabot are not run by the repair, and it never uses `pull_request_target`. The action runs from the trusted base, executes only the PR in Docker, requires a configured failing node, reads the `FIREWORKS_NEXUS_API_KEY` secret, and uses a token with read contents and write PR scope. It posts the verified search/replace diff and modeled time/cost only; it never applies or pushes. There has been no real GitHub validation yet.
 
 ## Fixtures and evaluation
 
@@ -129,6 +133,20 @@ Then run the benchmark against the same workspace, writing per-arm records to `r
     python -m eval.benchmark --workspace eval-workspace --output eval-results/runs.jsonl --ledger-start 0
 
 `--ledger-start` is the dollars already spent before launch; it is counted against the modeled cap from the start of the run. The example uses `0` only if there has been no prior spend.
+
+### Hard benchmark
+
+The hard benchmark reproduces with explicit case files and the `race-eight` arm alongside the original four. Pass the case files to the preparer:
+
+    python -m eval.prepare --repos fixtures --workspace eval-hard-workspace --cases eval/hard-boltons.json --cases eval/hard-semver.json
+
+Then run the benchmark against that workspace, listing the four default arms plus the optional `race-eight` arm:
+
+    mkdir -p eval-hard-results
+    LEDGER_START=0
+    python -m eval.benchmark --workspace eval-hard-workspace --output eval-hard-results/runs.jsonl --ledger-start "$LEDGER_START" --arms auto-alone auto-photo-finish ultrafast-one standard-eight race-eight
+
+Set `LEDGER_START` to the dollars already spent before launch. Actual results: [`eval/benchmark-hard.md`](eval/benchmark-hard.md).
 
 ### Benchmark arms
 
@@ -164,3 +182,4 @@ These cover the ten-fixture boltons and python-semver runs.
 - Aider on Nexus authored the product edits in commits `2a19140` (manually integrated), `64fed4c`, `c1d77a9`, `e44c296`, `9dc8e8d`, and `abeb884`.
 - Devin wrote the benchmark reports in `93df7a2` and `d78b275` and performed one mechanical Ruff import-formatting pass.
 - Aider authored the benchmark harness edits committed in `0d0e735` and the README edits.
+- Aider on Nexus authored the code; Devin validated and measured it.

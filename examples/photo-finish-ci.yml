@@ -1,0 +1,114 @@
+name: Photo Finish CI
+
+on:
+  pull_request:
+
+concurrency:
+  group: photo-finish-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    name: Demo fixture tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: >-
+      ${{ github.event.pull_request.head.repo.full_name == github.repository
+          && github.event.pull_request.head.repo.private == false }}
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - name: Build trusted test image
+        run: |
+          docker build -t photo-finish-pytest:local - <<'DOCKERFILE'
+          FROM python:3.12-slim
+          RUN pip install --no-cache-dir pytest==8.4.2
+          WORKDIR /work
+          DOCKERFILE
+
+      - name: Guard against symlinked demo paths
+        run: |
+          for p in demo demo/watch_sample; do
+            if [ -L "$p" ]; then
+              echo "refusing to mount symlinked path: $p" >&2
+              exit 1
+            fi
+          done
+
+      - name: Run demo fixture tests in Docker
+        run: |
+          docker run --rm --network none --read-only --tmpfs /tmp \
+            --cap-drop ALL --security-opt no-new-privileges \
+            --pids-limit 128 --memory 512m --cpus 1 --user 1000:1000 \
+            -e PYTHONPATH=. \
+            -v "$PWD/demo/watch_sample:/work:ro" \
+            -w /work \
+            photo-finish-pytest:local \
+            timeout 60s python -m pytest -q -p no:cacheprovider
+
+  photo-finish:
+    name: Photo Finish
+    needs: pytest
+    if: >-
+      ${{ always()
+          && needs.pytest.result == 'failure'
+          && github.event_name == 'pull_request'
+          && github.event.pull_request.head.repo.full_name == github.repository
+          && github.event.pull_request.head.repo.private == false
+          && github.actor != 'dependabot[bot]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Checkout trusted base under pf-action
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: pf-action
+          persist-credentials: false
+
+      - name: Checkout analyzed head under fixture
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: fixture
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install host httpx
+        run: python -m pip install --no-cache-dir httpx==0.28.1
+
+      - name: Build trusted test image
+        run: |
+          docker build -t photo-finish-pytest:local - <<'DOCKERFILE'
+          FROM python:3.12-slim
+          RUN pip install --no-cache-dir pytest==8.4.2
+          WORKDIR /work
+          DOCKERFILE
+
+      - name: Run photo-finish
+        uses: ./pf-action
+        with:
+          root: fixture/demo/watch_sample
+          node: tests/test_rates.py::test_discount
+          source: rates.py
+          image: photo-finish-pytest:local
+          pythonpath: .
+          min-passed: "2"
+          nexus-key: ${{ secrets.FIREWORKS_NEXUS_API_KEY }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
