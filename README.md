@@ -84,6 +84,20 @@ Runs can be cancelled; in-flight lanes are torn down. Verification runs in a loc
 
 Before a candidate is accepted, a heuristic static guard inspects the proposed edits. It flags suspicious changes such as path manipulation, test skips, forced exits, pytest manipulation, and deleted assertions. The guard is a heuristic, not a proof of safety.
 
+## Watch
+
+`photo-finish watch` polls regular Python files in the fixture for saved changes and, on each save, reproduces the target node and asks for a candidate patch. Models are called only when the target reproducibly fails, so a save that leaves the target passing does not spend a request. It is intended for allowlisted public fixtures only, the same scope as the rest of the harness; do not point it at private or sensitive code.
+
+    ./photo-finish watch --root /path --source rates.py --min-passed 2 -- pytest tests/test_rates.py::test_discount
+
+`demo/watch-demo.sh` copies a pristine sample to a fresh directory and hands control to `watch` so you can try the flow without editing your own tree.
+
+The watcher polls for saves rather than relying on filesystem events. A save that arrives while a run is in flight cancels the stale run and starts a new one, so only the latest content is evaluated.
+
+`watch` only displays the candidate as a search/replace diff. It never writes to your tree and never applies the patch, so it does not prompt for confirmation. The reported GREEN time starts when the save is observed and ends when the winning candidate passes the full suite; the patch is shown to you after cancellation cleanup completes.
+
+The watch implementation was authored by Aider on Nexus and measured by Devin.
+
 ## Web UI (optional)
 
 `web.py` serves a local SSE interface that runs the race and auto modes side by side:

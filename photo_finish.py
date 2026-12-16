@@ -334,6 +334,10 @@ async def run_repair(args, emit=None):
 
 
 async def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "watch":
+        import watch
+        await watch.main(sys.argv[2:])
+        return
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", required=True); ap.add_argument("--test", required=True)
     ap.add_argument("--source", action="append", default=[]); ap.add_argument("--image", default="photo-finish-pytest:local")
@@ -347,4 +351,7 @@ async def main():
     if result.get("fixed"): sys.stdout.write(result["patch"])
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    try:
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        pass
