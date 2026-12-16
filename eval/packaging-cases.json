@@ -1,0 +1,102 @@
+[
+  {
+    "id": "packaging-utils-canonicalize-name-lower",
+    "project": "packaging",
+    "source": "src/packaging/utils.py",
+    "old": "    value = name.lower().replace(\"_\", \"-\").replace(\".\", \"-\")",
+    "new": "    value = name.replace(\"_\", \"-\").replace(\".\", \"-\")",
+    "import": "from packaging.utils import canonicalize_name",
+    "visible": "assert canonicalize_name(\"Django\") == \"django\"",
+    "hidden": "assert canonicalize_name(\"OSLO.Concurrency\") == \"oslo-concurrency\""
+  },
+  {
+    "id": "packaging-utils-canonicalize-name-condense",
+    "project": "packaging",
+    "source": "src/packaging/utils.py",
+    "old": "    while \"--\" in value:",
+    "new": "    while \"---\" in value:",
+    "import": "from packaging.utils import canonicalize_name",
+    "visible": "assert canonicalize_name(\"foo---bar\") == \"foo-bar\"",
+    "hidden": "assert canonicalize_name(\"a____b\") == \"a-b\""
+  },
+  {
+    "id": "packaging-utils-parse-sdist-rpartition",
+    "project": "packaging",
+    "source": "src/packaging/utils.py",
+    "old": "    name_part, sep, version_part = file_stem.rpartition(\"-\")",
+    "new": "    name_part, sep, version_part = file_stem.partition(\"-\")",
+    "import": "from packaging.utils import parse_sdist_filename",
+    "visible": "assert parse_sdist_filename(\"foo-1.0.tar.gz\")[0] == \"foo\"",
+    "hidden": "assert parse_sdist_filename(\"foo-bar-1.0.tar.gz\")[0] == \"foo-bar\""
+  },
+  {
+    "id": "packaging-utils-canonicalize-version-trim",
+    "project": "packaging",
+    "source": "src/packaging/utils.py",
+    "old": "    return str(version._trim_release() if strip_trailing_zero else version)",
+    "new": "    return str(version if strip_trailing_zero else version._trim_release())",
+    "import": "from packaging.utils import canonicalize_version",
+    "visible": "assert canonicalize_version(\"1.0.0\") == \"1\"",
+    "hidden": "assert canonicalize_version(\"1.0.0\", strip_trailing_zero=False) == \"1.0.0\""
+  },
+  {
+    "id": "packaging-markers-evaluate-any-all",
+    "project": "packaging",
+    "source": "src/packaging/markers.py",
+    "old": "    return any(all(item) for item in groups)",
+    "new": "    return all(any(item) for item in groups)",
+    "import": "from packaging.markers import Marker",
+    "visible": "assert Marker('os_name == \"posix\" or os_name == \"nt\"').evaluate({\"os_name\": \"posix\"}) is True",
+    "hidden": "assert Marker('os_name == \"posix\" or os_name == \"nt\"').evaluate({\"os_name\": \"nt\"}) is True"
+  },
+  {
+    "id": "packaging-markers-operator-in-reversed",
+    "project": "packaging",
+    "source": "src/packaging/markers.py",
+    "old": "    \"in\": lambda lhs, rhs: lhs in rhs,",
+    "new": "    \"in\": lambda lhs, rhs: rhs in lhs,",
+    "import": "from packaging.markers import Marker",
+    "visible": "assert Marker('\"ux\" in sys_platform').evaluate({\"sys_platform\": \"linux\"}) is True",
+    "hidden": "assert Marker('\"lin\" in sys_platform').evaluate({\"sys_platform\": \"linux\"}) is True"
+  },
+  {
+    "id": "packaging-markers-operator-not-in",
+    "project": "packaging",
+    "source": "src/packaging/markers.py",
+    "old": "    \"not in\": lambda lhs, rhs: lhs not in rhs,",
+    "new": "    \"not in\": lambda lhs, rhs: lhs in rhs,",
+    "import": "from packaging.markers import Marker",
+    "visible": "assert Marker('\"win\" not in sys_platform').evaluate({\"sys_platform\": \"linux\"}) is True",
+    "hidden": "assert Marker('\"lin\" not in sys_platform').evaluate({\"sys_platform\": \"linux\"}) is False"
+  },
+  {
+    "id": "packaging-markers-operator-le",
+    "project": "packaging",
+    "source": "src/packaging/markers.py",
+    "old": "    \"<=\": operator.eq,",
+    "new": "    \"<=\": operator.ne,",
+    "import": "from packaging.markers import Marker",
+    "visible": "assert Marker('os_name <= \"posix\"').evaluate({\"os_name\": \"posix\"}) is True",
+    "hidden": "assert Marker('os_name <= \"posix\"').evaluate({\"os_name\": \"nt\"}) is False"
+  },
+  {
+    "id": "packaging-markers-operator-eq",
+    "project": "packaging",
+    "source": "src/packaging/markers.py",
+    "old": "    \"==\": operator.eq,",
+    "new": "    \"==\": operator.ne,",
+    "import": "from packaging.markers import Marker",
+    "visible": "assert Marker('os_name == \"posix\"').evaluate({\"os_name\": \"posix\"}) is True",
+    "hidden": "assert Marker('os_name == \"posix\"').evaluate({\"os_name\": \"nt\"}) is False"
+  },
+  {
+    "id": "packaging-markers-operator-ne",
+    "project": "packaging",
+    "source": "src/packaging/markers.py",
+    "old": "    \"!=\": operator.ne,",
+    "new": "    \"!=\": operator.eq,",
+    "import": "from packaging.markers import Marker",
+    "visible": "assert Marker('os_name != \"nt\"').evaluate({\"os_name\": \"posix\"}) is True",
+    "hidden": "assert Marker('os_name != \"nt\"').evaluate({\"os_name\": \"nt\"}) is False"
+  }
+]

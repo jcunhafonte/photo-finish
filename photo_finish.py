@@ -223,19 +223,22 @@ async def lane(client, idx, root, args, ctx, sources, seen, lock, rec, rnd=1, em
 async def race(client, root, args, ctx, sources, emit=None):
     seen, lock = set(), asyncio.Lock()
     max_rounds = max(1, min(3, getattr(args, "max_rounds", 2)))
+    attempts = max(1, min(8, getattr(args, "attempts", 8)))
     recs, winner, patch = [], None, None
     prior = None
     for rnd in range(1, max_rounds + 1):
         rargs = copy.copy(args)
         if rnd > 1:
             rargs.model_override = models.KIMI_MODEL
+        elif getattr(args, "initial_model", None):
+            rargs.model_override = args.initial_model
         rctx = ctx
         if prior:
             room = max(0, BUDGET - len(prior) - 2)
             rctx = ctx[:room] + "\n\nPRIOR ATTEMPT FAILED: " + prior
-        round_recs = [{"index": i, "round": rnd, "reason": "pending", "usd": 0.0} for i in range(8)]
+        round_recs = [{"index": i, "round": rnd, "reason": "pending", "usd": 0.0} for i in range(attempts)]
         recs.extend(round_recs)
-        tasks = [asyncio.create_task(lane(client, i, root, rargs, rctx, sources, seen, lock, round_recs[i], rnd, emit)) for i in range(8)]
+        tasks = [asyncio.create_task(lane(client, i, root, rargs, rctx, sources, seen, lock, round_recs[i], rnd, emit)) for i in range(attempts)]
         task_index = {t: i for i, t in enumerate(tasks)}
         pending = set(tasks)
         try:

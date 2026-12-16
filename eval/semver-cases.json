@@ -1,0 +1,142 @@
+[
+  {
+    "id": "semver-bump-major-reset",
+    "project": "semver",
+    "source": "src/semver/version.py",
+    "old": "        return cls(self._major + 1)",
+    "new": "        return cls(self._major + 1, self._minor, self._patch)",
+    "import": "from semver import Version",
+    "visible": "assert Version(3,4,5).bump_major() == Version(4,0,0)",
+    "hidden": "assert Version(1,2,3).bump_major() == Version(2,0,0)"
+  },
+  {
+    "id": "semver-bump-minor-reset",
+    "project": "semver",
+    "source": "src/semver/version.py",
+    "old": "        return cls(self._major, self._minor + 1)",
+    "new": "        return cls(self._major, self._minor + 1, self._patch)",
+    "import": "from semver import Version",
+    "visible": "assert Version(3,4,5).bump_minor() == Version(3,5,0)",
+    "hidden": "assert Version(1,2,3).bump_minor() == Version(1,3,0)"
+  },
+  {
+    "id": "semver-bump-patch-increment",
+    "project": "semver",
+    "source": "src/semver/version.py",
+    "old": "        return cls(self._major, self._minor, self._patch + 1)",
+    "new": "        return cls(self._major, self._minor, self._patch)",
+    "import": "from semver import Version",
+    "visible": "assert Version(3,4,5).bump_patch() == Version(3,4,6)",
+    "hidden": "assert Version(0,0,0).bump_patch() == Version(0,0,1)"
+  },
+  {
+    "id": "semver-compare-patch",
+    "project": "semver",
+    "source": "src/semver/version.py",
+    "old": "        v1 = self.to_tuple()[:3]\n        v2 = other.to_tuple()[:3]",
+    "new": "        v1 = self.to_tuple()[:2]\n        v2 = other.to_tuple()[:2]",
+    "import": "from semver import Version",
+    "visible": "assert Version(1,2,3).compare(Version(1,2,4)) == -1",
+    "hidden": "assert Version(0,1,0).compare(Version(0,1,9)) == -1"
+  },
+  {
+    "id": "semver-str-order",
+    "project": "semver",
+    "source": "src/semver/version.py",
+    "old": "        version = \"%d.%d.%d\" % (self.major, self.minor, self.patch)",
+    "new": "        version = \"%d.%d.%d\" % (self.major, self.patch, self.minor)",
+    "import": "from semver import Version",
+    "visible": "assert str(Version(1,2,3)) == \"1.2.3\"",
+    "hidden": "assert str(Version(4,5,6)) == \"4.5.6\""
+  },
+  {
+    "id": "semver-hash-prerelease-normalize",
+    "project": "semver",
+    "source": "src/semver/version.py",
+    "old": "        return hash((self.major, self.minor, self.patch, prerelease))",
+    "new": "        return hash((self.major, self.minor, self.patch, self.prerelease))",
+    "import": "from semver import Version",
+    "visible": "assert hash(Version(1,0,0,\"007\")) == hash(Version(1,0,0,\"7\"))",
+    "hidden": "assert hash(Version(2,3,4,\"01\")) == hash(Version(2,3,4,\"1\"))"
+  },
+  {
+    "id": "semver-finalize-drop-prerelease",
+    "project": "semver",
+    "source": "src/semver/version.py",
+    "old": "        return cls(self.major, self.minor, self.patch)",
+    "new": "        return cls(self.major, self.minor, self.patch, self.prerelease)",
+    "import": "from semver import Version",
+    "visible": "assert str(Version.parse(\"1.2.3-rc.5\").finalize_version()) == \"1.2.3\"",
+    "hidden": "assert str(Version.parse(\"4.5.6-alpha.1+build.2\").finalize_version()) == \"4.5.6\""
+  },
+  {
+    "id": "semver-match-ge",
+    "project": "semver",
+    "source": "src/semver/version.py",
+    "old": "            \">=\": (0, 1),",
+    "new": "            \">=\": (1,),",
+    "import": "from semver import Version",
+    "visible": "assert Version.parse(\"2.0.0\").match(\">=2.0.0\") is True",
+    "hidden": "assert Version.parse(\"1.5.0\").match(\">=1.5.0\") is True"
+  },
+  {
+    "id": "semver-is-valid-except",
+    "project": "semver",
+    "source": "src/semver/version.py",
+    "old": "        try:\n            cls.parse(version)\n            return True\n        except ValueError:\n            return False",
+    "new": "        try:\n            cls.parse(version)\n            return True\n        except TypeError:\n            return False",
+    "import": "from semver import Version",
+    "visible": "assert Version.is_valid(\"not-a-version\") is False",
+    "hidden": "assert Version.is_valid(\"1.2\") is False"
+  },
+  {
+    "id": "semver-is-compatible-minor",
+    "project": "semver",
+    "source": "src/semver/version.py",
+    "old": "        if self.major != other.major or self.minor > other.minor:",
+    "new": "        if self.major != other.major or self.minor < other.minor:",
+    "import": "from semver import Version",
+    "visible": "assert Version(1,0,0).is_compatible(Version(1,1,0)) is True",
+    "hidden": "assert Version(2,3,0).is_compatible(Version(2,4,0)) is True"
+  },
+  {
+    "id": "semver-to-tuple-order",
+    "project": "semver",
+    "source": "src/semver/version.py",
+    "old": "        return (self.major, self.minor, self.patch, self.prerelease, self.build)",
+    "new": "        return (self.major, self.minor, self.patch, self.build, self.prerelease)",
+    "import": "from semver import Version",
+    "visible": "assert Version(1,2,3,\"rc.1\",\"b.2\").to_tuple() == (1,2,3,\"rc.1\",\"b.2\")",
+    "hidden": "assert Version(4,5,6,\"alpha\",\"build.7\").to_tuple() == (4,5,6,\"alpha\",\"build.7\")"
+  },
+  {
+    "id": "semver-to-dict-build",
+    "project": "semver",
+    "source": "src/semver/version.py",
+    "old": "        return dict(\n            major=self.major,\n            minor=self.minor,\n            patch=self.patch,\n            prerelease=self.prerelease,\n            build=self.build,\n        )",
+    "new": "        return dict(\n            major=self.major,\n            minor=self.minor,\n            patch=self.patch,\n            prerelease=self.prerelease,\n            build=self.prerelease,\n        )",
+    "import": "from semver import Version",
+    "visible": "assert Version(1,2,3,\"rc.1\",\"b.2\").to_dict()[\"build\"] == \"b.2\"",
+    "hidden": "assert Version(4,5,6,\"alpha\",\"build.7\").to_dict()[\"build\"] == \"build.7\""
+  },
+  {
+    "id": "semver-increment-prerelease-step",
+    "project": "semver",
+    "source": "src/semver/version.py",
+    "old": "            next_ = str(int(match.group(2)) + 1)",
+    "new": "            next_ = str(int(match.group(2)) + 2)",
+    "import": "from semver import Version",
+    "visible": "assert Version(1,2,3,\"rc.1\").bump_prerelease().prerelease == \"rc.2\"",
+    "hidden": "assert Version(1,2,3,\"beta.9\").bump_prerelease().prerelease == \"beta.10\""
+  },
+  {
+    "id": "semver-increment-build-step",
+    "project": "semver",
+    "source": "src/semver/version.py",
+    "old": "            next_ = str(int(match.group(1)) + 1)",
+    "new": "            next_ = str(int(match.group(1)) + 2)",
+    "import": "from semver import Version",
+    "visible": "assert Version(1,2,3,\"rc.1\",\"build.9\").bump_build().build == \"build.10\"",
+    "hidden": "assert Version(1,2,3,None,\"build.1\").bump_build().build == \"build.2\""
+  }
+]

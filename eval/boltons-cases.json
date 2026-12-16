@@ -1,0 +1,102 @@
+[
+  {
+    "id": "boltons-clamp-minmax-swap",
+    "project": "boltons",
+    "source": "boltons/mathutils.py",
+    "old": "    return min(max(x, lower), upper)",
+    "new": "    return max(min(x, lower), upper)",
+    "import": "from boltons.mathutils import clamp",
+    "visible": "assert clamp(-1.0, 0, 5) == 0",
+    "hidden": "assert clamp(1.0, 0, 5) == 1.0"
+  },
+  {
+    "id": "boltons-clamp-bound-check",
+    "project": "boltons",
+    "source": "boltons/mathutils.py",
+    "old": "    if upper < lower:",
+    "new": "    if upper > lower:",
+    "import": "from boltons.mathutils import clamp",
+    "visible": "assert clamp(1.0, 0, 5) == 1.0",
+    "hidden": "assert clamp(123, upper=5) == 5"
+  },
+  {
+    "id": "boltons-ceil-bisect-side",
+    "project": "boltons",
+    "source": "boltons/mathutils.py",
+    "old": "    i = bisect.bisect_left(options, x)",
+    "new": "    i = bisect.bisect_right(options, x)",
+    "import": "from boltons.mathutils import ceil",
+    "visible": "assert ceil(4, options=[1.5, 2.5, 4, 6]) == 4",
+    "hidden": "assert ceil(2.5, options=[1.5, 2.5, 4, 6]) == 2.5"
+  },
+  {
+    "id": "boltons-floor-bisect-side",
+    "project": "boltons",
+    "source": "boltons/mathutils.py",
+    "old": "    i = bisect.bisect_right(options, x)",
+    "new": "    i = bisect.bisect_left(options, x)",
+    "import": "from boltons.mathutils import floor",
+    "visible": "assert floor(2.5, options=[1.5, 2.5, 4, 6]) == 2.5",
+    "hidden": "assert floor(4, options=[1.5, 2.5, 4, 6]) == 4"
+  },
+  {
+    "id": "boltons-bits-getitem-shift",
+    "project": "boltons",
+    "source": "boltons/mathutils.py",
+    "old": "            return bool((1 << (self.len - k - 1)) & self.val)",
+    "new": "            return bool((1 << k) & self.val)",
+    "import": "from boltons.mathutils import Bits",
+    "visible": "assert Bits('1000')[0] is True",
+    "hidden": "assert Bits('0001')[3] is True"
+  },
+  {
+    "id": "boltons-bits-lshift-len",
+    "project": "boltons",
+    "source": "boltons/mathutils.py",
+    "old": "        return Bits(self.val << other, self.len + other)",
+    "new": "        return Bits(self.val << other, self.len)",
+    "import": "from boltons.mathutils import Bits",
+    "visible": "assert (Bits('1') << 1).as_bin() == '10'",
+    "hidden": "assert len(Bits('1') << 2) == 3"
+  },
+  {
+    "id": "boltons-issubclass-arg-swap",
+    "project": "boltons",
+    "source": "boltons/typeutils.py",
+    "old": "        return _issubclass(subclass, baseclass)",
+    "new": "        return _issubclass(baseclass, subclass)",
+    "import": "from boltons.typeutils import issubclass",
+    "visible": "assert issubclass(bool, int) is True",
+    "hidden": "assert issubclass(ValueError, Exception) is True"
+  },
+  {
+    "id": "boltons-get-all-subclasses-extend",
+    "project": "boltons",
+    "source": "boltons/typeutils.py",
+    "old": "        to_check.extend(type.__subclasses__(cur))",
+    "new": "        to_check.extend(type.__subclasses__(cls))",
+    "import": "from boltons.typeutils import get_all_subclasses",
+    "visible": "assert UnicodeDecodeError in get_all_subclasses(Exception)",
+    "hidden": "assert len(get_all_subclasses(Exception)) > len(Exception.__subclasses__())"
+  },
+  {
+    "id": "boltons-sentinel-bool",
+    "project": "boltons",
+    "source": "boltons/typeutils.py",
+    "old": "            return False",
+    "new": "            return True",
+    "import": "from boltons.typeutils import make_sentinel",
+    "visible": "assert bool(make_sentinel()) is False",
+    "hidden": "assert not make_sentinel('X')"
+  },
+  {
+    "id": "boltons-classproperty-get",
+    "project": "boltons",
+    "source": "boltons/typeutils.py",
+    "old": "        return self.fn(cls)",
+    "new": "        return self.fn(instance)",
+    "import": "from boltons.typeutils import classproperty",
+    "visible": "class MyClass:\n    value = 42\n    @classproperty\n    def prop(cls):\n        return cls.value\nassert MyClass.prop == 42",
+    "hidden": "class Widget:\n    size = 7\n    @classproperty\n    def dims(cls):\n        return (cls.size,)\nassert Widget.dims == (7,)"
+  }
+]

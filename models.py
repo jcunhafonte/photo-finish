@@ -12,6 +12,7 @@ MAX_CONTEXT_CHARS = 45_000
 RACE_MODEL = "accounts/fireworks/routers/deepseek-v4p1-flash-1017-ultrafast"
 KIMI_MODEL = "accounts/fireworks/routers/kimi-k3p1-pro-ultrafast"
 AUTO_MODEL = "auto"
+STANDARD_MODEL = "accounts/fireworks/models/deepseek-v4p1-flash-1017"
 
 HINTS = (
     "Keep the patch minimal and behavior-preserving.",
@@ -193,7 +194,7 @@ async def suggest(
         if requested == KIMI_MODEL:
             payload["max_tokens"] = 4200
             payload["reasoning_effort"] = "low"
-        elif requested == RACE_MODEL:
+        elif requested in (RACE_MODEL, STANDARD_MODEL):
             payload["reasoning_effort"] = "none"
 
     headers = {"Accept": "text/event-stream"}
