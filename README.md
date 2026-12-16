@@ -1,28 +1,152 @@
-# photo-finish
+# Photo Finish
 
-Reproduce a failing pytest node on a temp copy, ask Fireworks for candidate patches, and keep the first patch that makes the target pass and the full suite pass at least `--min-passed` tests.
+Photo Finish reproduces a failing pytest node on a temporary copy of a repository, asks Fireworks for candidate patches, and keeps the first candidate that makes the target pass and the full suite pass at least `--min-passed` tests. It is a local repair harness for vetted fixtures, not a general-purpose patcher.
 
-This CLI is intended for vetted public fixtures. Do not point it at arbitrary private repositories that might embed secrets.
+## Intended use
 
-## Usage
+Only point Photo Finish at **vetted public or otherwise non-sensitive fixtures**. Do not run it against private repositories, internal code, or anything that might embed secrets, credentials, or production data. The harness copies the tree and runs it in a local container, but it does not sanitize your source.
 
-The host needs Python 3.12 with `httpx` installed, plus a local Docker daemon.
+## Scope and data
 
-Provision a minimal pytest image (Python 3.12 slim with pytest):
+Photo Finish is for **public, non-sensitive fixtures only**. It must not be pointed at private Cloudbeds data, internal repositories, or any production integration. The harness copies the tree and runs it in a local container, but it does not sanitize your source, so treat every fixture as public.
 
-    printf 'FROM python:3.12-slim\nRUN pip install --no-cache-dir pytest\n' | docker build -t photo-finish-pytest:local -
+## Requirements
 
-The minimal image only includes pytest. Fixtures that need extra packages must add them to the image. The benchmark fixture uses pytest 8.4.2, Hypothesis 6.148.7, pretend 1.0.9, tomli_w 1.2.0, and pytest-cov 6.3.0, and sets `COVERAGE_FILE=/tmp/.coverage`.
+- Ubuntu or a comparable Linux VM.
+- Python 3.12, managed with [uv](https://docs.astral.sh/uv/).
+- A local Docker daemon.
+- A Fireworks Nexus API key already present in your environment.
+
+## Setup
+
+Create the environment, activate it, and install the app dependencies (`httpx`, `fastapi`, `uvicorn`) plus the development/test tools `pytest` and `ruff`:
+
+    uv venv --python 3.12
+    source .venv/bin/activate
+    uv pip install httpx fastapi uvicorn pytest ruff
+
+Build a local pytest image. The `python:3.12-slim` tag is not an immutable pin, but pytest itself is pinned; add any extra packages your fixtures need:
+
+    printf 'FROM python:3.12-slim\nRUN pip install --no-cache-dir pytest==8.4.2\n' | docker build -t photo-finish-pytest:local -
+
+The minimal image only includes pytest. Fixtures that need more must add it to the image.
+
+Export your existing key from the environment. Do not paste a full key into a file, a shell history line, or this README:
+
+    export FIREWORKS_NEXUS_API_KEY
+
+## CLI
 
 Run against a failing node, allowlisting the source files the model may edit:
 
-    python photo_finish.py --root /path/to/repo --test tests/test_mod.py::test_case --source pkg/mod.py --output result.json
+    python photo_finish.py --root /path/to/repo --test tests/test_mod.py::test_case --source pkg/mod.py --output /path/outside/fixture/result.json
 
-Options:
+Flags:
 
-- `--mode race` (default) runs eight lanes concurrently and keeps the first green patch; `--mode auto` tries lanes sequentially. Auto attempts send the provider header, but raw enforcement is unconfirmed; observed non-allowlisted model IDs are disqualified.
+- `--root` repository to copy and repair.
+- `--test` the pytest node to reproduce and fix.
+- `--source` an allowlisted file the model may edit; repeat for multiple files.
+- `--output` where to write the JSON result; use a path outside the fixture.
+- `--mode race` (default) runs eight lanes concurrently and keeps the first green patch; `--mode auto` runs up to eight attempts sequentially.
 - `--min-passed N` requires the full suite to report at least N passed tests.
+- `--max-rounds` 1–3, default 2. Round 1 uses `accounts/fireworks/routers/deepseek-v4p1-flash-1017-ultrafast` with eight concurrent lanes; rounds 2 and 3 add `accounts/fireworks/routers/kimi-k3p1-pro-ultrafast` as needed.
 - `--image` selects the pytest Docker image (default `photo-finish-pytest:local`).
 - `--pythonpath` sets `PYTHONPATH` inside the container (default `.`).
 
-Cost caveat: each lane issues a Fireworks request, so `race` can spend up to eight model calls per run. Budgets are conservative reserves, not hard caps: accounting uses `usage.cost` when the provider returns it, and falls back to estimates or the reserve otherwise. `usd_total` in the result reports the aggregate. Set `FIREWORKS_NEXUS_API_KEY` before running.
+### Models
+
+- Round 1 (and the default for `race`): `accounts/fireworks/routers/deepseek-v4p1-flash-1017-ultrafast`.
+- Rounds 2 and 3: `accounts/fireworks/routers/kimi-k3p1-pro-ultrafast`.
+- Auto mode: `auto` (provider-selected, subject to the served-model allowlist).
+- Benchmark standard arm: `accounts/fireworks/models/deepseek-v4p1-flash-1017`.
+
+### Verification
+
+Candidates are verified with `python -m pytest`: the harness runs the target node first, then the full suite, inside the sandboxed copy. Both runs happen in the container, not in your working tree. `ruff check` is the lint command for the codebase; run it to catch style and import issues.
+
+### Candidates and application
+
+Candidates use a verified search/replace format: an exact match is tried first, then a whitespace-tolerant fallback. Photo Finish does **not** apply patches to your working tree automatically. It only reports the first candidate that passes the gates; applying it is a manual step.
+
+### Auto mode and the provider header
+
+Auto attempts send the `x-nexus-providers` header and keep a served-model allowlist, disqualifying observed non-allowlisted model IDs. This is a client-side check: it is **not** proof that the raw API enforces the header.
+
+### Cost
+
+Each lane issues a Fireworks request, so `race` can spend up to eight requests per round: 16 by default and 24 with `--max-rounds 3`. Auto mode makes at most eight requests. Budgets are conservative reserves, not hard caps: accounting uses `usage.cost` when the provider returns it, and falls back to estimates or the reserve otherwise. `usd_total` in the result reports the aggregate.
+
+### Cancellation and sandbox
+
+Runs can be cancelled; in-flight lanes are torn down. Verification runs in a local, network-disabled Docker container.
+
+### Static guard
+
+Before a candidate is accepted, a heuristic static guard inspects the proposed edits. It flags suspicious changes such as path manipulation, test skips, forced exits, pytest manipulation, and deleted assertions. The guard is a heuristic, not a proof of safety.
+
+## Web UI (optional)
+
+`web.py` serves a local SSE interface that runs the race and auto modes side by side:
+
+    python web.py --root /path/to/repo --test tests/test_mod.py::test_case --source pkg/mod.py
+
+It binds to `127.0.0.1` and streams sanitized events; open `http://127.0.0.1:8000/` (or the port uvicorn reports). The race UI was newly written for Photo Finish and is not copied from Instant Help.
+
+For background on the coding approach, see the local [Photo Finish skill](skills/photo-finish/SKILL.md). To load it in Aider, use `/read skills/photo-finish/SKILL.md`. For Claude Code, place the skill at `.claude/skills/photo-finish/SKILL.md`.
+
+## Fixtures and evaluation
+
+The evaluation harness builds fixtures from three pinned upstream repositories. Clone them into a `fixtures` directory using the exact names the preparer expects:
+
+    mkdir -p fixtures
+    git clone https://github.com/mahmoud/boltons fixtures/photo-finish-fixture-boltons
+    git clone https://github.com/python-semver/python-semver fixtures/photo-finish-fixture-semver
+    git clone https://github.com/pypa/packaging fixtures/photo-finish-fixture-packaging
+
+Upstream licenses: [Boltons](https://github.com/mahmoud/boltons) is BSD-3-Clause; [python-semver](https://github.com/python-semver/python-semver) is BSD-3-Clause; [Packaging](https://github.com/pypa/packaging) is Apache-2.0 OR BSD-2-Clause.
+
+The preparer uses `git archive` of the pinned revisions, copies each package, writes the visible contract test, and keeps the holdout test in a separate `private/` tree. It selects up to 30 preflight mutants (default `--limit 30`) and writes `fixtures.json` and `preflight.json` into a new workspace:
+
+    python -m eval.prepare --repos fixtures --workspace eval-workspace
+
+Then run the benchmark against the same workspace, writing per-arm records to `runs.jsonl` and the aggregate summary to `results.json`. The output must go to a new directory; the runner has no resume option, so each run starts fresh:
+
+    mkdir -p eval-results
+    python -m eval.benchmark --workspace eval-workspace --output eval-results/runs.jsonl --ledger-start 0
+
+`--ledger-start` is the dollars already spent before launch; it is counted against the modeled cap from the start of the run. The example uses `0` only if there has been no prior spend.
+
+### Benchmark arms
+
+The runner defines four arms:
+
+- `auto-alone` — auto mode, 8 attempts, 1 round, default model.
+- `auto-photo-finish` — race mode, 8 attempts, 2 rounds, default model; runs auto and race concurrently and keeps the first fixed completion. The hybrid arm lets both workflows finish so cost accounting is conservative and full; timing is the winner's visible time, not end-to-end arm completion.
+- `ultrafast-one` — race mode, 1 attempt, 1 round, default model.
+- `standard-eight` — race mode, 8 attempts, 1 round, standard model.
+
+### Hidden separation
+
+Each fixture ships a visible contract test (`tests/test_contract.py::test_contract`). The holdout test (`tests/test_holdout.py::test_holdout`) is kept out of the fixture tree and copied in only for hidden scoring, so a visible fix is not automatically a hidden fix. The benchmark records `hidden` as `true`, `false`, or `null`; `null` means unscored, either an infra error or no visible fix to score. Only confirmed hidden passes are counted.
+
+### Modeled cost and reports
+
+Costs are modeled, not hard caps. The runner reserves budget per arm and stops before exceeding the cap; accounting uses `usage.cost` when reported, otherwise an estimate or the reserve. `runs.jsonl` holds one record per arm with `fixed`, `hidden`, `seconds`, `usd_total`, and lane details. `results.json` aggregates per arm: `fixed_visible`, `confirmed_hidden`, `hidden_failures`, `median_seconds`, `p90_seconds`, `usd_total`, `usd_reported`, `usd_estimated`, `usd_reserved`, and `usd_per_confirmed_fix`. `median_seconds` and `p90_seconds` count confirmed-fix times only.
+
+Benchmark results: link to be added later.
+
+## Evaluation history
+
+Historical evaluations are kept as separate documents and are not part of the current release claims:
+
+- [`eval/go-no-go.md`](eval/go-no-go.md) — unified-diff go/no-go.
+- [`eval/search-replace-retry.md`](eval/search-replace-retry.md) — search/replace retry.
+
+These cover the ten-fixture boltons and python-semver runs.
+
+## Attribution
+
+- Devin directed the work, reviewed and tested the code, ran the benchmarks, and made commits manually.
+- Aider on Nexus authored the product edits in commits `2a19140` (manually integrated), `64fed4c`, `c1d77a9`, `e44c296`, `9dc8e8d`, and `abeb884`.
+- Devin wrote the benchmark reports in `93df7a2` and `d78b275` and performed one mechanical Ruff import-formatting pass.
+- Aider authored the benchmark harness edits committed in `0d0e735` and the README edits.
