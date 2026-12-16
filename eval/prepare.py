@@ -200,12 +200,21 @@ async def process_case(
         return fixture, None
 
 
-def load_cases() -> list[dict]:
+def load_cases(paths: list[Path] | None = None) -> list[dict]:
+    if paths is None:
+        paths = sorted(Path(__file__).parent.glob("*-cases.json"))
     cases: list[dict] = []
-    for path in sorted(Path(__file__).parent.glob("*-cases.json")):
+    seen: set[str] = set()
+    for path in paths:
         data = json.loads(path.read_text())
-        if isinstance(data, list):
-            cases.extend(data)
+        if not isinstance(data, list):
+            raise TypeError(f"expected a list in {path}")
+        for case in data:
+            case_id = case["id"]
+            if case_id in seen:
+                raise ValueError(f"duplicate case id: {case_id}")
+            seen.add(case_id)
+            cases.append(case)
     return cases
 
 
@@ -238,6 +247,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--repos", required=True, type=Path)
     parser.add_argument("--workspace", required=True, type=Path)
     parser.add_argument("--limit", type=int, default=30)
+    parser.add_argument("--cases", action="append", type=Path, default=None)
     args = parser.parse_args(argv)
 
     workspace: Path = args.workspace
@@ -245,7 +255,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.error(f"workspace already exists: {workspace}")
     workspace.mkdir(parents=True)
 
-    cases = load_cases()
+    cases = load_cases(args.cases)
 
     with tempfile.TemporaryDirectory() as tmp:
         cache = prepare_cache(args.repos, Path(tmp))

@@ -19,6 +19,10 @@ ARMS = (
     ("standard-eight", "race", 8, 1, models.STANDARD_MODEL),
 )
 
+RACE_EIGHT = ("race-eight", "race", 8, 2, None)
+
+ARM_CHOICES = {arm[0]: arm for arm in ARMS + (RACE_EIGHT,)}
+
 
 def _arm_args(fixture, mode, n, k, model):
     return Namespace(
@@ -206,6 +210,8 @@ async def _run(args, out):
             f"no fixtures found in {workspace / 'fixtures.json'}; "
             "add at least one fixture before running the benchmark"
         )
+    selected = getattr(args, "arms", None)
+    arms = [ARM_CHOICES[name] for name in selected] if selected else list(ARMS)
     ledger = args.ledger_start
     records = []
     stopped = False
@@ -213,7 +219,8 @@ async def _run(args, out):
         if ledger + RESERVE_USD >= CAP_USD:
             print(f"cap reached before {fixture['id']}; stopping", flush=True)
             break
-        for arm in (ARMS[idx % 4:] + ARMS[:idx % 4]):
+        offset = idx % len(arms)
+        for arm in (arms[offset:] + arms[:offset]):
             if ledger + ARM_RESERVE_USD >= CAP_USD:
                 print(
                     f"cap reached before {fixture['id']} {arm[0]}; stopping",
@@ -252,6 +259,12 @@ def main():
     parser.add_argument("--workspace", required=True)
     parser.add_argument("--output", required=True)
     parser.add_argument("--ledger-start", type=float, required=True)
+    parser.add_argument(
+        "--arms",
+        nargs="+",
+        choices=list(ARM_CHOICES),
+        default=None,
+    )
     args = parser.parse_args()
     if not 0 <= args.ledger_start < CAP_USD:
         parser.error("--ledger-start must be >= 0 and < 80")

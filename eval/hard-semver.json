@@ -1,0 +1,42 @@
+[
+  {
+    "id": "hard-semver-bump-prerelease",
+    "project": "semver",
+    "source": "src/semver/version.py",
+    "old": "            if token == \"\":\n                prerelease = \"1\"\n            elif token is None:\n                prerelease = \"rc.1\"",
+    "new": "            if token == \"\":\n                prerelease = \"0\"\n            elif token is None:\n                prerelease = \"rc.0\"",
+    "import": "from semver import Version",
+    "visible": "v = Version.parse(\"3.4.5\")\nassert v.bump_prerelease(\"\").prerelease == \"1\"",
+    "hidden": "v = Version.parse(\"3.4.5\")\nassert v.bump_prerelease(None).prerelease == \"rc.1\""
+  },
+  {
+    "id": "hard-semver-compare",
+    "project": "semver",
+    "source": "src/semver/version.py",
+    "old": "        if not rc1:\n            return 1 if rc2 else 0\n        elif not rc2:\n            return -1",
+    "new": "        if not rc1:\n            return 0 if rc2 else 1\n        elif not rc2:\n            return 1",
+    "import": "from semver import Version",
+    "visible": "assert Version.parse(\"1.0.0\").compare(\"1.0.0-rc.1\") == 1",
+    "hidden": "assert Version.parse(\"1.0.0-rc.1\").compare(\"1.0.0\") == -1"
+  },
+  {
+    "id": "hard-semver-is-compatible",
+    "project": "semver",
+    "source": "src/semver/version.py",
+    "old": "        if self.major != other.major or self.minor > other.minor:\n            return False\n\n        # All major-0 versions should be incompatible with anything but itself\n        if self.major == 0 and (self.minor != other.minor or self.patch != other.patch):\n            return False",
+    "new": "        if self.major != other.major or self.minor >= other.minor:\n            return False\n\n        # All major-0 versions should be incompatible with anything but itself\n        if self.major == 0 and (self.minor != other.minor or self.patch > other.patch):\n            return False",
+    "import": "from semver import Version",
+    "visible": "assert Version(1, 0, 0).is_compatible(Version(1, 0, 0)) is True",
+    "hidden": "assert Version(0, 1, 0).is_compatible(Version(0, 1, 1)) is False"
+  },
+  {
+    "id": "hard-semver-next-version",
+    "project": "semver",
+    "source": "src/semver/version.py",
+    "old": "        if version.prerelease and (\n            part == \"patch\"\n            or (part == \"minor\" and version.patch == 0)\n            or (part == \"major\" and version.minor == version.patch == 0)\n        ):",
+    "new": "        if version.prerelease and (\n            part == \"patch\"\n            or (part == \"minor\" and version.patch != 0)\n            or (part == \"major\" and version.minor == version.patch != 0)\n        ):",
+    "import": "from semver import Version",
+    "visible": "assert str(Version.parse(\"1.2.0-rc.1\").next_version(\"minor\")) == \"1.2.0\"",
+    "hidden": "assert str(Version.parse(\"1.0.0-rc.1\").next_version(\"major\")) == \"1.0.0\""
+  }
+]

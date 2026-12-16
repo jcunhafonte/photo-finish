@@ -46,6 +46,7 @@ def _args(tmp_path, workspace, output):
         workspace=str(workspace),
         output=str(output),
         ledger_start=0.0,
+        arms=None,
     )
 
 
@@ -231,3 +232,38 @@ def test_auto_photo_finish_skips_unfixed_first_completion(tmp_path, monkeypatch)
     assert record["usd_total"] == pytest.approx(1.0)
     assert record["seconds"] == pytest.approx(2.0)
     assert record["hidden"] is True
+
+
+def test_arms_race_eight_dispatches_explicit_race_arm(tmp_path, monkeypatch):
+    fixtures = _fixtures(tmp_path, 1)
+    workspace = tmp_path / "ws"
+    workspace.mkdir()
+    (workspace / "fixtures.json").write_text(json.dumps(fixtures))
+
+    calls = []
+
+    async def fake_run_arm(fixture, arm):
+        calls.append((fixture["id"], arm))
+        return _record(fixture, arm)
+
+    monkeypatch.setattr(benchmark, "run_arm", fake_run_arm)
+    monkeypatch.setattr(benchmark, "RESERVE_USD", 0.0)
+    monkeypatch.setattr(benchmark, "ARM_RESERVE_USD", 0.0)
+
+    output = tmp_path / "out" / "records.jsonl"
+    output.parent.mkdir()
+    args = _args(tmp_path, workspace, output)
+    args.arms = ["race-eight"]
+
+    with open(output, "x", encoding="utf-8") as out:
+        asyncio.run(benchmark._run(args, out))
+
+    # Only the explicitly selected arm runs, and it is dispatched with the
+    # race mode, 8 attempts, and 2 rounds from RACE_EIGHT.
+    assert len(calls) == 1
+    fid, arm = calls[0]
+    assert fid == fixtures[0]["id"]
+    assert arm == ("race-eight", "race", 8, 2, None)
+    assert arm[1] == "race"
+    assert arm[2] == 8
+    assert arm[3] == 2

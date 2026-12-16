@@ -1,0 +1,42 @@
+[
+  {
+    "id": "hard-boltons-split-maxsplit",
+    "project": "boltons",
+    "source": "boltons/iterutils.py",
+    "old": "    if maxsplit is not None:\n        maxsplit = int(maxsplit)\n        if maxsplit < 0:\n            maxsplit = None\n        elif maxsplit == 0:\n            yield list(src)\n            return",
+    "new": "    if maxsplit is not None:\n        maxsplit = int(maxsplit)\n        if maxsplit < 0:\n            maxsplit = 0\n        elif maxsplit == 1:\n            yield list(src)\n            return",
+    "import": "from boltons.iterutils import split_iter",
+    "visible": "assert list(split_iter([1, 2, None, 3], maxsplit=-1)) == [[1, 2], [3]]",
+    "hidden": "assert list(split_iter([1, None, 2, None, 3], maxsplit=1)) == [[1], [2, None, 3]]"
+  },
+  {
+    "id": "hard-boltons-chunked-fill",
+    "project": "boltons",
+    "source": "boltons/iterutils.py",
+    "old": "    do_fill = True\n    try:\n        fill_val = kw.pop('fill')\n    except KeyError:\n        do_fill = False\n        fill_val = None",
+    "new": "    do_fill = False\n    try:\n        fill_val = kw.pop('fill')\n    except KeyError:\n        do_fill = True\n        fill_val = None",
+    "import": "from boltons.iterutils import chunked",
+    "visible": "assert chunked(range(10), 3, fill=None) == [[0, 1, 2], [3, 4, 5], [6, 7, 8], [9, None, None]]",
+    "hidden": "assert chunked(range(10), 3) == [[0, 1, 2], [3, 4, 5], [6, 7, 8], [9]]"
+  },
+  {
+    "id": "hard-boltons-windowed-tees",
+    "project": "boltons",
+    "source": "boltons/iterutils.py",
+    "old": "            for i, t in enumerate(tees):\n                for _ in range(i):\n                    next(t)\n        except StopIteration:\n            return zip([])\n        return zip(*tees)",
+    "new": "            for i, t in enumerate(tees):\n                for _ in range(i + 1):\n                    next(t)\n        except StopIteration:\n            return zip([])\n        return zip(*reversed(tees))",
+    "import": "from boltons.iterutils import windowed",
+    "visible": "assert windowed(range(7), 3) == [(0, 1, 2), (1, 2, 3), (2, 3, 4), (3, 4, 5), (4, 5, 6)]",
+    "hidden": "assert windowed(range(5), 2) == [(0, 1), (1, 2), (2, 3), (3, 4)]"
+  },
+  {
+    "id": "hard-boltons-chunk-ranges-step",
+    "project": "boltons",
+    "source": "boltons/iterutils.py",
+    "old": "    for i in range(input_offset, input_stop, chunk_size - overlap_size):\n        yield (i, min(i + chunk_size, input_stop))\n\n        if i + chunk_size >= input_stop:\n            return",
+    "new": "    for i in range(input_offset, input_stop, chunk_size):\n        yield (i, min(i + chunk_size, input_stop))\n\n        if i + chunk_size > input_stop:\n            return",
+    "import": "from boltons.iterutils import chunk_ranges",
+    "visible": "assert list(chunk_ranges(input_offset=10, input_size=10, chunk_size=5, overlap_size=1)) == [(10, 15), (14, 19), (18, 20)]",
+    "hidden": "assert list(chunk_ranges(input_offset=10, input_size=10, chunk_size=5, overlap_size=2)) == [(10, 15), (13, 18), (16, 20)]"
+  }
+]
