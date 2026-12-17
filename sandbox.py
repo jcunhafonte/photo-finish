@@ -380,6 +380,10 @@ def patch_text(raw: str, sources: set[str]) -> str:
         if line.startswith("index "):
             i += 1
             continue
+        if hunk_count and line.rstrip() == "\\ No newline at end of file":
+            # git puts this marker after the last line of a finished hunk
+            i += 1
+            continue
         if line.startswith(
             (
                 "new file mode",
