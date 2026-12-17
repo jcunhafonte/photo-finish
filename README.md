@@ -1,14 +1,39 @@
 # Photo Finish
 
+CI goes red. Eight fixes race. Your tests pick the winner.
+
+![Recorded Photo Finish broadcast: eight repair lanes and their finish-camera proof](docs/replay-hero.gif)
+
 Photo Finish reproduces a failing pytest node on a temporary copy of a repository, asks Fireworks for candidate patches, and keeps the first candidate that makes the target pass and the full suite pass at least `--min-passed` tests. It is a local repair harness for vetted fixtures, not a general-purpose patcher.
 
 ## Quickstart
 
-From a fresh clone, with Docker running and `uv` available (or Python 3.12 with `httpx` installed), export your existing Nexus key and run the demo:
+1. Export your existing Nexus key locally (do not print it):
 
-    bash quickstart.sh
+        export FIREWORKS_NEXUS_API_KEY
 
-The wrapper handles the image build and dependencies, then copies a disposable public sample into a fresh directory and hands control to `watch`. Run `bash quickstart.sh --help` for options. In the sample, change the line marked `-` to the line marked `+` and save; the watcher reproduces the target and prints a candidate patch. It watches only the disposable copy, so your own tree is untouched.
+2. With Docker running and `uv` available (or Python 3.12 with `httpx` installed), run the demo:
+
+        bash quickstart.sh
+
+3. In the disposable sample, change the line marked `-` to the line marked `+` and save. The watcher reproduces the target and prints a candidate patch; it watches only the copy, so your own tree is untouched.
+
+Prefer no model calls? Use the offline replay in the [Web UI](#web-ui-optional) with `?broadcast=1` to play a recorded run for free.
+
+## Evidence
+
+| Source | Result |
+| --- | --- |
+| [Benchmark, 30 planted bugs](eval/benchmark-30.md) | Auto alone and Auto+Photo Finish each confirmed 29/30 hidden fixes; visible-green medians 7.01s vs 3.58s on confirmed runs; modeled $0.00529 vs $0.04578 per confirmed fix. |
+| [Ten live demo replays](docs/demo-replays.md) | 8 paired fixes, 1.82× median paired speedup; featured 13.15× and best 16.12× across all paired runs. |
+
+These are single-run, narrow-fixture results and do not support broad generalization.
+
+![Broadcast camera view of a recorded race](docs/broadcast-camera.jpg)
+
+![PR comment screenshot](docs/pr-comment.jpg)
+
+The PR screenshot is a local Markdown preview, not a posted comment.
 
 ## Intended use
 
