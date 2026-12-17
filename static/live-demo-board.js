@@ -44,6 +44,18 @@
   function createLiveDemoBoard(grid) {
     var rows = {};
 
+    function boardMode() {
+      var dialog = null;
+      if (grid && typeof grid.closest === "function") {
+        dialog = grid.closest("dialog");
+      }
+      if (!dialog) {
+        dialog = document.querySelector("dialog[data-mode]");
+      }
+      var mode = dialog && dialog.dataset ? dialog.dataset.mode : "";
+      return mode === "breakit" ? "breakit" : "stadium";
+    }
+
     function reset() {
       rows = {};
       if (grid) {
@@ -71,8 +83,13 @@
         lane.setAttribute("role", "listitem");
         lane.setAttribute("title", "Lane " + (i + 1) + ": queued");
         lane.setAttribute("aria-label", "Lane " + (i + 1) + ": queued");
+        var track = el("span", "demo-lane-track");
+        var runner = el("span", "demo-lane-runner");
+        runner.setAttribute("aria-hidden", "true");
+        track.appendChild(runner);
         var laneLabel = el("span", "demo-lane-label", "L" + (i + 1));
         var laneStatus = el("span", "demo-lane-status", "queued");
+        lane.appendChild(track);
         lane.appendChild(laneLabel);
         lane.appendChild(laneStatus);
         lanes.appendChild(lane);
@@ -110,19 +127,34 @@
     function renderSabotage(event) {
       var record = ensureRow(event.heat);
       var label = event.label != null ? String(event.label) : "mutation";
-      var heading = "Heat " + (event.heat + 1) + ": " + label;
-      record.headline.textContent = heading;
-      record.row.setAttribute("aria-label", heading);
+      var diffBox = record.diffBox;
+      while (diffBox.firstChild) diffBox.removeChild(diffBox.firstChild);
 
-      var parts = ["pytest failed"];
-      if (event.test) parts.push("test: " + event.test);
-      if (event.file) {
-        parts.push("file: " + event.file + (event.line != null ? ":" + event.line : ""));
+      if (boardMode() === "breakit") {
+        var loc = event.file
+          ? String(event.file) + (event.line != null ? ":" + event.line : "")
+          : "";
+        var heading = loc ? "Sabotage \u00b7 " + loc : "Sabotage";
+        record.headline.textContent = heading;
+        record.row.setAttribute("aria-label", heading);
+
+        if (event.before != null) {
+          diffBox.appendChild(el("span", "demo-diff-line demo-diff-minus mono", "- " + event.before));
+        }
+        if (event.after != null) {
+          diffBox.appendChild(el("span", "demo-diff-line demo-diff-plus mono", "+ " + event.after));
+        }
+        diffBox.appendChild(el("strong", "demo-diff-failed", "pytest failed"));
+        if (event.assertion) {
+          diffBox.appendChild(el("span", "demo-diff-assertion", String(event.assertion)));
+        }
+        diffBox.setAttribute("aria-label", "Red diff for heat " + (event.heat + 1));
+      } else {
+        var shortHeading = "Heat " + (event.heat + 1) + ": " + label;
+        record.headline.textContent = shortHeading;
+        record.row.setAttribute("aria-label", shortHeading);
+        diffBox.removeAttribute("aria-label");
       }
-      if (event.before != null) parts.push("- " + event.before);
-      if (event.after != null) parts.push("+ " + event.after);
-      record.diffBox.textContent = parts.join("\n");
-      record.diffBox.setAttribute("aria-label", "Red diff for heat " + (event.heat + 1));
     }
 
     function renderLane(event) {
@@ -132,10 +164,10 @@
       var entry = record.lanes[index];
       var lane = entry.lane;
       var status = event.status != null ? String(event.status) : "queued";
-      var now = performance.now();
+      var now = event.timeline_ms != null ? Number(event.timeline_ms) : performance.now();
       if (record.t0 == null) record.t0 = now;
       var t = now - record.t0;
-      if (status !== "queued" && entry.start == null) entry.start = t;
+      if (status === "running" && entry.start == null) entry.start = t;
       if (status === "green" || status === "red" || status === "cancelled") entry.end = t;
       var title = "Lane " + (index + 1) + ": " + status;
       lane.setAttribute("data-status", status);
@@ -149,12 +181,16 @@
       var record = ensureRow(event.heat);
       if (event.winner != null) record.winner = event.winner;
       if (event.seconds != null) record.time = event.seconds;
-      if (record.t0 != null) record.resultT = performance.now() - record.t0;
+      if (record.t0 != null) {
+        var resultNow = event.timeline_ms != null ? Number(event.timeline_ms) : performance.now();
+        record.resultT = resultNow - record.t0;
+      }
       var text;
       if (event.fixed) {
         var label = record.winner != null ? "L" + (record.winner + 1) : "L?";
         var seconds = typeof record.time === "number" ? record.time.toFixed(3) : "0.000";
         text = label + " verified \u00b7 " + seconds + " s";
+        record.row.dataset.verified = "true";
       } else {
         text = "No verified fix";
       }

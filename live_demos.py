@@ -9,16 +9,30 @@ import anyio
 from live_demo_fixture import MUTATIONS, prepare_heat
 
 
-async def stream(mode, settings, run_mode):
+async def stream(mode, settings, run_mode, fixture="toy"):
     start = time.monotonic()
     count = 4 if mode == "stadium" else 1
 
-    candidates = random.sample(MUTATIONS, len(MUTATIONS))
+    if fixture == "boltons":
+        from live_demo_fixture import BOLTONS_MUTATIONS
 
-    yield {"type": "demo_start", "mode": mode, "count": count}
+        mutations = BOLTONS_MUTATIONS
+    else:
+        mutations = MUTATIONS
+    candidates = random.sample(mutations, len(mutations))
+
+    lane_limit = 32 if mode == "stadium" else 8
+
+    yield {
+        "type": "demo_start",
+        "mode": mode,
+        "count": count,
+        "fixture": fixture,
+        "lane_limit": lane_limit,
+    }
 
     with TemporaryDirectory() as tempdir:
-        lane_semaphore = asyncio.Semaphore(8)
+        lane_semaphore = asyncio.Semaphore(lane_limit)
 
         heats = []
         attempt = 0
@@ -38,7 +52,12 @@ async def stream(mode, settings, run_mode):
         n = len(heats)
 
         for i, (_namespace, red_event) in enumerate(heats):
-            yield {"type": "sabotage", "heat": i, **red_event}
+            yield {
+                "type": "sabotage",
+                "heat": i,
+                **red_event,
+                "timeline_ms": int((time.monotonic() - start) * 1000),
+            }
 
         queue = asyncio.Queue()
         tasks = [
@@ -55,6 +74,8 @@ async def stream(mode, settings, run_mode):
                     remaining -= 1
                     results.append(event.get("result"))
                     continue
+                event = dict(event)
+                event["timeline_ms"] = int((time.monotonic() - start) * 1000)
                 yield event
 
             verified = sum(

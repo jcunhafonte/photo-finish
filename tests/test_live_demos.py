@@ -25,9 +25,18 @@ def test_live_demo_stadium(monkeypatch):
         events = []
         async for event in live_demos.stream("stadium", settings, fake_run_mode):
             events.append(event)
+        sem = seen_semaphores[0]
+        for _ in range(32):
+            await asyncio.wait_for(sem.acquire(), timeout=1)
+        assert sem.locked()
+        for _ in range(32):
+            sem.release()
         return events
 
     events = asyncio.run(collect())
+
+    demo_start = next(e for e in events if e["type"] == "demo_start")
+    assert demo_start["lane_limit"] == 32
 
     types = [e["type"] for e in events]
     sabotage_indices = [i for i, t in enumerate(types) if t == "sabotage"]

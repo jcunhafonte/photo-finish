@@ -35,6 +35,7 @@ class Config:
         self.port: int = 8000
         self.workspace: Path | None = None
         self.live_demos: bool = False
+        self.boltons_fixture: Path | None = None
 
 
 config = Config()
@@ -547,6 +548,7 @@ def create_app() -> FastAPI:
         max_rounds=config.max_rounds,
         stream_code=True,
         live_demos=getattr(config, "live_demos", False),
+        boltons_fixture=config.boltons_fixture,
     )
     workspace = config.workspace
     active_run: asyncio.Task[Any] | None = None
@@ -569,6 +571,8 @@ def create_app() -> FastAPI:
             payload["workspace_enabled"] = True
         if getattr(config, "live_demos", False):
             payload["live_demos_enabled"] = True
+            if config.boltons_fixture is not None:
+                payload["boltons_breakit_enabled"] = True
         return JSONResponse(payload)
 
     @app.middleware("http")
@@ -662,6 +666,7 @@ def create_app() -> FastAPI:
     @app.post("/live-demo")
     async def live_demo(
         mode: str = "",
+        fixture: str = "",
         x_race_request: str | None = Header(None),
     ) -> StreamingResponse:
         nonlocal active_run
@@ -673,6 +678,20 @@ def create_app() -> FastAPI:
             )
         if mode not in ("breakit", "stadium"):
             raise HTTPException(status_code=400, detail="Unknown mode")
+        if fixture == "":
+            fixture = "toy"
+        if fixture not in ("toy", "boltons"):
+            raise HTTPException(status_code=400, detail="Unknown fixture")
+        if fixture == "boltons":
+            if mode != "breakit":
+                raise HTTPException(
+                    status_code=400,
+                    detail="Boltons fixture requires breakit mode",
+                )
+            if config.boltons_fixture is None:
+                raise HTTPException(
+                    status_code=400, detail="Boltons fixture not configured"
+                )
         if not os.environ.get("FIREWORKS_NEXUS_API_KEY"):
             raise HTTPException(
                 status_code=400,
@@ -692,9 +711,16 @@ def create_app() -> FastAPI:
             active_run = None
             raise
 
+        local_settings = argparse.Namespace(**vars(settings))
+        local_settings.boltons_fixture = (
+            config.boltons_fixture if fixture == "boltons" else None
+        )
+
         async def event_stream() -> AsyncGenerator[str, None]:
             nonlocal active_run
-            stream = live_demos.stream(mode, settings, _run_mode)
+            stream = live_demos.stream(
+                mode, local_settings, _run_mode, fixture=fixture
+            )
             try:
                 async for event in stream:
                     yield f"data: {json.dumps(event)}\n\n"
@@ -726,6 +752,7 @@ def main() -> None:
     parser.add_argument("--max-rounds", type=int, default=2, choices=[1, 2, 3])
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--workspace", default=None)
+    parser.add_argument("--boltons-fixture", default=None)
     parser.add_argument("--live-demos", action="store_true")
     args = parser.parse_args()
     workspace: Path | None = None
@@ -736,6 +763,12 @@ def main() -> None:
         if candidate == Path(candidate.anchor):
             parser.error("--workspace must not be the filesystem root")
         workspace = candidate
+    boltons_fixture: Path | None = None
+    if args.boltons_fixture is not None:
+        candidate = Path(args.boltons_fixture).resolve()
+        if not candidate.is_dir():
+            parser.error("--boltons-fixture must be an existing directory")
+        boltons_fixture = candidate
     config.root = args.root
     config.test = args.test
     config.source = list(args.source)
@@ -746,6 +779,7 @@ def main() -> None:
     config.port = args.port
     config.workspace = workspace
     config.live_demos = args.live_demos
+    config.boltons_fixture = boltons_fixture
     app = create_app()
     uvicorn.run(app, host="127.0.0.1", port=config.port)
 
