@@ -20,6 +20,7 @@ from fastapi.staticfiles import StaticFiles
 import models
 import sandbox
 from photo_finish import run_repair
+from web_preflight import settings_from_request
 
 
 class Config:
@@ -32,6 +33,7 @@ class Config:
         self.min_passed: int = 1
         self.max_rounds: int = 2
         self.port: int = 8000
+        self.workspace: Path | None = None
 
 
 config = Config()
@@ -468,6 +470,7 @@ def create_app() -> FastAPI:
         min_passed=config.min_passed,
         max_rounds=config.max_rounds,
     )
+    workspace = config.workspace
     active_run: asyncio.Task[Any] | None = None
     app.mount("/static", StaticFiles(directory=static_dir), name="static")
 
@@ -479,7 +482,10 @@ def create_app() -> FastAPI:
 
     @app.get("/race-info")
     async def race_info() -> JSONResponse:
-        return JSONResponse({"test": safe_test})
+        payload: dict[str, Any] = {"test": safe_test}
+        if workspace is not None:
+            payload["workspace_enabled"] = True
+        return JSONResponse(payload)
 
     @app.middleware("http")
     async def security_middleware(request: Request, call_next: Any) -> Any:
@@ -499,6 +505,7 @@ def create_app() -> FastAPI:
 
     @app.post("/run")
     async def run(
+        request: Request,
         x_race_request: str | None = Header(None),
     ) -> StreamingResponse:
         nonlocal active_run
@@ -514,6 +521,13 @@ def create_app() -> FastAPI:
         if request_task is None:
             raise HTTPException(status_code=500, detail="Run unavailable")
         active_run = request_task
+        try:
+            run_settings = await settings_from_request(
+                request, workspace, settings
+            )
+        except BaseException:
+            active_run = None
+            raise
         queue: asyncio.Queue[dict[str, Any] | None] = asyncio.Queue()
 
         async def event_stream() -> AsyncGenerator[str, None]:
@@ -521,10 +535,10 @@ def create_app() -> FastAPI:
             workers: list[asyncio.Task[None]] = []
             try:
                 workers.append(
-                    asyncio.create_task(_run_mode("race", settings, queue))
+                    asyncio.create_task(_run_mode("race", run_settings, queue))
                 )
                 workers.append(
-                    asyncio.create_task(_run_mode("auto", settings, queue))
+                    asyncio.create_task(_run_mode("auto", run_settings, queue))
                 )
                 finished = 0
                 while finished < len(workers):
@@ -545,10 +559,16 @@ def create_app() -> FastAPI:
                         if active_run is request_task:
                             active_run = None
 
+        headers = {"Cache-Control": "no-store"}
+        if run_settings is not settings:
+            label = _safe_test_node_id(run_settings.test, run_settings.root)
+            headers["X-Photo-Finish-Test"] = label.encode(
+                "ascii", "replace"
+            ).decode("ascii")
         return StreamingResponse(
             event_stream(),
             media_type="text/event-stream",
-            headers={"Cache-Control": "no-store"},
+            headers=headers,
         )
 
     return app
@@ -564,7 +584,16 @@ def main() -> None:
     parser.add_argument("--min-passed", type=int, default=1)
     parser.add_argument("--max-rounds", type=int, default=2, choices=[1, 2, 3])
     parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--workspace", default=None)
     args = parser.parse_args()
+    workspace: Path | None = None
+    if args.workspace is not None:
+        candidate = Path(args.workspace).resolve()
+        if not candidate.is_dir():
+            parser.error("--workspace must be an existing directory")
+        if candidate == Path(candidate.anchor):
+            parser.error("--workspace must not be the filesystem root")
+        workspace = candidate
     config.root = args.root
     config.test = args.test
     config.source = list(args.source)
@@ -573,6 +602,7 @@ def main() -> None:
     config.min_passed = args.min_passed
     config.max_rounds = args.max_rounds
     config.port = args.port
+    config.workspace = workspace
     app = create_app()
     uvicorn.run(app, host="127.0.0.1", port=config.port)
 

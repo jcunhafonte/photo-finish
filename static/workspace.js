@@ -114,7 +114,8 @@
   }
   function startRun(detail) {
     if (live && runs[0]) runs[0].status = 'interrupted'; const run = { number: number++, started: Date.now(), events: [], patch: null, result: null, status: 'running', cost: null, replay: false, stats: null, autoSwitched: false };
-    if (detail && detail.replay) { run.replay = true; run.test = detail.test; run.excerpt = detail.excerpt; }
+    if (detail && detail.replay) { run.replay = true; run.excerpt = detail.excerpt; }
+    if (detail && detail.test !== undefined) run.test = detail.test;
     if (detail && detail.recordingLabel != null) run.recordingLabel = detail.recordingLabel;
     if (detail && detail.recordedOn != null) run.recordedOn = detail.recordedOn;
     runs.unshift(run); if (runs.length > 12) runs.length = 12;

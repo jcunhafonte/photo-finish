@@ -653,11 +653,17 @@ function finalizePatchState(aborted, errored) {
     }
 }
 
-async function startRun() {
-    if (abortController) return;
+async function startRun(settings, callbacks = {}) {
+    if (startBtn.disabled || abortController) {
+        if (typeof callbacks.onRejected === 'function') {
+            callbacks.onRejected('A race or replay is already running.');
+        }
+        return;
+    }
+    const configured = settings !== undefined && settings !== null;
     resetUI();
     setRunning(true);
-    dispatchPhotoFinish('photo-finish:start', {});
+    if (!configured) dispatchPhotoFinish('photo-finish:start', {});
     stageBadge.textContent = 'Starting';
     stageBadge.classList.add('active');
     if (patchStateEl) patchStateEl.textContent = 'Loading…';
@@ -671,20 +677,54 @@ async function startRun() {
     abortController = new AbortController();
     let aborted = false;
     let errored = false;
-    const origin = performance.now();
+    let accepted = false;
+    let rejected = false;
+    const reject = (message) => {
+        if (rejected) return;
+        rejected = true;
+        if (typeof callbacks.onRejected === 'function') {
+            callbacks.onRejected(message);
+        }
+    };
+    let origin = performance.now();
 
     try {
-        const response = await fetch('/run', {
+        const fetchOptions = {
             method: 'POST',
             headers: {
                 'X-Race-Request': '1',
             },
             signal: abortController.signal,
-        });
+        };
+        if (settings !== undefined && settings !== null) {
+            fetchOptions.headers['Content-Type'] = 'application/json';
+            fetchOptions.body = JSON.stringify(settings);
+        }
+        const response = await fetch('/run', fetchOptions);
 
         if (!response.ok) {
+            let detail = '';
+            try {
+                const payload = await response.json();
+                if (payload && typeof payload.detail === 'string') {
+                    detail = payload.detail;
+                }
+            } catch (e) {
+                // ignore parse errors
+            }
+            reject(detail || `Request rejected (HTTP ${response.status})`);
             throw new Error(`HTTP ${response.status}`);
         }
+
+        accepted = true;
+        if (configured) {
+            origin = performance.now();
+            dispatchPhotoFinish('photo-finish:start', { test: response.headers.get('X-Photo-Finish-Test') });
+        }
+        if (typeof callbacks.onAccepted === 'function') {
+            callbacks.onAccepted();
+        }
+        if (configured) cancelBtn.focus();
 
         const reader = response.body.getReader();
         const decoder = new TextDecoder();
@@ -723,6 +763,9 @@ async function startRun() {
             markActiveLanesCancelled();
         } else {
             errored = true;
+            if (!accepted) {
+                reject('Could not reach the server — check your connection and retry');
+            }
             note.textContent = 'Error — check the server and retry';
             stageBadge.textContent = 'Error';
             winner.textContent = 'Error — retry';
@@ -731,12 +774,14 @@ async function startRun() {
     } finally {
         setRunning(false);
         finalizePatchState(aborted, errored);
-        dispatchPhotoFinish('photo-finish:end', { status: stageBadge.textContent });
+        if (!configured || accepted) {
+            dispatchPhotoFinish('photo-finish:end', { status: stageBadge.textContent });
+        }
         abortController = null;
     }
 }
 
-startBtn.addEventListener('click', startRun);
+startBtn.addEventListener('click', () => startRun());
 cancelBtn.addEventListener('click', () => {
     if (abortController) {
         abortController.abort();
