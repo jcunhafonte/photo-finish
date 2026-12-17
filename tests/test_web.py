@@ -404,3 +404,139 @@ def test_demo_boltons_fixture() -> None:
         passed = event.get("passed_tests")
         assert isinstance(passed, int) and not isinstance(passed, bool)
         assert passed > 0
+
+
+def test_patch_event_unified_context_and_changed_spans() -> None:
+    patch = (
+        "FILE: src.py\n"
+        "<<<<<<< SEARCH\n"
+        "def f(x):\n"
+        "    if x > 0:\n"
+        "        return 1\n"
+        "=======\n"
+        "def f(x):\n"
+        "    if x >= 0:\n"
+        "        return 1\n"
+        ">>>>>>> REPLACE\n"
+    )
+    original = patch
+    event = web._patch_event({"fixed": True, "patch": patch}, ["src.py"])
+    assert event is not None
+    assert event["patch"] == patch
+    assert patch == original
+    rows = event["lines"]
+    types = [row["type"] for row in rows]
+    assert types.count("add") == 1
+    assert types.count("remove") == 1
+    assert types.count("context") == 2
+    context_texts = [row["text"] for row in rows if row["type"] == "context"]
+    assert len(context_texts) == len(set(context_texts))
+    for row in rows:
+        assert row["type"] in {"file", "meta", "context", "add", "remove"}
+        if row["type"] in {"file", "meta"}:
+            assert "oldNumber" not in row
+            assert "newNumber" not in row
+        elif row["type"] == "context":
+            assert "oldNumber" in row
+            assert "newNumber" in row
+        elif row["type"] == "remove":
+            assert "oldNumber" in row
+            assert "newNumber" not in row
+        elif row["type"] == "add":
+            assert "newNumber" in row
+            assert "oldNumber" not in row
+    added = next(row for row in rows if row["type"] == "add")
+    assert added["text"] == "    if x >= 0:"
+    assert len(added["changed"]) == 1
+    start, end = added["changed"][0]
+    assert added["text"][start:end] == "="
+    removed = next(row for row in rows if row["type"] == "remove")
+    assert removed["text"] == "    if x > 0:"
+
+
+def test_patch_event_multi_hunk() -> None:
+    patch = (
+        "FILE: src.py\n"
+        "<<<<<<< SEARCH\n"
+        "a = 1\n"
+        "b = 2\n"
+        "c = 3\n"
+        "d = 4\n"
+        "e = 5\n"
+        "f = 6\n"
+        "g = 7\n"
+        "h = 8\n"
+        "i = 9\n"
+        "=======\n"
+        "a = 1\n"
+        "b = 20\n"
+        "c = 3\n"
+        "d = 4\n"
+        "e = 5\n"
+        "f = 6\n"
+        "g = 7\n"
+        "h = 80\n"
+        "i = 9\n"
+        ">>>>>>> REPLACE\n"
+    )
+    event = web._patch_event({"fixed": True, "patch": patch}, ["src.py"])
+    assert event is not None
+    rows = event["lines"]
+    assert sum(1 for row in rows if row["type"] == "add") == 2
+    assert sum(1 for row in rows if row["type"] == "remove") == 2
+    assert sum(1 for row in rows if row["type"] == "meta") == 2
+
+
+def test_patch_event_changed_spans_use_codepoints() -> None:
+    patch = (
+        "FILE: src.py\n"
+        "<<<<<<< SEARCH\n"
+        "s = 'é'\n"
+        "=======\n"
+        "s = 'è'\n"
+        ">>>>>>> REPLACE\n"
+    )
+    event = web._patch_event({"fixed": True, "patch": patch}, ["src.py"])
+    assert event is not None
+    rows = event["lines"]
+    added = next(row for row in rows if row["type"] == "add")
+    assert added["text"] == "s = 'è'"
+    assert len(added["changed"]) == 1
+    start, end = added["changed"][0]
+    assert added["text"][start:end] == "è"
+
+
+@pytest.mark.parametrize(
+    "diagnostic,expected,failure_class,expected_failure_class",
+    [
+        (
+            "guard_rejected",
+            "Candidate blocked by the edit guard",
+            "bad_edit",
+            "bad_edit",
+        ),
+    ],
+)
+def test_sanitize_lane_diagnostic_mapping(
+    diagnostic: str,
+    expected: str,
+    failure_class: str,
+    expected_failure_class: str,
+) -> None:
+    event = web.sanitize_event(
+        {
+            "type": "lane",
+            "round": 1,
+            "index": 0,
+            "status": "red",
+            "seconds": 0.5,
+            "usd": 0.01,
+            "reason": "/tmp/root/secret.py",
+            "diagnostic": diagnostic,
+            "failure_class": failure_class,
+        },
+        "race",
+    )
+    assert event["diagnostic"] == expected
+    assert event["failure_class"] == expected_failure_class
+    assert "/tmp/root" not in json.dumps(event)

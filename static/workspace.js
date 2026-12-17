@@ -13,9 +13,13 @@
     return v && typeof v === 'object' ? v : { value: v };
   };
   const type = event => { const d = data(event), e = event || {}; return scalar(d.type || d.event || e.event || (e.type !== 'message' && e.type) || e.name).toLowerCase(); };
-  const costOf = run => run.cost ?? (run.result && (run.result.cost ?? run.result.total_cost));
+  const phaseLabel = event => {
+    const d = data(event);
+    return d.status === 'red' ? laneReason(d) : formatStatus(d.status);
+  };
   function history() {
     const root = $('run-history'); if (!root) return;
+    const area = root.closest('.filmstrip-area'); if (area) area.hidden = runs.length < 2;
     const focused = document.activeElement, hadFocus = !!focused && root.contains(focused);
     root.textContent = '';
     const empty = $('history-empty'); if (empty) empty.hidden = runs.length > 0;
@@ -26,13 +30,16 @@
       const result = run.result || {};
       const verified = result.fixed === true || result.verified === true;
       const lane = result.winning_lane ?? result.lane ?? (Number.isInteger(result.winner) ? result.winner + 1 : result.winner);
-      const phase = verified && lane != null ? `verified L${lane}` : scalar(run.status);
-      const bits = [];
-      if (result.seconds != null) bits.push(`${Number(result.seconds).toFixed(2)}s`);
-      const cost = result.usd_total ?? costOf(run);
-      if (cost != null) bits.push(typeof cost === 'number' ? `$${cost.toFixed(4)}` : scalar(cost));
-      button.append(make('span', `FRAME ${String(run.number).padStart(2, '0')}`, 'frame-label'), make('span', phase, 'frame-phase'), make('span', bits.join(' · '), 'frame-meta'));
-      if (run.replay) button.append(make('span', 'REPLAY', 'frame-replay'));
+      const winner = verified && lane != null ? `L${lane}` : scalar(run.status);
+      const seconds = result.seconds != null ? `${Number(result.seconds).toFixed(2)}s` : '';
+      const top = make('span', '', 'frame-top');
+      top.append(make('span', `FRAME ${String(run.number).padStart(2, '0')}`, 'frame-label'));
+      if (run.replay) top.append(make('span', 'REPLAY', 'frame-replay'));
+      const bottom = make('span', '', 'frame-bottom');
+      bottom.append(make('span', winner, 'frame-winner'));
+      if (seconds) bottom.append(make('span', seconds, 'frame-seconds'));
+      if (run.stats) bottom.append(make('span', `+${run.stats.added} / −${run.stats.removed}`, 'frame-stat'));
+      button.append(top, bottom);
       button.addEventListener('click', () => openRun(run)); item.append(button); root.append(item);
     });
     if (hadFocus) {
@@ -50,7 +57,8 @@
       if (d.round != null) parts.push(`Round ${d.round}`);
       if (d.status != null) parts.push(scalar(d.status));
       if (d.seconds != null) parts.push(`${Number(d.seconds).toFixed(2)}s`);
-      if (d.diagnostic != null) parts.push(scalar(d.diagnostic));
+      const reason = d.status === 'red' ? laneReason(d) : '';
+      if (reason && reason !== scalar(d.status)) parts.push(reason);
       const text = parts.join(' · ');
       if (lane && text) rows.push({ lane, text, final: kind.includes('result') });
       else if (!lane && kind.includes('result') && text) rows.push({ lane: 'Race', text, final: false });
@@ -58,6 +66,7 @@
     return rows;
   }
   function activity(run) {
+    if (live && run === runs[0]) { renderLive(run); return; }
     const rows = activityRows(run), lanes = [...new Set(rows.map(row => row.lane))], select = $('lane-filter');
     if (select && select.tagName === 'SELECT') {
       select.textContent = '';
@@ -73,15 +82,41 @@
     });
     if (!visible.length) root.textContent = 'No lane activity.';
   }
+  function renderLive(run) {
+    const root = $('lane-activity'); if (!root) return; root.textContent = '';
+    const map = new Map();
+    (run ? run.events : []).forEach(event => {
+      const d = data(event);
+      if (d.mode !== 'race') return;
+      const lane = d.index != null ? d.index + 1 : (d.lane ?? d.laneId ?? (d.race && d.race.lane));
+      if (lane == null) return;
+      map.set(String(lane), event);
+    });
+    const lanes = [...map.keys()].sort((a, b) => Number(a) - Number(b));
+    const select = $('lane-filter');
+    if (select && select.tagName === 'SELECT') {
+      select.textContent = '';
+      ['all', ...lanes.map(l => `Lane ${l}`)].forEach(lane => { const o = make('option', lane === 'all' ? 'All lanes' : lane); o.value = lane; select.append(o); });
+      if (filterLane !== 'all' && !lanes.map(l => `Lane ${l}`).includes(filterLane)) filterLane = 'all';
+      select.value = filterLane;
+    }
+    if (!lanes.length) { root.textContent = 'Waiting for lanes to start.'; return; }
+    lanes.filter(l => filterLane === 'all' || filterLane === `Lane ${l}`).forEach(lane => {
+      const event = map.get(lane), d = data(event), status = scalar(d.status ?? d.phase ?? '');
+      const row = make('div', '', 'activity-row'); row.dataset.lane = lane; row.dataset.status = status;
+      row.append(make('span', `L${lane}`, 'activity-lane'), make('span', phaseLabel(event), 'activity-phase'));
+      root.append(row);
+    });
+  }
   function render() {
     const run = selected; history(); activity(run);
     ['copy-patch', 'apply-patch', 'apply-copy'].forEach(id => { const b = $(id); if (b) b.disabled = !run || run.patch == null; });
   }
   function startRun(detail) {
-    if (live && runs[0]) runs[0].status = 'interrupted'; const run = { number: number++, started: Date.now(), events: [], patch: null, result: null, status: 'running', cost: null, replay: false };
+    if (live && runs[0]) runs[0].status = 'interrupted'; const run = { number: number++, started: Date.now(), events: [], patch: null, result: null, status: 'running', cost: null, replay: false, stats: null, autoSwitched: false };
     if (detail && detail.replay) { run.replay = true; run.test = detail.test; run.excerpt = detail.excerpt; }
     runs.unshift(run); if (runs.length > 12) runs.length = 12;
-    selected = run; live = true; filterLane = 'all'; render();
+    selected = run; live = true; filterLane = 'all'; tabs(false); render();
   }
   function openRun(run) {
     if (run === selected || live) return;
@@ -92,6 +127,7 @@
     const badge = $('stage-badge'); if (badge) badge.textContent = scalar(run.status);
     if (scalar(run.status).toLowerCase() === 'cancelled' && typeof markActiveLanesCancelled === 'function') markActiveLanesCancelled();
     if (!run.patch) toast('No patch available');
+    tabs(!!run.patch);
     render();
     const frame = $('run-history')?.querySelectorAll('.history-row')[runs.indexOf(run)];
     if (frame) frame.focus({ preventScroll: true });
@@ -104,9 +140,15 @@
     run.events.push(detail); if (run.events.length > 250) run.events.shift();
     if (kind === 'patch') {
       run.patch = typeof d.patch === 'string' ? d.patch : typeof detail.patch === 'string' ? detail.patch : '';
+      const lines = Array.isArray(d.lines) ? d.lines : Array.isArray(detail.lines) ? detail.lines : [];
+      let added = 0, removed = 0;
+      lines.forEach(line => { const t = scalar(line && line.type).toLowerCase(); if (t === 'add') added++; else if (t === 'remove') removed++; });
+      run.stats = { added, removed };
     }
     if (kind === 'result' && d.mode === 'race') run.result = detail;
     run.cost = d.cost ?? (run.result && run.result.usd_total) ?? run.cost;
+    const fixed = run.result && (run.result.fixed === true || run.result.verified === true);
+    if (fixed && run.patch != null && !run.autoSwitched) { run.autoSwitched = true; tabs(true); }
     selected = run; render();
   });
   document.addEventListener('photo-finish:end', event => {

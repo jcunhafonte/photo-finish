@@ -6,6 +6,7 @@
     <title>Photo Finish — Repair Race</title>
     <link rel="stylesheet" href="/static/finish-proof.css">
     <link rel="stylesheet" href="/static/finish.css">
+    <link rel="stylesheet" href="/static/timing-detail.css">
 </head>
 <body>
     <div class="timing-app">
@@ -36,13 +37,15 @@
                 </div>
                 <div class="track-board">
                     <section class="lanes" id="lanes" aria-label="Race lanes"></section>
-                    <div class="ghost-lane" aria-label="Auto-alone ghost">
-                        <div class="ghost-label">AUTO GHOST</div>
+                    <div class="ghost-lane" aria-label="Auto alone benchmark">
+                        <div class="ghost-head">
+                            <span class="ghost-label">Auto alone</span>
+                            <span id="auto-status" class="ghost-status">Idle</span>
+                            <span class="ghost-time" aria-label="Auto elapsed time">00.000 s</span>
+                        </div>
                         <div class="track">
                             <div id="ghost-runner" class="runner ghost-runner"></div>
                         </div>
-                        <span id="auto-status" class="ghost-status">Idle</span>
-                        <span class="ghost-time">--.---</span>
                     </div>
                 </div>
                 <div class="stage-markers" aria-label="Stage markers">
@@ -53,12 +56,12 @@
                     <span class="stage-marker" data-stage="finish">Finish</span>
                 </div>
             </section>
-            <aside class="proof-card" id="proof-card" aria-label="Proof">
+            <aside class="proof-card" id="proof-card" data-mode="idle" aria-label="Proof">
                 <div class="proof-head">
                     <span class="proof-eyebrow" id="proof-eyebrow">PROOF</span>
                     <span class="patch-state" id="patch-state">No patch</span>
                 </div>
-                <h2 id="proof-title">No verified fix yet</h2>
+                <h2 id="proof-title">Race telemetry</h2>
                 <div class="proof-metrics" id="proof-metrics"></div>
                 <div class="inspector-tabs" role="group" aria-label="Inspector view">
                     <button id="changes-tab" type="button" aria-pressed="true">Changes</button>
@@ -75,7 +78,7 @@
                     <select id="lane-filter" aria-label="Filter lane activity"><option value="all">All lanes</option></select>
                     <pre id="lane-activity"></pre>
                 </section>
-                <div class="speedup" id="speedup"></div>
+                <div class="speedup" id="speedup" role="status" hidden></div>
             </aside>
         </main>
         <section class="filmstrip-area" aria-label="Run history">

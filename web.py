@@ -1,5 +1,6 @@
 import argparse
 import asyncio
+import difflib
 import json
 import math
 import os
@@ -68,6 +69,8 @@ _DIAGNOSTICS = {
     "guard_rejected": "Candidate blocked by the edit guard",
     "target_failed": "Target test still failed",
     "suite_failed": "Full suite did not pass",
+    "patch_not_applied": "Patch did not apply",
+    "duplicate_patch": "Candidate duplicated an earlier patch",
 }
 _FAILURE_CLASSES = {"infra", "timeout", "wrong_fix", "bad_edit", "exhausted"}
 _REPRO_FAILURE_PREFIXES = (
@@ -200,6 +203,107 @@ def _safe_test_node_id(test: str, root: str) -> str:
     return result
 
 
+def _changed_spans(old: str, new: str) -> tuple[list[list[int]], list[list[int]]]:
+    if len(old) > 512 or len(new) > 512:
+        return [], []
+    matcher = difflib.SequenceMatcher(None, old, new)
+    old_spans: list[list[int]] = []
+    new_spans: list[list[int]] = []
+    for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+        if tag == "equal":
+            continue
+        if i2 > i1:
+            old_spans.append([i1, i2])
+        if j2 > j1:
+            new_spans.append([j1, j2])
+    return old_spans, new_spans
+
+
+def _diff_rows(blocks: list[sandbox.EditBlock]) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for block in blocks:
+        path = block.path
+        old_lines, new_lines = block.search, block.replacement
+        matcher = difflib.SequenceMatcher(None, old_lines, new_lines)
+        groups = [
+            group
+            for group in matcher.get_grouped_opcodes(2)
+            if any(tag != "equal" for tag, *_ in group)
+        ]
+        if not groups:
+            continue
+        rows.append({"type": "file", "text": path})
+        for group in groups:
+            old_start = group[0][1] + 1
+            old_count = group[-1][2] - group[0][1]
+            new_start = group[0][3] + 1
+            new_count = group[-1][4] - group[0][3]
+            rows.append(
+                {
+                    "type": "meta",
+                    "text": f"@@ -{old_start},{old_count} +{new_start},{new_count} @@",
+                }
+            )
+            for tag, i1, i2, j1, j2 in group:
+                if tag == "equal":
+                    for offset in range(i2 - i1):
+                        rows.append(
+                            {
+                                "type": "context",
+                                "text": old_lines[i1 + offset],
+                                "oldNumber": i1 + offset + 1,
+                                "newNumber": j1 + offset + 1,
+                            }
+                        )
+                elif tag == "delete":
+                    for offset in range(i2 - i1):
+                        rows.append(
+                            {
+                                "type": "remove",
+                                "text": old_lines[i1 + offset],
+                                "oldNumber": i1 + offset + 1,
+                            }
+                        )
+                elif tag == "insert":
+                    for offset in range(j2 - j1):
+                        rows.append(
+                            {
+                                "type": "add",
+                                "text": new_lines[j1 + offset],
+                                "newNumber": j1 + offset + 1,
+                            }
+                        )
+                elif tag == "replace":
+                    paired = (i2 - i1) == (j2 - j1)
+                    spans: list[tuple[list[list[int]], list[list[int]]]] = []
+                    if paired:
+                        for offset in range(i2 - i1):
+                            spans.append(
+                                _changed_spans(
+                                    old_lines[i1 + offset], new_lines[j1 + offset]
+                                )
+                            )
+                    for offset in range(i2 - i1):
+                        row: dict[str, Any] = {
+                            "type": "remove",
+                            "text": old_lines[i1 + offset],
+                            "oldNumber": i1 + offset + 1,
+                        }
+                        if paired and spans[offset][0]:
+                            row["changed"] = spans[offset][0]
+                        rows.append(row)
+                    for offset in range(j2 - j1):
+                        row = {
+                            "type": "add",
+                            "text": new_lines[j1 + offset],
+                            "newNumber": j1 + offset + 1,
+                        }
+                        if paired and spans[offset][1]:
+                            row["changed"] = spans[offset][1]
+                        rows.append(row)
+    return rows
+
+
 def _patch_event(result: Any, sources: list[str]) -> dict[str, Any] | None:
     if not isinstance(result, dict):
         return None
@@ -222,6 +326,7 @@ def _patch_event(result: Any, sources: list[str]) -> dict[str, Any] | None:
     passed_tests = result.get("passed_tests")
     if _valid_passed_tests(passed_tests):
         event["passed_tests"] = passed_tests
+    event["lines"] = _diff_rows(blocks)
     return event
 
 

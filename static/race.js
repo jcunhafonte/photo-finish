@@ -33,15 +33,30 @@ const STATUS_LABEL = {
     red: 'Failed',
     cancelled: 'Cancelled',
 };
-const DIAGNOSTIC_ALLOWLIST = new Set([
-    'queued',
-    'running',
-    'target',
-    'suite',
-    'red',
-    'green',
-    'cancelled',
-]);
+const LANE_REASON_LABELS = {
+    'Candidate blocked by the edit guard': 'Guard blocked edit',
+    'Target test still failed': 'Wrong fix: target failed',
+    'Full suite did not pass': 'Wrong fix: full suite failed',
+    'Patch did not apply': 'Patch didn’t apply',
+    'Candidate duplicated an earlier patch': 'Duplicate candidate',
+};
+const LANE_FAILURE_LABELS = {
+    timeout: 'Timed out',
+    infra: 'Runner unavailable',
+    wrong_fix: 'Wrong fix: tests failed',
+    bad_edit: 'Invalid candidate edit',
+    exhausted: 'No valid candidate',
+};
+
+function laneReason(data) {
+    if (data.failure_class === 'timeout' || data.failure_class === 'infra') {
+        return LANE_FAILURE_LABELS[data.failure_class];
+    }
+    if (Object.hasOwn(LANE_REASON_LABELS, data.diagnostic)) return LANE_REASON_LABELS[data.diagnostic];
+    return Object.hasOwn(LANE_FAILURE_LABELS, data.failure_class)
+        ? LANE_FAILURE_LABELS[data.failure_class]
+        : 'No verified candidate';
+}
 
 function formatStatus(status) {
     if (!status) return 'Idle';
@@ -170,10 +185,16 @@ function updateLane(index, data) {
         if (data.suite !== undefined) parts.push(String(data.suite));
         lane.reason.textContent = parts.join(' · ');
     }
-    if (data.diagnostic !== undefined && DIAGNOSTIC_ALLOWLIST.has(data.diagnostic)) {
-        lane.reason.textContent = String(data.diagnostic);
+    const reason = data.status === 'red' ? laneReason(data) : '';
+    if (reason) {
+        lane.reason.textContent = reason;
     } else if (data.reason !== undefined) {
         lane.reason.textContent = data.reason;
+    }
+    if (data.status === 'red') {
+        lane.reason.title = lane.reason.textContent;
+    } else {
+        lane.reason.title = '';
     }
 
     const status = data.status;
@@ -214,7 +235,7 @@ function updateAuto(data) {
         autoSpend.textContent = '$' + total.toFixed(4);
     }
     if (data.status) {
-        autoStatus.textContent = data.status;
+        autoStatus.textContent = formatStatus(data.status);
     }
 }
 
@@ -226,6 +247,7 @@ function resetUI() {
         lane.time.textContent = '-';
         lane.cost.textContent = '-';
         lane.reason.textContent = '';
+        lane.reason.title = '';
         if (lane.track) {
             lane.track.style.setProperty('--position', '0%');
         }
@@ -269,29 +291,6 @@ function formatUsd(value) {
     return Number.isFinite(n) ? '$' + n.toFixed(4) : '-';
 }
 
-function parsePatchLines(patchText) {
-    const lines = [];
-    let type = 'context';
-    let oldNumber = 0;
-    let newNumber = 0;
-    for (const text of patchText.split('\n')) {
-        if (text === '<<<<<<< SEARCH') {
-            type = 'remove';
-            oldNumber = newNumber = 0;
-        } else if (text === '=======') {
-            type = 'add';
-        } else if (text === '>>>>>>> REPLACE') {
-            type = 'context';
-        } else if (type === 'remove') {
-            lines.push({ type, text, oldNumber: ++oldNumber });
-        } else if (type === 'add') {
-            lines.push({ type, text, newNumber: ++newNumber });
-        } else if (text.startsWith('FILE: ')) {
-            lines.push({ type: 'file', text: text.slice(6) });
-        }
-    }
-    return lines;
-}
 
 function createSyntaxSpans(text) {
     const nodes = [];
@@ -324,6 +323,41 @@ function createSyntaxSpans(text) {
     return nodes;
 }
 
+function appendChangedSpans(container, text, ranges) {
+    const codepoints = [...text];
+    const length = codepoints.length;
+    const valid = [];
+    for (const range of ranges) {
+        if (!Array.isArray(range) || range.length !== 2) continue;
+        const start = range[0];
+        const end = range[1];
+        if (!Number.isInteger(start) || !Number.isInteger(end)) continue;
+        if (start < 0 || end < start || end > length) continue;
+        valid.push([start, end]);
+    }
+    valid.sort((a, b) => a[0] - b[0]);
+    let cursor = 0;
+    for (const [start, end] of valid) {
+        if (start < cursor) continue;
+        if (start > cursor) {
+            const unchanged = codepoints.slice(cursor, start).join('');
+            createSyntaxSpans(unchanged).forEach((node) => container.appendChild(node));
+        }
+        const changedText = codepoints.slice(start, end).join('');
+        if (changedText) {
+            const span = document.createElement('span');
+            span.className = 'patch-token-change';
+            span.textContent = changedText;
+            container.appendChild(span);
+        }
+        cursor = end;
+    }
+    if (cursor < length) {
+        const unchanged = codepoints.slice(cursor).join('');
+        createSyntaxSpans(unchanged).forEach((node) => container.appendChild(node));
+    }
+}
+
 function renderPatch(event) {
     if (!patchEl) return;
     patchEl.textContent = '';
@@ -335,7 +369,6 @@ function renderPatch(event) {
         lines = event.lines;
     } else if (typeof event.patch === 'string') {
         patchEl.dataset.raw = event.patch;
-        lines = parsePatchLines(event.patch);
     }
     if (lines.length === 0) {
         const empty = document.createElement('div');
@@ -388,7 +421,12 @@ function renderPatch(event) {
             else if (type === 'remove') sign = '-';
             code.appendChild(document.createTextNode(sign));
             const text = line.text !== undefined ? String(line.text) : '';
-            createSyntaxSpans(text).forEach((node) => code.appendChild(node));
+            const changed = Array.isArray(line.changed) ? line.changed : null;
+            if (changed && changed.length) {
+                appendChangedSpans(code, text, changed);
+            } else {
+                createSyntaxSpans(text).forEach((node) => code.appendChild(node));
+            }
         }
 
         row.appendChild(oldNum);
@@ -669,3 +707,5 @@ cancelBtn.addEventListener('click', () => {
 
 createLanes();
 resetUI();
+
+window.laneReason = laneReason;

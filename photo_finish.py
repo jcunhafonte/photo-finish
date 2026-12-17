@@ -174,11 +174,11 @@ async def lane(client, idx, root, args, ctx, sources, seen, lock, rec, rnd=1, em
             try:
                 patch = patch_text(raw, sources)
             except ValueError as e:
-                return fail("bad_edit", f"error: {type(e).__name__}: {e}")
+                return fail("bad_edit", f"error: {type(e).__name__}: {e}", "patch_not_applied")
             key = canonical(patch)
             async with lock:
                 if key in seen:
-                    return fail("bad_edit", "duplicate patch")
+                    return fail("bad_edit", "duplicate patch", "duplicate_patch")
                 seen.add(key)
         with tempfile.TemporaryDirectory() as td:
             cand = Path(td) / "candidate"
@@ -187,10 +187,10 @@ async def lane(client, idx, root, args, ctx, sources, seen, lock, rec, rnd=1, em
                 try:
                     key = apply_blocks(cand, raw, sources)
                 except ValueError as e:
-                    return fail("bad_edit", f"error: {type(e).__name__}: {e}")
+                    return fail("bad_edit", f"error: {type(e).__name__}: {e}", "patch_not_applied")
                 async with lock:
                     if key in seen:
-                        return fail("bad_edit", "duplicate patch")
+                        return fail("bad_edit", "duplicate patch", "duplicate_patch")
                     seen.add(key)
                 patch = raw if raw.endswith("\n") else raw + "\n"
             else:
@@ -198,7 +198,7 @@ async def lane(client, idx, root, args, ctx, sources, seen, lock, rec, rnd=1, em
                     apply_patch(cand, patch)
                 except ValueError as e:
                     kind = "infra" if str(e) == "git apply timed out" else "bad_edit"
-                    return fail(kind, f"error: {type(e).__name__}: {e}")
+                    return fail(kind, f"error: {type(e).__name__}: {e}", "patch_not_applied")
             try:
                 validate_candidate(root, cand, sources)
             except ValueError as e:
