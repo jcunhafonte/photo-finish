@@ -27,6 +27,7 @@ def _variant(name):
 def _record(variant, label, run, result):
     lanes = [r for r in result["lanes"] if r.get("round") == 1]
     return {
+        "lanes_started": sum(1 for r in lanes if r.get("model_sent")),
         "variant": variant, "mutation": label, "run": run, "fixed": result["fixed"],
         "seconds": round(result["seconds"], 3), "usd_total": round(result["usd_total"], 6),
         "diagnostics": dict(Counter(r.get("diagnostic") or r.get("status") or r.get("reason") for r in lanes)),
@@ -35,7 +36,7 @@ def _record(variant, label, run, result):
 
 def summarize(records):
     out = {}
-    for variant in ("uniform", "diverse"):
+    for variant in dict.fromkeys(r["variant"] for r in records):
         rs = [r for r in records if r["variant"] == variant]
         if not rs:
             continue
@@ -45,6 +46,7 @@ def summarize(records):
             "runs": len(rs), "fixed": sum(r["fixed"] for r in rs),
             "median_seconds_fixed": round(statistics.median(won), 3) if won else None,
             "duplicate_lanes": dup, "usd_total": round(sum(r["usd_total"] for r in rs), 4),
+            "lanes_started": sum(r.get("lanes_started", 0) for r in rs),
         }
     return out
 
@@ -54,6 +56,8 @@ async def main():
     ap.add_argument("--fixture", required=True)
     ap.add_argument("--runs", type=int, default=5)
     ap.add_argument("--output", required=True)
+    ap.add_argument("--first-wave", type=int, default=None,
+                    help="compare all eight lanes against starting only this many (both with lane approaches)")
     a = ap.parse_args()
     settings = argparse.Namespace(boltons_fixture=a.fixture, image="photo-finish-pytest:local", max_rounds=1)
     records = []
@@ -65,12 +69,14 @@ async def main():
                 continue
             heat, _ = prepared
             for run in range(a.runs):
-                for variant in ("uniform", "diverse") if run % 2 == 0 else ("diverse", "uniform"):
-                    _variant(variant)
+                pair = ("all-eight", f"first-wave-{a.first_wave}") if a.first_wave else ("uniform", "diverse")
+                for variant in pair if run % 2 == 0 else pair[::-1]:
+                    _variant("uniform" if variant == "uniform" else "diverse")
                     args = argparse.Namespace(
                         root=heat.root, test=heat.test, source=list(heat.source), pythonpath=".",
                         image=heat.image, min_passed=heat.min_passed, mode="race", edit_format="blocks",
                         attempts=8, max_rounds=1,
+                        first_wave=a.first_wave if variant.startswith("first-wave") else None,
                     )
                     rec = _record(variant, mutation.label, run, await run_repair(args))
                     records.append(rec)

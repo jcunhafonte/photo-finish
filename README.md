@@ -54,6 +54,8 @@ Add it to Claude Code (including when you start it with `nexus claude`):
 
     claude mcp add photo-finish -e FIREWORKS_NEXUS_API_KEY="$FIREWORKS_NEXUS_API_KEY" -- /path/to/photo-finish/.venv/bin/python /path/to/photo-finish/mcp_server.py
 
+Inside this repo you can skip that step: `.mcp.json` registers the server for the project, and Claude Code asks you to approve it the first time it starts here.
+
 Then, when a test fails, ask the agent to use `race_fix` with the repo root, the failing node and the source file. Optional arguments: `min_passed`, `max_rounds` and `first_wave`. Docker and the `photo-finish-pytest:local` image must be available, as for the CLI (override the image with `PHOTO_FINISH_IMAGE`).
 
 In a real call on a broken Boltons copy (Dec 17), `race_fix` returned a fix verified against 621 tests in 6.5 s for $0.0085 modeled, and the copy on disk was unchanged.
@@ -128,7 +130,7 @@ Flags:
 - `--max-rounds` 1–3, default 2. Round 1 uses `accounts/fireworks/routers/deepseek-v4p1-flash-1017-ultrafast` with eight concurrent lanes; rounds 2 and 3 add `accounts/fireworks/routers/kimi-k3p1-pro-ultrafast` as needed.
 - `--image` selects the pytest Docker image (default `photo-finish-pytest:local`).
 - `--pythonpath` sets `PYTHONPATH` inside the container (default `.`).
-- `--first-wave N` starts only N round 1 lanes; the other lanes start if all N fail or after 5 s. Off by default. It saves cost on easy bugs and can add up to 5 s on hard ones; the benchmark numbers in this README use all eight lanes.
+- `--first-wave N` starts only N round 1 lanes; the other lanes start if all N fail or after 5 s. Off by default. On the live Boltons bugs it halved modeled cost with the same median time (18/18 fixed either way, [details](eval/lane-strategies.md#first-wave---first-wave-4)); on a bug where the first lanes all fail it can add up to 5 s. The benchmark numbers in this README use all eight lanes.
 
 ### Models
 
