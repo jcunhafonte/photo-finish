@@ -1,4 +1,4 @@
-*Example from a recorded public race. The commit SHA is illustrative; no comment was posted.*
+*Example from a recorded public race. This is the featured run, one of the best recorded (the median speedup over ten live races was 1.82×). The commit SHA is illustrative; no comment was posted.*
 
 ## Verified fix in 6.12 s · 13.15× faster than Auto alone
 
