@@ -114,7 +114,9 @@ The watch implementation was authored by Aider on Nexus and measured by Devin.
 
 It binds to `127.0.0.1` and streams sanitized events; open `http://127.0.0.1:8000/` (or the port uvicorn reports). The race UI was newly written for Photo Finish and is not copied from Instant Help.
 
-The workspace is a three-pane layout with local, tab-only history, a changes/activity view, Ctrl+K actions, and a light/dark theme. The browser never writes: Review apply shows the safe workflow, copy patch, and the existing watch offers explicit confirmation. The inspector summarizes allowlisted pytest and guard diagnostics without raw logs.
+The board shows each lane as a phase track (reproduce, repair, verify) rather than a percent-complete bar, and a verified photo marks the winning candidate. Auto runs the sequential mode alongside the race. History is local and tab-only, Ctrl+K opens the command palette, and a light/dark theme toggle is available; the shutter is muted so it does not distract. The browser never writes: it only copies the patch, and applying stays a manual step in the terminal behind the explicit `y/N` prompt.
+
+Append `?demo=boltons` to replay a recorded event stream from one measured public Boltons fixture (`tests/test_statsutils.py::test_pearson_type_zero_denominator`). Replay makes no model or Docker requests; the paid live run is separate. Replay timings and costs are illustrative and are not benchmark claims. See [`docs/design.md`](docs/design.md) for the design.
 
 For background on the coding approach, see the local [Photo Finish skill](skills/photo-finish/SKILL.md). To load it in Aider, use `/read skills/photo-finish/SKILL.md`. For Claude Code, place the skill at `.claude/skills/photo-finish/SKILL.md`.
 

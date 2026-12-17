@@ -19,11 +19,34 @@ const autoBar = document.getElementById('auto-bar');
 const LANE_COUNT = 8;
 const STATUS_WIDTH = {
     queued: 0,
-    running: 24,
-    target: 52,
-    suite: 77,
+    running: 25,
+    target: 47,
+    suite: 75,
     green: 100,
 };
+const STATUS_LABEL = {
+    queued: 'Queued',
+    running: 'Generating',
+    target: 'Target test',
+    suite: 'Full suite',
+    green: 'Verified',
+    red: 'Failed',
+    cancelled: 'Cancelled',
+};
+const DIAGNOSTIC_ALLOWLIST = new Set([
+    'queued',
+    'running',
+    'target',
+    'suite',
+    'red',
+    'green',
+    'cancelled',
+]);
+
+function formatStatus(status) {
+    if (!status) return 'Idle';
+    return STATUS_LABEL[status] || status;
+}
 const lanes = [];
 const autoSpendByIndex = new Map();
 let abortController = null;
@@ -31,10 +54,6 @@ let raceResult = null;
 let autoResult = null;
 
 const prefersReducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-
-if (patchEl) {
-    patchEl.style.whiteSpace = 'pre';
-}
 
 function applyMotion(el) {
     if (!el) return;
@@ -73,7 +92,7 @@ function createLanes() {
 
         const number = document.createElement('span');
         number.className = 'lane-number';
-        number.textContent = i + 1;
+        number.textContent = 'L' + (i + 1);
 
         const status = document.createElement('span');
         status.className = 'lane-status';
@@ -97,7 +116,6 @@ function createLanes() {
         track.className = 'lane-track';
         const fill = document.createElement('div');
         fill.className = 'lane-fill';
-        fill.style.width = '0%';
         track.appendChild(fill);
 
         const overlay = document.createElement('div');
@@ -126,7 +144,6 @@ function createLanes() {
             fill: fill,
             overlay: overlay,
         });
-        applyMotion(fill);
     }
 }
 
@@ -136,7 +153,7 @@ function updateLane(index, data) {
     if (!lane) return;
     if (data.status) {
         lane.element.className = `lane status-${data.status}`;
-        lane.status.textContent = data.status;
+        lane.status.textContent = formatStatus(data.status);
     }
     if (data.round !== undefined) {
         lane.round.textContent = data.round;
@@ -153,17 +170,15 @@ function updateLane(index, data) {
         if (data.suite !== undefined) parts.push(String(data.suite));
         lane.reason.textContent = parts.join(' · ');
     }
-    if (data.reason !== undefined) {
+    if (data.diagnostic !== undefined && DIAGNOSTIC_ALLOWLIST.has(data.diagnostic)) {
+        lane.reason.textContent = String(data.diagnostic);
+    } else if (data.reason !== undefined) {
         lane.reason.textContent = data.reason;
     }
 
     const status = data.status;
-    if (lane.fill) {
-        if (status === 'red' || status === 'cancelled' || data.cancelled === true) {
-            lane.fill.style.transition = 'none';
-        } else if (status && STATUS_WIDTH[status] !== undefined) {
-            lane.fill.style.width = STATUS_WIDTH[status] + '%';
-        }
+    if (lane.track && status && STATUS_WIDTH[status] !== undefined) {
+        lane.track.style.setProperty('--position', STATUS_WIDTH[status] + '%');
     }
 
     const terminal = data.cancelled === true || status === 'green' || status === 'red' || status === 'cancelled';
@@ -172,13 +187,10 @@ function updateLane(index, data) {
         if (data.cancelled === true || status === 'cancelled') {
             lane.element.classList.add('cancelled');
         }
-        if (lane.fill) {
-            lane.fill.style.transition = 'none';
-        }
     }
 
     if (lane.overlay) {
-        const label = status ? status : '';
+        const label = status ? formatStatus(status) : '';
         let value = '';
         if (data.value !== undefined && data.value !== null) {
             value = String(data.value);
@@ -214,9 +226,8 @@ function resetUI() {
         lane.time.textContent = '-';
         lane.cost.textContent = '-';
         lane.reason.textContent = '';
-        if (lane.fill) {
-            lane.fill.style.width = '0%';
-            applyMotion(lane.fill);
+        if (lane.track) {
+            lane.track.style.setProperty('--position', '0%');
         }
         if (lane.overlay) {
             lane.overlay.textContent = '';
@@ -260,28 +271,57 @@ function formatUsd(value) {
 
 function parsePatchLines(patchText) {
     const lines = [];
-    let mode = 'context';
-    patchText.split('\n').forEach((text) => {
-        if (text.startsWith('<<<<<<< SEARCH')) {
-            lines.push({ type: 'meta', text: text });
-            mode = 'remove';
-        } else if (text.startsWith('=======')) {
-            lines.push({ type: 'meta', text: text });
-            mode = 'add';
-        } else if (text.startsWith('>>>>>>> REPLACE')) {
-            lines.push({ type: 'meta', text: text });
-            mode = 'context';
-        } else if (text.startsWith('FILE:') || text.startsWith('---') || text.startsWith('+++') || text.startsWith('@@')) {
-            lines.push({ type: 'meta', text: text });
-        } else if (mode === 'remove') {
-            lines.push({ type: 'remove', text: '-' + text });
-        } else if (mode === 'add') {
-            lines.push({ type: 'add', text: '+' + text });
-        } else {
-            lines.push({ type: 'context', text: text });
+    let type = 'context';
+    let oldNumber = 0;
+    let newNumber = 0;
+    for (const text of patchText.split('\n')) {
+        if (text === '<<<<<<< SEARCH') {
+            type = 'remove';
+            oldNumber = newNumber = 0;
+        } else if (text === '=======') {
+            type = 'add';
+        } else if (text === '>>>>>>> REPLACE') {
+            type = 'context';
+        } else if (type === 'remove') {
+            lines.push({ type, text, oldNumber: ++oldNumber });
+        } else if (type === 'add') {
+            lines.push({ type, text, newNumber: ++newNumber });
+        } else if (text.startsWith('FILE: ')) {
+            lines.push({ type: 'file', text: text.slice(6) });
         }
-    });
+    }
     return lines;
+}
+
+function createSyntaxSpans(text) {
+    const nodes = [];
+    const tokenRegex = /(#[^\n]*)|('(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")|\b(def|class|return|if|else|elif|for|while|in|not|and|or|import|from|as|with|try|except|finally|raise|pass|break|continue|lambda|yield|global|nonlocal|assert|del|is|None|True|False)\b|\b(\d+(?:\.\d+)?)\b/g;
+    let lastIndex = 0;
+    let match;
+    while ((match = tokenRegex.exec(text)) !== null) {
+        if (match.index > lastIndex) {
+            nodes.push(document.createTextNode(text.slice(lastIndex, match.index)));
+        }
+        const token = match[0];
+        let className = '';
+        if (match[1]) className = 'syntax-comment';
+        else if (match[2]) className = 'syntax-string';
+        else if (match[3]) className = 'syntax-keyword';
+        else if (match[4]) className = 'syntax-number';
+        if (className) {
+            const span = document.createElement('span');
+            span.className = className;
+            span.textContent = token;
+            nodes.push(span);
+        } else {
+            nodes.push(document.createTextNode(token));
+        }
+        lastIndex = tokenRegex.lastIndex;
+    }
+    if (lastIndex < text.length) {
+        nodes.push(document.createTextNode(text.slice(lastIndex)));
+    }
+    return nodes;
 }
 
 function renderPatch(event) {
@@ -294,6 +334,7 @@ function renderPatch(event) {
     if (Array.isArray(event.lines)) {
         lines = event.lines;
     } else if (typeof event.patch === 'string') {
+        patchEl.dataset.raw = event.patch;
         lines = parsePatchLines(event.patch);
     }
     if (lines.length === 0) {
@@ -308,12 +349,51 @@ function renderPatch(event) {
         add: 'patch-add',
         meta: 'patch-meta',
         context: 'patch-context',
+        file: 'patch-file',
     };
     lines.forEach((line) => {
-        const row = document.createElement('div');
         const type = line && line.type ? line.type : 'context';
+        if (type === 'meta' && line.text && /^(<<<<<<< SEARCH|=======|>>>>>>> REPLACE)/.test(line.text)) {
+            return;
+        }
+        if (type === 'file') {
+            const divider = document.createElement('div');
+            divider.className = 'patch-line patch-meta patch-file';
+            divider.textContent = line.text !== undefined ? String(line.text) : '';
+            if (line.raw) divider.dataset.raw = line.raw;
+            patchEl.appendChild(divider);
+            return;
+        }
+        const row = document.createElement('div');
         row.className = 'patch-line ' + (classMap[type] || 'patch-context');
-        row.textContent = line && line.text !== undefined ? String(line.text) : '';
+        if (line.raw) row.dataset.raw = line.raw;
+
+        const oldNum = document.createElement('span');
+        oldNum.className = 'patch-number patch-number-old';
+        oldNum.setAttribute('aria-hidden', 'true');
+        oldNum.textContent = line.oldNumber !== undefined ? String(line.oldNumber) : '';
+
+        const newNum = document.createElement('span');
+        newNum.className = 'patch-number patch-number-new';
+        newNum.setAttribute('aria-hidden', 'true');
+        newNum.textContent = line.newNumber !== undefined ? String(line.newNumber) : '';
+
+        const code = document.createElement('span');
+        code.className = 'patch-code';
+        if (type === 'meta') {
+            code.textContent = line.text !== undefined ? String(line.text) : '';
+        } else {
+            let sign = ' ';
+            if (type === 'add') sign = '+';
+            else if (type === 'remove') sign = '-';
+            code.appendChild(document.createTextNode(sign));
+            const text = line.text !== undefined ? String(line.text) : '';
+            createSyntaxSpans(text).forEach((node) => code.appendChild(node));
+        }
+
+        row.appendChild(oldNum);
+        row.appendChild(newNum);
+        row.appendChild(code);
         patchEl.appendChild(row);
     });
 }
@@ -388,11 +468,12 @@ function determineWinner() {
     }
 
     note.textContent = 'Finished';
-    stageBadge.textContent = (raceFixed || autoFixed) ? 'Verified' : 'No verified fix';
+    stageBadge.textContent = raceFixed ? 'Verified' : 'No verified fix';
 }
 
 function handleEvent(event) {
     if (event.type === 'stage') {
+        if (event.mode === 'auto') return;
         let stageLabel = '';
         if (event.stage === 'reproduce') {
             stageBadge.textContent = 'Reproducing';
@@ -424,11 +505,13 @@ function handleEvent(event) {
                 });
             }
             raceResult = event;
-            if (patchStateEl) {
-                patchStateEl.textContent = 'Verified';
-            }
-            if (patchEl && patchEl.querySelector('.patch-empty')) {
-                patchEl.textContent = '';
+            if (event.fixed) {
+                if (patchStateEl) {
+                    patchStateEl.textContent = 'Verified';
+                }
+                if (patchEl && patchEl.querySelector('.patch-empty')) {
+                    patchEl.textContent = '';
+                }
             }
         } else if (event.mode === 'auto') {
             if (Number.isFinite(Number(event.usd_total))) {
@@ -454,7 +537,6 @@ function handleEvent(event) {
         winner.className = 'winner cancelled';
         lanes.forEach((lane) => {
             lane.element.classList.add('terminal', 'cancelled');
-            if (lane.fill) lane.fill.style.transition = 'none';
         });
         if (patchStateEl) patchStateEl.textContent = 'Cancelled';
     } else if (event.type === 'error') {

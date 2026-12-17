@@ -1,5 +1,6 @@
 import asyncio
 import json
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -111,6 +112,31 @@ def test_untrusted_host(client: TestClient) -> None:
 def test_options(client: TestClient) -> None:
     response = client.options("/run")
     assert response.status_code == 403
+
+
+def test_race_info(client: TestClient) -> None:
+    response = client.get("/race-info")
+    assert response.status_code == 200
+    assert response.json() == {"test": "test_example.py"}
+
+
+def test_safe_test_node_id() -> None:
+    root = "/tmp/root"
+    assert (
+        web._safe_test_node_id("tests/test_web.py::test_missing_header", root)
+        == "tests/test_web.py::test_missing_header"
+    )
+    assert web._safe_test_node_id("tests/test_web.py", root) == "tests/test_web.py"
+    fallback = "Configured pytest test"
+    for bad in (
+        "../etc/passwd",
+        "/etc/passwd",
+        "C:\\Windows\\system32",
+        "tests/test_web.py\x00",
+        "tests/test_web.py\n",
+        "",
+    ):
+        assert web._safe_test_node_id(bad, root) == fallback
 
 
 def test_stream_events(client: TestClient) -> None:
@@ -306,6 +332,7 @@ def test_sanitize_result_winner_metadata() -> None:
             "usd_total": 0.01,
             "winner": 3,
             "winning_round": 2,
+            "passed_tests": 5,
         },
         "race",
     )
@@ -318,4 +345,62 @@ def test_sanitize_result_winner_metadata() -> None:
         "failure": None,
         "winner": 3,
         "winning_round": 2,
+        "passed_tests": 5,
     }
+    for bad in (-1, "many", None, 1.5, True):
+        invalid = web.sanitize_event(
+            {
+                "type": "result",
+                "fixed": True,
+                "seconds": 1.0,
+                "usd_total": 0.01,
+                "passed_tests": bad,
+            },
+            "race",
+        )
+        assert "passed_tests" not in invalid
+
+
+def test_demo_boltons_fixture() -> None:
+    path = (
+        Path(__file__).resolve().parent.parent
+        / "static"
+        / "demo-boltons.json"
+    )
+    data = json.loads(path.read_text())
+    frames = data["frames"]
+    timestamps = [ms for ms, _ in frames]
+    events = [event for _, event in frames]
+
+    assert timestamps == sorted(timestamps)
+
+    def index_of(predicate: Any) -> int:
+        for i, event in enumerate(events):
+            if predicate(event):
+                return i
+        raise AssertionError("expected event not found")
+
+    race_ready = index_of(
+        lambda e: e.get("type") == "stage"
+        and e.get("mode") == "race"
+        and e.get("stage") == "ready"
+    )
+    race_fixed = index_of(
+        lambda e: e.get("type") == "result"
+        and e.get("mode") == "race"
+        and e.get("fixed") is True
+    )
+    auto_fixed = index_of(
+        lambda e: e.get("type") == "result"
+        and e.get("mode") == "auto"
+        and e.get("fixed") is True
+    )
+    assert race_ready < race_fixed
+    assert race_fixed < auto_fixed
+
+    patch_events = [e for e in events if e.get("type") == "patch"]
+    assert patch_events
+    for event in patch_events:
+        passed = event.get("passed_tests")
+        assert isinstance(passed, int) and not isinstance(passed, bool)
+        assert passed > 0

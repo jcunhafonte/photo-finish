@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const stages = ['Reproduce', 'Generate', 'Verify', 'Finish'], runs = [];
+  const runs = [];
   let number = 1, selected = null, live = false, filterLane = 'all', toastTimer;
   const scalar = v => (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') ? String(v) : '';
   const named = v => v && typeof v === 'object' ? scalar(v.lane ?? v.name ?? v.id) : scalar(v);
@@ -15,53 +15,30 @@
   const type = event => { const d = data(event), e = event || {}; return scalar(d.type || d.event || e.event || (e.type !== 'message' && e.type) || e.name).toLowerCase(); };
   const costOf = run => run.cost ?? (run.result && (run.result.cost ?? run.result.total_cost));
   function history() {
-    const root = $('run-history'); if (!root) return; root.textContent = '';
+    const root = $('run-history'); if (!root) return;
+    const focused = document.activeElement, hadFocus = !!focused && root.contains(focused);
+    root.textContent = '';
     const empty = $('history-empty'); if (empty) empty.hidden = runs.length > 0;
     runs.forEach(run => {
       const item = make('li', '', 'history-item');
-      const button = make('button', '', 'history-row'), dot = make('span', '●', 'status-dot');
-      const result = run.result || {}, cost = result.usd_total ?? costOf(run);
-      const price = cost == null ? '' : ` · ${typeof cost === 'number' ? `$${cost.toFixed(4)}` : scalar(cost)}`;
-      const seconds = result.seconds == null ? '' : ` · ${Number(result.seconds).toFixed(2)}s`;
+      const button = make('button', '', 'history-row');
       button.type = 'button'; button.disabled = live && run !== runs[0]; button.setAttribute('aria-current', String(run === selected));
-      dot.setAttribute('aria-hidden', 'true'); dot.dataset.state = scalar(run.status).toLowerCase();
-      button.append(dot, make('span', `Run ${run.number} · ${run.status}${seconds}${price}`));
+      const result = run.result || {};
+      const verified = result.fixed === true || result.verified === true;
+      const lane = result.winning_lane ?? result.lane ?? (Number.isInteger(result.winner) ? result.winner + 1 : result.winner);
+      const phase = verified && lane != null ? `verified L${lane}` : scalar(run.status);
+      const bits = [];
+      if (result.seconds != null) bits.push(`${Number(result.seconds).toFixed(2)}s`);
+      const cost = result.usd_total ?? costOf(run);
+      if (cost != null) bits.push(typeof cost === 'number' ? `$${cost.toFixed(4)}` : scalar(cost));
+      button.append(make('span', `FRAME ${String(run.number).padStart(2, '0')}`, 'frame-label'), make('span', phase, 'frame-phase'), make('span', bits.join(' · '), 'frame-meta'));
+      if (run.replay) button.append(make('span', 'REPLAY', 'frame-replay'));
       button.addEventListener('click', () => openRun(run)); item.append(button); root.append(item);
     });
-  }
-  function timeline(run) {
-    const root = $('run-timeline'); if (!root) return; root.textContent = '';
-    let stage = run ? 0 : -1, round = '', winner = '', fixed = false;
-    (run ? run.events : []).forEach(event => {
-      const d = data(event), race = d.race || {}, kind = type(event);
-      if (d.mode !== 'race') return;
-      const value = scalar(d.stage ?? race.stage ?? d.status ?? kind).toLowerCase();
-      let index = -1;
-      if (value.includes('reproduce')) index = 0;
-      else if (value.includes('ready') || value.includes('running')) index = 1;
-      else if (value.includes('target') || value.includes('suite')) index = 2;
-      else if (value.includes('result') && (d.fixed === true || race.fixed === true)) index = 3;
-      if (index > stage) stage = index;
-      if (d.round != null) round = scalar(d.round);
-      if (d.winner != null) winner = scalar(d.winner + 1);
-    });
-    const result = run && run.result, status = run ? run.status.toLowerCase() : '';
-    if (result && result.winning_round != null) round = scalar(result.winning_round);
-    if (result && result.fixed === true) { fixed = true; stage = 3; }
-    const failed = /error|fail/.test(status), cancelled = /cancel/.test(status);
-    const complete = !!run && !cancelled && (run.result != null || (status && status !== 'running'));
-    stages.forEach((name, index) => {
-      let state;
-      if (failed) state = index < stage ? 'done' : index === Math.max(0, stage) ? 'error' : 'pending';
-      else if (cancelled) state = index < stage ? 'done' : 'pending';
-      else state = complete || index < stage ? 'done' : index === stage ? 'active' : 'pending';
-      const item = make('li', `${index + 1}. ${name}`, 'timeline-row'); item.dataset.state = run ? state : 'pending';
-      if (index === 3 && round) item.textContent += ` · Round ${round}`; if (index === 3 && winner) item.textContent += ` · Winner ${winner}`;
-      root.append(item);
-    });
-    root.dataset.round = round; root.dataset.winner = winner;
-    const hero = $('hero') || document.querySelector('.hero');
-    if (hero) { if (fixed) hero.dataset.win = 'true'; else hero.removeAttribute('data-win'); }
+    if (hadFocus) {
+      const active = root.querySelectorAll('.history-row')[runs.indexOf(selected)];
+      if (active) active.focus({ preventScroll: true });
+    }
   }
   function activityRows(run) {
     const rows = [];
@@ -97,15 +74,12 @@
     if (!visible.length) root.textContent = 'No lane activity.';
   }
   function render() {
-    const run = selected; history(); timeline(run); activity(run);
-    const status = $('run-status'), result = $('run-result');
-    if (status) status.textContent = run ? run.status : 'idle';
-    if (result) result.textContent = run && run.result != null ? summary(run.result) || JSON.stringify(run.result) : '';
-    document.querySelectorAll('#patch-output, #patch-content, #patch-diff, #apply-patch-content').forEach(node => { node.textContent = run && run.patch != null ? run.patch : ''; });
+    const run = selected; history(); activity(run);
     ['copy-patch', 'apply-patch', 'apply-copy'].forEach(id => { const b = $(id); if (b) b.disabled = !run || run.patch == null; });
   }
-  function startRun() {
-    if (live && runs[0]) runs[0].status = 'interrupted'; const run = { number: number++, started: Date.now(), events: [], patch: null, result: null, status: 'running', cost: null };
+  function startRun(detail) {
+    if (live && runs[0]) runs[0].status = 'interrupted'; const run = { number: number++, started: Date.now(), events: [], patch: null, result: null, status: 'running', cost: null, replay: false };
+    if (detail && detail.replay) { run.replay = true; run.test = detail.test; run.excerpt = detail.excerpt; }
     runs.unshift(run); if (runs.length > 12) runs.length = 12;
     selected = run; live = true; filterLane = 'all'; render();
   }
@@ -115,17 +89,15 @@
     filterLane = 'all';
     resetUI();
     run.events.forEach(handleEvent);
-    const status = run.status.toLowerCase();
-    $('stage-badge').textContent = run.status;
-    if (status === 'cancelled') markActiveLanesCancelled();
-    if (!run.patch) {
-      $('patch-state').textContent = 'No patch';
-      $('patch').textContent = 'This run has no verified patch.';
-    }
+    const badge = $('stage-badge'); if (badge) badge.textContent = scalar(run.status);
+    if (scalar(run.status).toLowerCase() === 'cancelled' && typeof markActiveLanesCancelled === 'function') markActiveLanesCancelled();
+    if (!run.patch) toast('No patch available');
     render();
-    $('run-history').querySelector('[aria-current="true"]')?.focus();
+    const frame = $('run-history')?.querySelectorAll('.history-row')[runs.indexOf(run)];
+    if (frame) frame.focus({ preventScroll: true });
+    document.dispatchEvent(new CustomEvent('photo-finish:restore', { detail: { events: run.events, status: run.status, replay: !!run.replay, test: run.test, excerpt: run.excerpt } }));
   }
-  document.addEventListener('photo-finish:start', () => { startRun(); });
+  document.addEventListener('photo-finish:start', event => { startRun(event.detail); });
   document.addEventListener('photo-finish:event', event => {
     if (!live || !runs[0]) return;
     const run = runs[0], detail = event.detail ?? {}, d = data(detail), kind = type(detail);

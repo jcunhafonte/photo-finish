@@ -2,6 +2,8 @@ import argparse
 import asyncio
 import json
 import math
+import os
+import string
 import unicodedata
 from collections.abc import AsyncGenerator
 from pathlib import Path
@@ -127,6 +129,9 @@ def _result_event(result: Any, mode: str) -> dict[str, Any]:
         winning_round = result.get("winning_round")
         if type(winning_round) is int and 1 <= winning_round <= 3:
             event["winning_round"] = winning_round
+        passed_tests = result.get("passed_tests")
+        if _valid_passed_tests(passed_tests):
+            event["passed_tests"] = passed_tests
     else:
         diagnostic = _failure_diagnostic(result)
         if diagnostic is not None:
@@ -145,6 +150,54 @@ def _safe_text(value: str) -> bool:
 
 def _valid_passed_tests(value: Any) -> bool:
     return type(value) is int and value >= 0
+
+
+_PATH_CHARS = set(string.ascii_letters + string.digits + "_-.")
+_TEST_CHARS = set(string.ascii_letters + string.digits + "_-.[]")
+
+
+def _safe_test_node_id(test: str, root: str) -> str:
+    fallback = "Configured pytest test"
+    if not isinstance(test, str) or not test:
+        return fallback
+    parts = test.split("::")
+    if not parts:
+        return fallback
+    path_part = parts[0]
+    test_parts = parts[1:]
+    path_part = path_part.replace("\\", "/")
+    if os.path.isabs(path_part):
+        try:
+            rel = os.path.relpath(path_part, root)
+        except ValueError:
+            return fallback
+        if os.path.isabs(rel):
+            return fallback
+        path_part = rel.replace("\\", "/")
+    segments = path_part.split("/")
+    safe_segments = []
+    for seg in segments:
+        if not seg:
+            return fallback
+        if seg in (".", ".."):
+            return fallback
+        if not all(c in _PATH_CHARS for c in seg):
+            return fallback
+        safe_segments.append(seg)
+    if not safe_segments:
+        return fallback
+    safe_path = "/".join(safe_segments)
+    safe_test_parts = []
+    for tp in test_parts:
+        if not tp:
+            return fallback
+        if not all(c in _TEST_CHARS for c in tp):
+            return fallback
+        safe_test_parts.append(tp)
+    result = safe_path
+    if safe_test_parts:
+        result += "::" + "::".join(safe_test_parts)
+    return result
 
 
 def _patch_event(result: Any, sources: list[str]) -> dict[str, Any] | None:
@@ -283,6 +336,12 @@ def create_app() -> FastAPI:
     @app.get("/")
     async def index() -> FileResponse:
         return FileResponse(static_dir / "index.html")
+
+    safe_test = _safe_test_node_id(config.test, config.root)
+
+    @app.get("/race-info")
+    async def race_info() -> JSONResponse:
+        return JSONResponse({"test": safe_test})
 
     @app.middleware("http")
     async def security_middleware(request: Request, call_next: Any) -> Any:

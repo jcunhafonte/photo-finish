@@ -4,70 +4,68 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Photo Finish — Repair Race</title>
-    <link rel="stylesheet" href="/static/race.css">
-    <link rel="stylesheet" href="/static/workspace.css">
+    <link rel="stylesheet" href="/static/finish-proof.css">
+    <link rel="stylesheet" href="/static/finish.css">
 </head>
 <body>
-    <div class="workspace">
-        <header class="workspace-header">
-            <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>Photo Finish</span></div>
+    <div class="timing-app">
+        <header class="timing-header">
+            <div class="brand-block">
+                <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>Photo Finish</span></div>
+                <span class="series-kicker">REPAIR RACE · SERIES 01</span>
+            </div>
             <div class="header-actions">
-                <button id="command-btn" class="btn" type="button">Actions <kbd>Ctrl+K</kbd></button>
+                <button id="replay-btn" class="btn" type="button" aria-label="Replay race">Replay</button>
+                <button id="sound-btn" class="btn" type="button" aria-pressed="false" aria-label="Toggle sound">Sound off</button>
                 <button id="theme-btn" class="btn" type="button" aria-label="Toggle theme">Theme</button>
+                <button id="command-btn" class="btn" type="button">Actions <kbd>Ctrl+K</kbd></button>
                 <button id="start-btn" class="btn btn-primary" aria-label="Start race">Start race</button>
                 <button id="cancel-btn" class="btn btn-danger" disabled>Cancel</button>
             </div>
         </header>
-        <main class="workspace-grid">
-            <aside class="history-panel" aria-label="Run history">
-                <div class="panel-heading"><h2>History</h2></div>
-                <ol id="run-history"></ol>
-                <p id="history-empty">No runs yet. Start a race to see it here.</p>
-            </aside>
-            <section class="run-panel">
-                <div class="run-heading">
-                    <div><span class="eyebrow">RUN WORKSPACE</span><h1>Time to verified fix</h1></div>
-                    <span class="badge" id="stage-badge">Idle</span>
+        <main class="timing-layout">
+            <section class="race-board" aria-label="Race board">
+                <div class="clock-header">
+                    <span class="kicker">STARTING GUN</span>
+                    <h1 id="test-name">Time to verified fix</h1>
+                    <p id="trace-excerpt">Awaiting run</p>
+                    <div class="clock-row">
+                        <div id="race-clock" class="race-clock">00.000<span class="clock-unit">s</span></div>
+                        <span class="badge" id="stage-badge">Idle</span>
+                    </div>
                 </div>
-                <section class="hero" id="auto-panel" aria-label="Auto-alone comparison">
-                    <h2>Auto-alone</h2>
-                    <p class="hero-copy">Eight parallel lanes race against Auto alone — both verified with pytest.</p>
-                    <div class="auto-stats">
-                        <div class="stat"><span class="stat-label">Attempt</span><span class="stat-value" id="auto-round">-</span></div>
-                        <div class="stat"><span class="stat-label">Time</span><span class="stat-value" id="auto-time">-</span></div>
-                        <div class="stat"><span class="stat-label">Spend</span><span class="stat-value" id="auto-spend">$0.0000</span></div>
-                        <div class="stat"><span class="stat-label">Status</span><span class="stat-value" id="auto-status">Idle</span></div>
-                    </div>
-                    <div class="comparison" id="comparison-bars" aria-label="Time comparison">
-                        <div class="bar-row">
-                            <span class="bar-label">Race</span>
-                            <div class="bar-track"><div class="bar bar-race" id="race-bar"></div></div>
-                            <span class="bar-value" id="race-time">-</span>
-                        </div>
-                        <div class="bar-row">
-                            <span class="bar-label">Auto</span>
-                            <div class="bar-track"><div class="bar bar-auto" id="auto-bar"></div></div>
-                            <span class="bar-value" id="auto-bar-time">-</span>
-                        </div>
-                        <div class="speedup" id="speedup">Awaiting results</div>
-                    </div>
-                </section>
-                <section class="timeline" aria-label="Run timeline">
-                    <ol id="run-timeline"></ol>
-                </section>
-                <section class="lane-section">
-                    <div class="panel-heading"><h2>Lanes</h2><span class="subtitle">Eight parallel lanes</span></div>
+                <div class="track-board">
                     <section class="lanes" id="lanes" aria-label="Race lanes"></section>
-                </section>
+                    <div class="ghost-lane" aria-label="Auto-alone ghost">
+                        <div class="ghost-label">AUTO GHOST</div>
+                        <div class="track">
+                            <div id="ghost-runner" class="runner ghost-runner"></div>
+                        </div>
+                        <span id="auto-status" class="ghost-status">Idle</span>
+                        <span class="ghost-time">--.---</span>
+                    </div>
+                </div>
+                <div class="stage-markers" aria-label="Stage markers">
+                    <span class="stage-marker" data-stage="grid">Grid</span>
+                    <span class="stage-marker" data-stage="generate">Generate</span>
+                    <span class="stage-marker" data-stage="apply">Apply</span>
+                    <span class="stage-marker" data-stage="verify">Verify</span>
+                    <span class="stage-marker" data-stage="finish">Finish</span>
+                </div>
             </section>
-            <aside class="inspector" aria-label="Run inspector">
-                <div class="panel-heading"><h2>Inspector</h2><span class="patch-state" id="patch-state">No patch</span></div>
+            <aside class="proof-card" id="proof-card" aria-label="Proof">
+                <div class="proof-head">
+                    <span class="proof-eyebrow" id="proof-eyebrow">PROOF</span>
+                    <span class="patch-state" id="patch-state">No patch</span>
+                </div>
+                <h2 id="proof-title">No verified fix yet</h2>
+                <div class="proof-metrics" id="proof-metrics"></div>
                 <div class="inspector-tabs" role="group" aria-label="Inspector view">
                     <button id="changes-tab" type="button" aria-pressed="true">Changes</button>
                     <button id="activity-tab" type="button" aria-pressed="false">Activity</button>
                 </div>
                 <section id="changes-view" class="diff-panel" aria-label="Patch diff">
-                    <pre class="patch" id="patch">No patch yet — run the race to see the winning diff.</pre>
+                    <pre class="patch" id="patch" tabindex="0" aria-label="Verified patch lines">No patch yet.</pre>
                     <div class="patch-actions">
                         <button id="copy-patch" class="btn" type="button" disabled>Copy patch</button>
                         <button id="apply-patch" class="btn btn-primary" type="button" disabled>Review apply</button>
@@ -77,11 +75,43 @@
                     <select id="lane-filter" aria-label="Filter lane activity"><option value="all">All lanes</option></select>
                     <pre id="lane-activity"></pre>
                 </section>
+                <div class="speedup" id="speedup"></div>
             </aside>
         </main>
-        <footer class="workspace-footer">
+        <section class="filmstrip-area" aria-label="Run history">
+            <div class="panel-heading"><h2>Contact sheet</h2></div>
+            <div class="filmstrip">
+                <ol id="run-history"></ol>
+                <p id="history-empty">No runs yet. Start a race to see it here.</p>
+            </div>
+        </section>
+        <div class="legacy" hidden aria-hidden="true">
+            <section class="hero" id="auto-panel" aria-label="Auto-alone comparison">
+                <div class="auto-stats">
+                    <div class="stat"><span class="stat-label">Attempt</span><span class="stat-value" id="auto-round">-</span></div>
+                    <div class="stat"><span class="stat-label">Time</span><span class="stat-value" id="auto-time">-</span></div>
+                    <div class="stat"><span class="stat-label">Spend</span><span class="stat-value" id="auto-spend">$0.0000</span></div>
+                </div>
+                <div class="comparison" id="comparison-bars" aria-label="Time comparison">
+                    <div class="bar-row">
+                        <span class="bar-label">Race</span>
+                        <div class="bar-track"><div class="bar bar-race" id="race-bar"></div></div>
+                        <span class="bar-value" id="race-time">-</span>
+                    </div>
+                    <div class="bar-row">
+                        <span class="bar-label">Auto</span>
+                        <div class="bar-track"><div class="bar bar-auto" id="auto-bar"></div></div>
+                        <span class="bar-value" id="auto-bar-time">-</span>
+                    </div>
+                </div>
+            </section>
+            <section class="timeline" aria-label="Run timeline">
+                <ol id="run-timeline"></ol>
+            </section>
             <div class="note" id="note">Sandboxed</div>
-            <div class="winner" id="winner"></div>
+        </div>
+        <footer class="timing-footer">
+            <div class="winner" id="winner" role="status"></div>
         </footer>
     </div>
     <dialog id="command-dialog" aria-label="Actions">
@@ -97,5 +127,7 @@
     <script src="/static/race.js"></script>
     <script src="/static/workspace.js"></script>
     <script src="/static/workspace-commands.js"></script>
+    <script src="/static/finish.js"></script>
+    <script src="/static/replay.js"></script>
 </body>
 </html>

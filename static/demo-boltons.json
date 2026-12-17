@@ -1,0 +1,480 @@
+{
+  "test": "tests/test_statsutils.py::test_pearson_type_zero_denominator",
+  "excerpt": "ZeroDivisionError: float division by zero",
+  "frames": [
+    [
+      44,
+      {
+        "type": "stage",
+        "mode": "race",
+        "stage": "reproduce"
+      }
+    ],
+    [
+      44,
+      {
+        "type": "stage",
+        "mode": "auto",
+        "stage": "reproduce"
+      }
+    ],
+    [
+      1090,
+      {
+        "type": "stage",
+        "mode": "race",
+        "stage": "ready"
+      }
+    ],
+    [
+      1090,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 0,
+        "status": "running",
+        "seconds": 5.0480011850595474e-06,
+        "usd": 0.0,
+        "reason": "running"
+      }
+    ],
+    [
+      1090,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 1,
+        "status": "running",
+        "seconds": 3.5190023481845856e-06,
+        "usd": 0.0,
+        "reason": "running"
+      }
+    ],
+    [
+      1091,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 2,
+        "status": "running",
+        "seconds": 2.3899992811493576e-06,
+        "usd": 0.0,
+        "reason": "running"
+      }
+    ],
+    [
+      1093,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 3,
+        "status": "running",
+        "seconds": 2.4039982235990465e-06,
+        "usd": 0.0,
+        "reason": "running"
+      }
+    ],
+    [
+      1094,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 4,
+        "status": "running",
+        "seconds": 2.3559987312182784e-06,
+        "usd": 0.0,
+        "reason": "running"
+      }
+    ],
+    [
+      1094,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 5,
+        "status": "running",
+        "seconds": 2.430999302305281e-06,
+        "usd": 0.0,
+        "reason": "running"
+      }
+    ],
+    [
+      1094,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 6,
+        "status": "running",
+        "seconds": 2.2280000848695636e-06,
+        "usd": 0.0,
+        "reason": "running"
+      }
+    ],
+    [
+      1094,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 7,
+        "status": "running",
+        "seconds": 3.082001057919115e-06,
+        "usd": 0.0,
+        "reason": "running"
+      }
+    ],
+    [
+      1122,
+      {
+        "type": "stage",
+        "mode": "auto",
+        "stage": "ready"
+      }
+    ],
+    [
+      1122,
+      {
+        "type": "lane",
+        "mode": "auto",
+        "round": 1,
+        "index": 0,
+        "status": "running",
+        "seconds": 4.6959976316429675e-06,
+        "usd": 0.0,
+        "reason": "running"
+      }
+    ],
+    [
+      1560,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 4,
+        "status": "target",
+        "seconds": 0.4729924959974596,
+        "usd": 0.011877599999999999,
+        "reason": "target"
+      }
+    ],
+    [
+      1642,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 0,
+        "status": "target",
+        "seconds": 0.5552605759949074,
+        "usd": 0.011604,
+        "reason": "target"
+      }
+    ],
+    [
+      1714,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 7,
+        "status": "red",
+        "seconds": 0.6255705060029868,
+        "usd": 0.001048416,
+        "reason": "failed",
+        "failure_class": "bad_edit"
+      }
+    ],
+    [
+      1758,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 2,
+        "status": "target",
+        "seconds": 0.6698259389959276,
+        "usd": 0.011788799999999999,
+        "reason": "target"
+      }
+    ],
+    [
+      1769,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 6,
+        "status": "red",
+        "seconds": 0.6810427710006479,
+        "usd": 0.012978,
+        "reason": "failed",
+        "failure_class": "bad_edit"
+      }
+    ],
+    [
+      1970,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 3,
+        "status": "target",
+        "seconds": 0.881499860995973,
+        "usd": 0.002807616,
+        "reason": "target"
+      }
+    ],
+    [
+      2078,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 1,
+        "status": "target",
+        "seconds": 0.9917696839984274,
+        "usd": 0.003729216,
+        "reason": "target"
+      }
+    ],
+    [
+      2332,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 5,
+        "status": "target",
+        "seconds": 1.2386939089992666,
+        "usd": 0.0129444,
+        "reason": "target"
+      }
+    ],
+    [
+      2794,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 2,
+        "status": "suite",
+        "seconds": 1.7089675149982213,
+        "usd": 0.011788799999999999,
+        "reason": "suite"
+      }
+    ],
+    [
+      2893,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 4,
+        "status": "suite",
+        "seconds": 1.8064208590003545,
+        "usd": 0.011877599999999999,
+        "reason": "suite"
+      }
+    ],
+    [
+      2987,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 0,
+        "status": "suite",
+        "seconds": 1.9004067269997904,
+        "usd": 0.011604,
+        "reason": "suite"
+      }
+    ],
+    [
+      3255,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 1,
+        "status": "suite",
+        "seconds": 2.1699897729995428,
+        "usd": 0.003729216,
+        "reason": "suite"
+      }
+    ],
+    [
+      3385,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 3,
+        "status": "suite",
+        "seconds": 2.298877438995987,
+        "usd": 0.002807616,
+        "reason": "suite"
+      }
+    ],
+    [
+      3547,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 5,
+        "status": "red",
+        "seconds": 2.4591702929974417,
+        "usd": 0.0129444,
+        "reason": "failed",
+        "diagnostic": "Target test still failed",
+        "failure_class": "wrong_fix"
+      }
+    ],
+    [
+      5122,
+      {
+        "type": "lane",
+        "mode": "auto",
+        "round": 1,
+        "index": 0,
+        "status": "target",
+        "seconds": 3.999066591000883,
+        "usd": 0.013018199999999999,
+        "reason": "target"
+      }
+    ],
+    [
+      6329,
+      {
+        "type": "lane",
+        "mode": "auto",
+        "round": 1,
+        "index": 0,
+        "status": "suite",
+        "seconds": 5.206279263002216,
+        "usd": 0.013018199999999999,
+        "reason": "suite"
+      }
+    ],
+    [
+      6471,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 2,
+        "status": "green",
+        "seconds": 5.386045596998883,
+        "usd": 0.011788799999999999,
+        "reason": "passed"
+      }
+    ],
+    [
+      6580,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 3,
+        "status": "cancelled",
+        "seconds": 5.494592602000921,
+        "usd": 0.002807616,
+        "reason": "cancelled"
+      }
+    ],
+    [
+      6590,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 1,
+        "status": "cancelled",
+        "seconds": 5.505128814998898,
+        "usd": 0.003729216,
+        "reason": "cancelled"
+      }
+    ],
+    [
+      6599,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 4,
+        "status": "cancelled",
+        "seconds": 5.513338664000912,
+        "usd": 0.011877599999999999,
+        "reason": "cancelled"
+      }
+    ],
+    [
+      6607,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 0,
+        "status": "cancelled",
+        "seconds": 5.519669351997436,
+        "usd": 0.011604,
+        "reason": "cancelled"
+      }
+    ],
+    [
+      6607,
+      {
+        "type": "result",
+        "mode": "race",
+        "fixed": true,
+        "seconds": 6.460145630997431,
+        "usd_total": 0.068778048,
+        "failure": null,
+        "winner": 2,
+        "winning_round": 1
+      }
+    ],
+    [
+      6607,
+      {
+        "type": "patch",
+        "mode": "race",
+        "patch": "FILE: boltons/statsutils.py\n<<<<<<< SEARCH\n        if round(c1, precision) == 0:\n            if round(beta2, precision) == 3:\n                return 0  # Normal\n            else:\n                if beta2 < 3:\n                    return 2  # Symmetric Beta\n                elif beta2 > 3:\n                    return 7\n        elif round(c2, precision) == 0:\n            return 3  # Gamma\n        else:\n            k = c1 ** 2 / (4 * c0 * c2)\n=======\n        if round(c1, precision) == 0:\n            if round(beta2, precision) == 3:\n                return 0  # Normal\n            else:\n                if beta2 < 3:\n                    return 2  # Symmetric Beta\n                elif beta2 > 3:\n                    return 7\n        elif round(c2, precision) == 0:\n            return 3  # Gamma\n        elif round(c0 * c2, precision) == 0:\n            return 1  # Beta\n        else:\n            k = c1 ** 2 / (4 * c0 * c2)\n>>>>>>> REPLACE\n",
+        "passed_tests": 512
+      }
+    ],
+    [
+      9968,
+      {
+        "type": "lane",
+        "mode": "auto",
+        "round": 1,
+        "index": 0,
+        "status": "green",
+        "seconds": 8.844613556000695,
+        "usd": 0.013018199999999999,
+        "reason": "passed"
+      }
+    ],
+    [
+      9968,
+      {
+        "type": "result",
+        "mode": "auto",
+        "fixed": true,
+        "seconds": 9.937426010998024,
+        "usd_total": 0.013018199999999999,
+        "failure": null,
+        "winner": 0,
+        "winning_round": 1
+      }
+    ]
+  ]
+}
