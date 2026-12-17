@@ -61,7 +61,7 @@ async def stream(mode, settings, run_mode, fixture="toy"):
 
         queue = asyncio.Queue()
         tasks = [
-            asyncio.create_task(_run_heat(i, namespace, run_mode, queue))
+            asyncio.create_task(_run_heat(i, namespace, run_mode, queue, with_auto=mode == "breakit"))
             for i, (namespace, _red_event) in enumerate(heats)
         ]
 
@@ -99,23 +99,28 @@ async def stream(mode, settings, run_mode, fixture="toy"):
                 await asyncio.gather(*tasks, return_exceptions=True)
 
 
-async def _run_heat(heat_index, namespace, run_mode, queue):
+async def _run_heat(heat_index, namespace, run_mode, queue, with_auto=False):
+    """Run one heat; Break it also races Nexus Auto beside it, like a normal run."""
     result = None
     local_queue = asyncio.Queue()
-    task = asyncio.create_task(run_mode("race", namespace, local_queue))
+    modes = ("race", "auto") if with_auto else ("race",)
+    tasks = [asyncio.create_task(run_mode(m, namespace, local_queue)) for m in modes]
     try:
-        while True:
+        finished = 0
+        while finished < len(tasks):
             event = await local_queue.get()
             if event is None:
-                break
+                finished += 1
+                continue
             event = dict(event)
             event["heat"] = heat_index
             await queue.put(event)
-            if event.get("type") == "result":
+            if event.get("type") == "result" and event.get("mode", "race") == "race":
                 result = event
     finally:
         with anyio.CancelScope(shield=True):
-            if not task.done():
-                task.cancel()
-            await asyncio.gather(task, return_exceptions=True)
+            for task in tasks:
+                if not task.done():
+                    task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
         await queue.put({"type": "_heat_done", "result": result})
