@@ -49,6 +49,15 @@
   fetch('/race-info').then(r => r.ok ? r.json() : null).then(info => {
     if (info?.test) test = info.test;
   }).catch(() => {});
+  function syncAutoRow() {
+    if (result?.fixed && !autoResult && !finished) {
+      text('auto-status', 'Auto still running');
+      ghostTime.hidden = true;
+      return;
+    }
+    ghostTime.hidden = false;
+    if (finished && !autoResult) text('auto-status', 'Auto comparison unavailable');
+  }
   function reset(detail, restore = false) {
     if (!restore) {
       const active = document.activeElement;
@@ -80,6 +89,7 @@
     delete board.dataset.red;
     ghost.style.setProperty('--position', '0%');
     speed.hidden = true;
+    syncAutoRow();
   }
   function comparisonText() {
     const a = typeof result?.seconds === 'number' ? time(result.seconds) + ' s' : '—';
@@ -165,6 +175,7 @@
         ? (a === b ? 'Tied with Auto alone' : a < b ? (b / a).toFixed(2) + '× faster than Auto alone' : 'Auto alone was ' + (a / b).toFixed(2) + '× faster')
         : result.fixed ? 'Auto alone did not verify' : autoResult.fixed ? 'Only Auto alone verified' : 'Neither run verified';
     }
+    syncAutoRow();
   }
   let detail = {};
   document.addEventListener('photo-finish:start', e => { detail = e.detail; reset(detail); });
@@ -178,6 +189,7 @@
       text('proof-title', String(e.detail?.status).toLowerCase() === 'cancelled' ? 'Run cancelled' : 'No verified fix');
     }
     photo();
+    syncAutoRow();
   });
   document.addEventListener('photo-finish:restore', e => {
     detail = e.detail;
@@ -189,5 +201,6 @@
       text('proof-title', String(detail.status ?? result?.status).toLowerCase() === 'cancelled' ? 'Run cancelled' : 'No verified fix');
     }
     photo();
+    syncAutoRow();
   });
 })();

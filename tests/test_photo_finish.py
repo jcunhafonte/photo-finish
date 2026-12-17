@@ -8,6 +8,7 @@ import pytest
 
 import photo_finish
 import sandbox
+import web
 
 
 def _diff(path, old, new):
@@ -219,7 +220,7 @@ def test_lane_preserves_empty_suggest_reason(monkeypatch):
     async def run():
         rec = {"index": 0, "reason": "started", "usd": 0.0}
         res = await photo_finish.lane(
-            None, 0, Path("."), args, "ctx", {"pkg/mod.py"}, set(), asyncio.Lock(), rec
+            None, 0, Path("."), args, "ctx", {"pkg/mod.py"}, {}, asyncio.Lock(), rec
         )
         return res, rec
 
@@ -274,7 +275,7 @@ def test_lane_classifies_empty_model_response(monkeypatch, model_reason, expecte
 
     async def run():
         return await photo_finish.lane(
-            None, 0, Path("."), args, "ctx", {"mod.py"}, set(), asyncio.Lock(), rec
+            None, 0, Path("."), args, "ctx", {"mod.py"}, {}, asyncio.Lock(), rec
         )
 
     assert asyncio.run(run()) is None
@@ -315,3 +316,51 @@ def test_blocks_auto_deduplicates_results_before_running_tests(monkeypatch, tmp_
     assert recs[0]["failure_class"] == expected
     assert all(r["reason"] == "duplicate patch" and r["failure_class"] == "bad_edit" for r in recs[1:])
     assert (tmp_path / "mod.py").read_text() == "x = 1\n"
+
+
+def test_lane_race_shared_seen_marks_duplicate(monkeypatch, tmp_path):
+    (tmp_path / "mod.py").write_text("x = 1\n")
+    tested = []
+
+    async def fake_suggest(client, mode, ctx, idx, rec, *, edit_format):
+        assert edit_format == "blocks"
+        search = "x = 1" if idx == 2 else "x  =  1"
+        return _block("mod.py", search, "x = 2")
+
+    async def fake_pytest_run(dest, image, pythonpath, test):
+        assert (dest / "mod.py").read_text() == "x = 2\n"
+        tested.append(test)
+        return 1, ""
+
+    monkeypatch.setattr(photo_finish.models, "suggest", fake_suggest)
+    monkeypatch.setattr(photo_finish, "pytest_run", fake_pytest_run)
+    args = argparse.Namespace(
+        mode="race", edit_format="blocks", image="img", pythonpath=".",
+        test="tests/test_mod.py::test_x", min_passed=1,
+    )
+
+    async def run():
+        seen = {}
+        lock = asyncio.Lock()
+        events = []
+        rec1 = {"index": 2, "reason": "started", "usd": 0.0}
+        res1 = await photo_finish.lane(
+            None, 2, tmp_path, args, "ctx", {"mod.py"}, seen, lock, rec1
+        )
+        rec2 = {"index": 5, "reason": "started", "usd": 0.0}
+        res2 = await photo_finish.lane(
+            None, 5, tmp_path, args, "ctx", {"mod.py"}, seen, lock, rec2,
+            emit=events.append,
+        )
+        return res1, rec1, res2, rec2, events[-1]
+
+    res1, rec1, res2, rec2, last_event = asyncio.run(run())
+    assert res1 is None
+    assert rec1["failure_class"] == "wrong_fix"
+    assert res2 is None
+    assert rec2["reason"] == "duplicate patch"
+    assert rec2["failure_class"] == "bad_edit"
+    event = web.sanitize_event(last_event, "race")
+    assert event["duplicate_of"] == 2
+    assert event["duplicate_round"] == 1
+    assert tested == [args.test]

@@ -99,6 +99,71 @@
         return 'No patch yet.';
     }
 
+    function codeLines(text) {
+        if (text === undefined || text === null) return [];
+        const lines = String(text).split(/\r?\n/);
+        const out = [];
+        for (let i = 0; i < lines.length; i++) {
+            const trimmed = lines[i].trim();
+            if (!trimmed) continue;
+            if (/^(?:FILE|PATH|DIFF|INDEX|@@)\b/i.test(trimmed)) continue;
+            if (/^(?:---|\+\+\+|===)/.test(trimmed)) continue;
+            if (/^(?:<<<<<<<|=======|>>>>>>>)/.test(trimmed)) continue;
+            if (/^[-=*_]{3,}$/.test(trimmed)) continue;
+            if (/^(?:SEARCH|REPLACE)$/.test(trimmed)) continue;
+            out.push(trimmed);
+        }
+        return out;
+    }
+
+    function candidateLabel(s) {
+        if (!s) return 'Change not captured';
+        const lane = s.lane || {};
+        if (Number.isInteger(lane.duplicate_of)) {
+            let label = 'Same as L' + (lane.duplicate_of + 1);
+            if (lane.duplicate_round !== undefined && lane.duplicate_round !== null &&
+                s.round !== undefined && s.round !== null &&
+                lane.duplicate_round !== s.round) {
+                label += ' · Round ' + lane.duplicate_round;
+            }
+            return label;
+        }
+        const text = s.text ? String(s.text) : '';
+        if (!text) return replayNoCode ? 'Code not recorded' : 'Change not captured';
+        const parts = text.split('\n=======\n');
+        const searchPart = parts[0];
+        let replacePart = parts.length >= 2 ? parts.slice(1).join('\n=======\n') : '';
+        const hasReplaceClose = /(?:^|\n)\s*>>>>>>>\s*REPLACE\b/.test(replacePart);
+        if (!hasReplaceClose && !/\n$/.test(replacePart)) {
+            const cut = replacePart.lastIndexOf('\n');
+            replacePart = cut >= 0 ? replacePart.slice(0, cut + 1) : '';
+        }
+        const searchLines = codeLines(searchPart);
+        const replaceLines = codeLines(replacePart);
+        const searchSet = new Set(searchLines);
+        const replaceSet = new Set(replaceLines);
+        const added = replaceLines.filter((l) => !searchSet.has(l));
+        const removed = hasReplaceClose
+            ? searchLines.filter((l) => !replaceSet.has(l))
+            : [];
+        if (added.length === 0 && removed.length === 0) {
+            if (!hasReplaceClose && replaceLines.length === 0 && searchLines.length) {
+                return 'Search only captured';
+            }
+            return replayNoCode ? 'Code not recorded' : 'Change not captured';
+        }
+        let chosen = null;
+        const bounds = added.find((l) =>
+            /^if\b/.test(l) && /\bindex\b/.test(l) && />=/.test(l));
+        if (bounds) chosen = bounds;
+        else if (added.length) chosen = added[0];
+        else chosen = 'Remove: ' + removed[0];
+        let prefix = '';
+        const defMatch = searchPart.match(/\bdef\s+([A-Za-z_]\w*)\s*\(/);
+        if (defMatch) prefix = defMatch[1] + ' · ';
+        return prefix ? prefix + chosen : chosen;
+    }
+
     function ensurePeek() {
         if (peekEl) return;
         peekEl = document.createElement('div');
@@ -208,7 +273,13 @@
         peekHead.textContent = 'L' + (index + 1) +
             (s.round !== undefined && s.round !== null ? ' · Round ' + s.round : '');
         peekText.textContent = s.text ? s.text : placeholderText();
-        if (s.hypothesis) {
+        const lane = s.lane || {};
+        const terminal = lane.status === 'green' || lane.status === 'red' ||
+            lane.status === 'cancelled' || lane.cancelled === true;
+        if (terminal) {
+            peekHyp.textContent = candidateLabel(s);
+            peekHyp.hidden = false;
+        } else if (s.hypothesis) {
             peekHyp.textContent = 'Hypothesis: ' + s.hypothesis;
             peekHyp.hidden = false;
         } else {
@@ -326,7 +397,7 @@
         state.set(index, s);
         if (event.status === 'green' || event.status === 'red' ||
             event.status === 'cancelled' || event.cancelled === true) {
-            if (s.hypothesis) setTickerText(index, s.hypothesis);
+            setTickerText(index, candidateLabel(s));
         }
         if (activeIndex === index) showPeek(index);
     }

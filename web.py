@@ -433,6 +433,17 @@ def sanitize_event(
         diagnostic = event.get("diagnostic")
         if isinstance(diagnostic, str) and diagnostic in _DIAGNOSTICS:
             lane_event["diagnostic"] = _DIAGNOSTICS[diagnostic]
+        if mode == "race" and diagnostic == "duplicate_patch":
+            dup_of = event.get("duplicate_of")
+            dup_round = event.get("duplicate_round")
+            if (
+                type(dup_of) is int
+                and 0 <= dup_of <= 7
+                and type(dup_round) is int
+                and 1 <= dup_round <= 3
+            ):
+                lane_event["duplicate_of"] = dup_of
+                lane_event["duplicate_round"] = dup_round
         failure_class = event.get("failure_class")
         if isinstance(failure_class, str) and failure_class in _FAILURE_CLASSES:
             lane_event["failure_class"] = failure_class

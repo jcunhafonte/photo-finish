@@ -253,6 +253,14 @@ async def lane(client, idx, root, args, ctx, sources, seen, lock, rec, rnd=1, em
                 payload["failure_class"] = rec["failure_class"]
             if rec.get("diagnostic"):
                 payload["diagnostic"] = rec["diagnostic"]
+            if (
+                args.mode == "race"
+                and rec.get("diagnostic") == "duplicate_patch"
+                and type(rec.get("duplicate_of")) is int
+                and type(rec.get("duplicate_round")) is int
+            ):
+                payload["duplicate_of"] = rec["duplicate_of"]
+                payload["duplicate_round"] = rec["duplicate_round"]
             emit(payload)
 
     def fail(kind, reason, diagnostic=None):
@@ -312,8 +320,11 @@ async def lane(client, idx, root, args, ctx, sources, seen, lock, rec, rnd=1, em
             key = canonical(patch)
             async with lock:
                 if key in seen:
+                    prior_round, prior_index = seen[key]
+                    rec["duplicate_of"] = prior_index
+                    rec["duplicate_round"] = prior_round
                     return fail("bad_edit", "duplicate patch", "duplicate_patch")
-                seen.add(key)
+                seen[key] = (rnd, idx)
         with tempfile.TemporaryDirectory() as td:
             cand = Path(td) / "candidate"
             solution_copy(root, cand)
@@ -324,8 +335,11 @@ async def lane(client, idx, root, args, ctx, sources, seen, lock, rec, rnd=1, em
                     return fail("bad_edit", f"error: {type(e).__name__}: {e}", "patch_not_applied")
                 async with lock:
                     if key in seen:
+                        prior_round, prior_index = seen[key]
+                        rec["duplicate_of"] = prior_index
+                        rec["duplicate_round"] = prior_round
                         return fail("bad_edit", "duplicate patch", "duplicate_patch")
-                    seen.add(key)
+                    seen[key] = (rnd, idx)
                 patch = raw if raw.endswith("\n") else raw + "\n"
             else:
                 try:
@@ -365,7 +379,7 @@ async def lane(client, idx, root, args, ctx, sources, seen, lock, rec, rnd=1, em
             emit_lane("red")
 
 async def race(client, root, args, ctx, sources, emit=None):
-    seen, lock = set(), asyncio.Lock()
+    seen, lock = {}, asyncio.Lock()
     max_rounds = max(1, min(3, getattr(args, "max_rounds", 2)))
     attempts = max(1, min(8, getattr(args, "attempts", 8)))
     recs, winner, patch = [], None, None
@@ -405,7 +419,7 @@ async def race(client, root, args, ctx, sources, emit=None):
     return winner, patch, recs
 
 async def auto(client, root, args, ctx, sources, emit=None):
-    seen, lock = set(), asyncio.Lock()
+    seen, lock = {}, asyncio.Lock()
     recs = []
     for i in range(8):
         rec = {"index": i, "round": 1, "reason": "pending", "usd": 0.0}; recs.append(rec)
