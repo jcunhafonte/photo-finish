@@ -189,8 +189,9 @@ def context(root, node, out, sources):
     return "\n\n".join(parts)[:BUDGET]
 
 def repro_ok(rc, out, node):
-    if rc != 1: return False, f"repro: expected rc=1, got {rc}"
+    # pytest exits with rc=2 on collection errors, so check for them before the exit code.
     if re.search(r'(?m)^=+ ERRORS =+|^ERROR collecting|errors during collection', out): return False, "repro: collection error"
+    if rc != 1: return False, f"repro: expected rc=1, got {rc}"
     if not any(line.startswith("FAILED ") and node in line for line in out.splitlines()): return False, "repro: missing named FAILED"
     return True, ""
 

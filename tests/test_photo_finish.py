@@ -364,3 +364,21 @@ def test_lane_race_shared_seen_marks_duplicate(monkeypatch, tmp_path):
     assert event["duplicate_of"] == 2
     assert event["duplicate_round"] == 1
     assert tested == [args.test]
+
+
+def test_repro_ok_reports_collection_error_with_pytest_exit_code_2() -> None:
+    out = (
+        "==================================== ERRORS ====================================\n"
+        "_____________________ ERROR collecting tests/test_x.py ______________________\n"
+        "ImportError while importing test module\n"
+        "!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n"
+    )
+    assert photo_finish.repro_ok(2, out, "tests/test_x.py::test_y") == (False, "repro: collection error")
+
+
+def test_repro_ok_still_needs_exit_code_1_without_collection_errors() -> None:
+    assert photo_finish.repro_ok(2, "Interrupted", "tests/test_x.py::test_y") == (
+        False,
+        "repro: expected rc=1, got 2",
+    )
+    assert photo_finish.repro_ok(1, "FAILED tests/test_x.py::test_y - AssertionError", "tests/test_x.py::test_y") == (True, "")
