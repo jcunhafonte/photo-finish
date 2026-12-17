@@ -52,6 +52,20 @@ BLOCK_SYSTEM = (
     "or create, delete, or rename files."
 )
 
+# One way of attacking the bug per race lane, so eight lanes do not make the same mistake.
+LANE_STRATEGIES = (
+    "Start from the failing assertion: work out the value the code returns and the value the test expects, then change the code that makes the difference.",
+    "Trace the failing call step by step through the source and fix the first line whose behavior differs from what the test needs.",
+    "Look for an off-by-one, a wrong comparison operator or a wrong constant, and fix only that.",
+    "Check loop bounds, accumulators and the order of updates inside loops.",
+    "Check every branch and early return on the failing path, including empty and boundary inputs.",
+    "Compare the function with sibling functions in the same file that work, and make it consistent with them.",
+    "Read the docstring and names to find the intended behavior, then fix the code to match it.",
+    "Consider that the bug may be in a helper the function calls rather than in the function itself.",
+)
+# Lane 0 stays deterministic; the rest spread out so their candidates differ.
+LANE_TEMPERATURES = (0.0, 0.6, 0.3, 0.9, 0.45, 0.75, 0.2, 1.0)
+
 KNOWN_AUTO_MODELS = frozenset({
     "deepseek-v4p1-flash-1214",
     "deepseek-v4p1-flash-1017",
@@ -182,6 +196,9 @@ async def suggest(
         (BLOCK_SYSTEM, BLOCK_HINTS) if edit_format == "blocks" else (SYSTEM, HINTS)
     )
     hint = hints[index % len(hints)]
+    diverse = mode == "race" and edit_format == "blocks" and LANE_STRATEGIES
+    if diverse:
+        hint = f"{hint} Approach: {LANE_STRATEGIES[index % len(LANE_STRATEGIES)]}"
     payload = {
         "model": requested,
         "messages": [
@@ -192,6 +209,8 @@ async def suggest(
         "stream": True,
         "stream_options": {"include_usage": True},
     }
+    if diverse and LANE_TEMPERATURES:
+        payload["temperature"] = LANE_TEMPERATURES[index % len(LANE_TEMPERATURES)]
     if mode == "race":
         if requested == KIMI_MODEL:
             payload["max_tokens"] = 4200
