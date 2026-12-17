@@ -6,10 +6,20 @@ The rules ask for the problem, the build and a **live example**. Recorded replay
 
 ## Before recording
 
-- Docker running, key exported, `web.py ... --live-demos` started. Do one warm-up Break it run off camera so the image and caches are warm.
-- Browser at 1920×1080, dark theme, Present mode ready. Close other tabs and notifications.
+This setup was tested live on Dec 17 (OrbStack, key loaded from an owner-only file).
+
+- Docker running (OrbStack on this Mac) and the image built:
+  `printf 'FROM python:3.12-slim\nRUN pip install --no-cache-dir pytest==8.4.2\n' | docker build -t photo-finish-pytest:local -`
+- A clean Boltons tree at the pinned revision, outside the repo:
+  `git clone https://github.com/mahmoud/boltons ~/Projects/photo-finish-fixtures/boltons-src`
+  `mkdir -p ~/Projects/photo-finish-fixtures/boltons-clean && git -C ~/Projects/photo-finish-fixtures/boltons-src archive d31d821d56c8f7756af9c30a864077f2e5855321 | tar -x -C ~/Projects/photo-finish-fixtures/boltons-clean`
+- Start the server with the key loaded from its file, never typed on screen:
+  `set -a; . ~/.config/photo-finish/env; set +a; .venv/bin/python web.py --root demo/watch_sample --test tests/test_rates.py::test_discount --source rates.py --live-demos --boltons-fixture ~/Projects/photo-finish-fixtures/boltons-clean`
+- Use the **Boltons Break it** button. The toy fixture's lanes all find the same one-character fix, which looks thin on camera.
+- Do one warm-up run off camera.
+- Browser at 1920×1080, dark theme. Close other tabs and notifications.
 - Have the Nexus Analytics page open in another tab, with the key and any account details cropped or hidden.
-- Budget: each live Break it run costs about 6 cents. Plan on at most 10 takes.
+- Budget: a live Boltons Break it run cost $0.089 in testing, Stadium $0.023. Ten takes of each come to about $1.10.
 
 ## 1. The problem (0:00–0:20)
 
@@ -21,11 +31,11 @@ The rules ask for the problem, the build and a **live example**. Recorded replay
 
 *Screen: race screen, normal mode. Click **Break it**. This is a real run.*
 
-> "This is a real open-source library, Boltons, with 441 passing tests. I'll click Break it, which plants a real bug." *(red diff and failure appear)* "Now one test fails."
+> "This is a real open-source library, Boltons, with over 600 passing tests. I'll click Break it, which plants a real bug." *(red diff and failure appear)* "Now one test fails."
 >
 > "Photo Finish sends eight fixes to Fireworks Ultra-fast at the same time. Each one runs in its own sealed Docker copy, with no network. The first fix that passes the failing test *and* the whole suite wins, and the other lanes are cancelled."
 >
-> *(winner appears)* "Verified in about six seconds. Here's the diff, and the proof: all 441 tests pass. Nothing touched my code. Applying it is my choice."
+> *(winner appears)* "Verified in about five seconds. Here's the diff, and the proof: the whole suite passes. *(read the number on screen; it was 621 in testing)* Nothing touched my code. Applying it is my choice."
 
 If several lanes show "Duplicate candidate", say so: "Several lanes found the same fix, which is a good sign." Don't hide it.
 
