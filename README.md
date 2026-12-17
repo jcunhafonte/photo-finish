@@ -4,7 +4,44 @@ CI goes red. Eight fixes race. Your tests pick the winner.
 
 ![Recorded Photo Finish broadcast: eight repair lanes and their finish-camera proof](docs/replay-hero.gif)
 
-Photo Finish reproduces a failing pytest node on a temporary copy of a repository, asks Fireworks for candidate patches, and keeps the first candidate that makes the target pass and the full suite pass at least `--min-passed` tests. It is a local repair harness for vetted fixtures, not a general-purpose patcher.
+## The problem
+
+A failing test stops you. An AI fix is often quick, but not always. Sometimes the first attempt is wrong, the retry is slow, and you're waiting 30 seconds or more, or nothing ever passes. That slow case is the one that breaks your focus.
+
+Photo Finish deals with the slow case. It takes one failing pytest test and asks Fireworks Ultra-fast for **eight fixes at once**. Each fix runs in its own sealed Docker copy of the repo, with no network and no secrets. The first fix that passes the failing test **and then the full suite** wins, and the other lanes are cancelled. Nothing touches your working tree until you say `y`.
+
+## What it changes
+
+Measured on 30 planted bugs in three public Python libraries, with a held-out test to catch fixes that only fool the visible test ([full report](eval/benchmark-30.md)):
+
+| | Nexus Auto alone | Auto + Photo Finish |
+| --- | --- | --- |
+| Bugs fixed (held-out check) | 29/30 | 29/30 |
+| Median time to a green suite | 7.01 s | **3.58 s** |
+| Slowest 10% (p90) | 12.23 s | **4.26 s** |
+| Modeled cost per fix | $0.005 | $0.046 |
+
+- **Same accuracy, much shorter waits.** The median is about 2× faster. The slowest cases are about 3× faster.
+- **Why eight lanes and not one?** A single Ultra-fast lane is just as quick (3.52 s median) but fixed only 27/30. The extra lanes recover the misses and still finish first.
+- **The cost is real.** Racing costs about 9× more per fix, around 5 cents. That's less than a few seconds of an engineer's time, but it is spent on every red test.
+- **In 10 live races**, Photo Finish verified 10/10 and Auto verified 8/10. The median speedup was 1.82×, and the best was 16× ([all ten runs](docs/demo-replays.md)).
+
+These are single runs on planted bugs. They show the shape of the effect, not a general guarantee.
+
+## Three ways to use it
+
+- **CLI:** `python photo_finish.py --root REPO --test tests/test_x.py::test_y --source pkg/x.py` prints a verified patch.
+- **Watch mode:** save a file that breaks a test, and a verified fix appears in about 3.6 s (median of 10 saves, [details](eval/watch-demo.md)). It asks `y/N` before writing.
+- **Race screen:** a local web UI that shows all eight lanes live, then the winning diff and its test proof. Add `?broadcast=1` for presentation mode. The replays (`?demo=breakit`, `?demo=stadium`) make no model calls.
+
+An optional GitHub Action posts a verified patch as a PR comment. It is **experimental and hasn't been run on real GitHub yet** ([details](#github-action-experimental)).
+
+## Built on Fireworks Nexus
+
+- Round 1: eight concurrent lanes on `accounts/fireworks/routers/deepseek-v4p1-flash-1017-ultrafast`.
+- Retry rounds: `accounts/fireworks/routers/kimi-k3p1-pro-ultrafast`.
+- Baseline: Nexus `auto`, so the comparison is against what you'd get with no extra work.
+- In a single probe, 32 parallel Ultra-fast requests all returned HTTP 200, with p95 time to first token at 0.68 s.
 
 ## Quickstart
 
@@ -16,34 +53,16 @@ Photo Finish reproduces a failing pytest node on a temporary copy of a repositor
 
         bash quickstart.sh
 
-3. In the disposable sample, change the line marked `-` to the line marked `+` and save. The watcher reproduces the target and prints a candidate patch; it watches only the copy, so your own tree is untouched.
+3. In the disposable sample, change the line marked `-` to the line marked `+` and save. The watcher reproduces the target and prints a candidate patch. It watches only the copy, so your own tree is untouched.
 
-Prefer no model calls? Use the offline replay in the [Web UI](#web-ui-optional) with `?broadcast=1` to play a recorded run for free.
+No key? Start the [Web UI](#web-ui-optional) and open `?demo=breakit&broadcast=1` to play a recorded run for free.
 
-## Evidence
+## Safety and scope
 
-| Source | Result |
-| --- | --- |
-| [Benchmark, 30 planted bugs](eval/benchmark-30.md) | Auto alone and Auto+Photo Finish each confirmed 29/30 hidden fixes; visible-green medians 7.01s vs 3.58s on confirmed runs; modeled $0.00529 vs $0.04578 per confirmed fix. |
-| [Ten live demo replays](docs/demo-replays.md) | 8 paired fixes, 1.82× median paired speedup; featured 13.15× and best 16.12× across all paired runs. |
-
-These are single-run, narrow-fixture results and do not support broad generalization.
-
-The local Web UI also serves a [standings board](static/standings.html) at `/standings` in the running local Web UI that ranks the ten live runs and two separate benchmarks; it is illustrative, not a benchmark.
-
-![Broadcast camera view of a recorded race](docs/broadcast-camera.jpg)
-
-![PR comment screenshot](docs/pr-comment.jpg)
-
-The PR screenshot is a local Markdown preview, not a posted comment.
-
-## Intended use
-
-Only point Photo Finish at **vetted public or otherwise non-sensitive fixtures**. Use only trusted public fixtures, and never copy private material into a fixture. Do not run it against private repositories, internal code, or anything that might embed secrets, credentials, or production data. The harness copies the tree and runs it in a local container, but it does not sanitize your source.
-
-## Scope and data
-
-Photo Finish is for **public, non-sensitive fixtures only**. It must not be pointed at private Cloudbeds data, internal repositories, or any production integration. The harness copies the tree and runs it in a local container, but it does not sanitize your source, so treat every fixture as public.
+- Every candidate runs in a network-disabled Docker container, on a copy of the repo.
+- A static guard rejects fixes that edit tests, skip them, exit early or delete assertions. It is a heuristic, not a proof.
+- Patches are never applied without a `y/N` prompt, and the browser never writes files.
+- Use it only on public or non-sensitive code. It sends source to the model provider and does not scrub secrets. Don't point it at private repositories or production data.
 
 ## Requirements
 
@@ -157,7 +176,10 @@ The `?demo=breakit`, `?demo=breakit-toy`, and `?demo=stadium` replay paths are G
 
 For background on the coding approach, see the local [Photo Finish skill](skills/photo-finish/SKILL.md). To load it in Aider, use `/read skills/photo-finish/SKILL.md`. For Claude Code, place the skill at `.claude/skills/photo-finish/SKILL.md`.
 
-## GitHub Action (optional)
+## GitHub Action (experimental)
+
+**Experimental:** this hasn't been run on real GitHub yet. The sample comment below is a local Markdown preview.
+
 
 `examples/photo-finish-ci.yml` is an optional workflow. Copy it to `.github/workflows/` only after the action is merged to a trusted base. All collaborators with branch push access must be trusted, since they can change the workflow. It targets GitHub-hosted Linux and public same-repo trusted contributors only; forks, private repos, and Dependabot are not run by the repair, and it never uses `pull_request_target`. The action runs from the trusted base, executes only the PR in Docker, requires a configured failing node, reads the `FIREWORKS_NEXUS_API_KEY` secret, and uses a token with read contents and write PR scope. It runs both Race and Auto, so both incur model spend. The comment shows timing, modeled cost, and a collapsible diff; any suggestion block is for reference. The SVG is a workflow artifact by default, with no repository writes. To commit only the SVG to the unchanged PR head, explicitly set `publish-camera: "true"` and grant `contents: write`. The action never writes the repair. See the [sample comment](docs/pr-comment-example.md). There has been no real GitHub validation yet.
 
@@ -225,10 +247,12 @@ Historical evaluations are kept as separate documents and are not part of the cu
 
 These cover the ten-fixture boltons and python-semver runs.
 
-## Attribution
+## How this was built (AI assistance disclosure)
 
-- Devin directed the work, reviewed and tested the code, ran the benchmarks, and made commits manually.
-- Aider on Nexus authored the product edits in commits `2a19140` (manually integrated), `64fed4c`, `c1d77a9`, `e44c296`, `9dc8e8d`, and `abeb884`.
-- Devin wrote the benchmark reports in `93df7a2` and `d78b275` and performed one mechanical Ruff import-formatting pass.
-- Aider authored the benchmark harness edits committed in `0d0e735` and the README edits.
-- Aider on Nexus authored the code; Devin validated and measured it.
+- **José Fonte** chose the idea and the scope, set the rules for evaluation and claims, and reviewed the results. José made no commits directly.
+- **Devin** (an AI coding agent) authored every commit in this repository, under José's direction. It ran the tests and benchmarks and wrote most of the reports. Every commit's author is `Devin AI`, with José as co-author.
+- **Aider, running on Fireworks Nexus,** wrote the product edits that Devin committed. These include `2a19140` (integrated manually), `64fed4c`, `c1d77a9`, `e44c296`, `9dc8e8d`, `abeb884`, the benchmark harness in `0d0e735`, and the watch mode. <!-- TODO(José): confirm this usage shows in Nexus Analytics and Savings before submitting, then delete this comment. -->
+- **Claude Code** (Anthropic) edited the README and wrote `docs/video-script.md` and `NOTICE.md` on Dec 17.
+- **No prior work.** The first commit is 2026-12-16 17:55 UTC, during the build window. The race UI was written new for this project and is not copied from the earlier Instant Help prototype.
+
+See [`NOTICE.md`](NOTICE.md) for third-party code, fonts and fixtures.
