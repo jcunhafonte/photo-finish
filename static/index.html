@@ -227,7 +227,7 @@
                     <span class="new-race-kicker">NEW RACE</span>
                     <h2 id="new-race-title">Stage a repair race</h2>
                 </div>
-                <button id="new-race-close" class="btn icon-btn" type="button" aria-label="Close new race">Close</button>
+                <button id="new-race-close" class="btn" type="button" aria-label="Close new race">Close</button>
             </header>
             <p class="new-race-lede">Point Photo Finish at a local repository and a single pytest target. Candidate fixes race in isolated sandboxes.</p>
             <div class="new-race-field">
@@ -302,21 +302,26 @@
     </section>
     <dialog id="live-demo" class="live-demo" aria-labelledby="demo-title">
         <header class="live-demo-head">
-            <span id="demo-kicker" class="live-demo-kicker">LIVE DEMO</span>
-            <h2 id="demo-title">Live demo</h2>
-            <button id="demo-close" class="btn icon-btn" type="button" aria-label="Close live demo">Close</button>
+            <div class="demo-heading">
+                <span id="demo-kicker" class="live-demo-kicker">LIVE DEMO</span>
+                <h2 id="demo-title">Live demo</h2>
+            </div>
+            <div class="live-demo-actions">
+                <button id="demo-replay" class="btn" type="button" hidden>Replay</button>
+                <button id="demo-close" class="btn" type="button" aria-label="Close live demo">Close</button>
+            </div>
         </header>
-        <p id="demo-status" class="live-demo-status" role="status" aria-live="polite"></p>
-        <div id="demo-dots" class="live-demo-dots" role="status" aria-label="Suite status"><span class="demo-dot" data-js="1"></span><span class="demo-dot" data-js="2"></span><span class="demo-dot" data-js="3"></span><span class="demo-dot" data-js="4"></span></div>
-        <output id="demo-clock" class="live-demo-clock">00.000</output>
+        <div class="demo-telemetry">
+            <div id="demo-dots" class="live-demo-dots" role="status" aria-label="Suite status"><span class="demo-dot" data-js="1"></span><span class="demo-dot" data-js="2"></span><span class="demo-dot" data-js="3"></span><span class="demo-dot" data-js="4"></span></div>
+            <p id="demo-status" class="live-demo-status" role="status" aria-live="polite"></p>
+            <output id="demo-clock" class="live-demo-clock">00.000</output>
+        </div>
         <p id="demo-moment" class="live-demo-moment" hidden>SUITE GREEN <span id="demo-moment-time"></span></p>
-        <section id="demo-grid" class="live-demo-grid" aria-label="Live demo lanes"></section>
         <section id="demo-summary" class="live-demo-summary" aria-label="Suite summary" hidden>
             <div id="demo-summary-body"></div>
+            <p id="demo-summary-detail"></p>
         </section>
-        <div class="live-demo-actions">
-            <button id="demo-replay" class="btn" type="button" hidden>Replay</button>
-        </div>
+        <section id="demo-grid" class="live-demo-grid" aria-label="Live demo lanes"></section>
     </dialog>
     <script src="/static/race.js"></script>
     <script src="/static/workspace.js"></script>

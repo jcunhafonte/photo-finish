@@ -2,13 +2,15 @@ window.createDemoStage = function (dialog) {
   const $ = id => document.getElementById(id);
   const board = window.createLiveDemoBoard($('demo-grid'));
   const dots = Array.from($('demo-dots').children);
-  const green = new Set(), red = new Set();
-  let race, raf, failed, cancelled;
+  const green = new Set(), red = new Set(), lanes = new Set();
+  let race, raf, failed, cancelled, peak;
   const seconds = n => Number(n).toFixed(3) + ' s';
   function reset(mode) {
     board.reset();
-    green.clear(); red.clear();
-    failed = 0; cancelled = 0; race = null;
+    green.clear(); red.clear(); lanes.clear();
+    failed = 0; cancelled = 0; race = null; peak = 0;
+    delete $('demo-grid').dataset.beat;
+    delete dialog.dataset.phase;
     $('demo-moment').hidden = $('demo-summary').hidden = true;
     $('demo-dots').hidden = mode !== 'stadium';
     $('demo-clock').hidden = mode !== 'stadium';
@@ -25,7 +27,7 @@ window.createDemoStage = function (dialog) {
     }
   }
   function tally() {
-    $('demo-status').textContent = red.size + ' red · ' + green.size + ' green';
+    $('demo-status').textContent = green.size + '/' + dots.length + ' verified · ' + red.size + ' red';
     $('demo-dots').setAttribute('aria-label', $('demo-status').textContent);
   }
   async function render(event, run) {
@@ -34,7 +36,9 @@ window.createDemoStage = function (dialog) {
       if (event.type === 'sabotage') {
         board.render(event);
         $('demo-status').textContent = '';
-        await run.wait(1700);
+        await run.wait(1150);
+        $('demo-grid').dataset.beat = 'gun';
+        await run.wait(750);
         if (!$('broadcast').hidden) $('broadcast-close').click();
         run.handoff = true;
         dialog.close();
@@ -52,10 +56,16 @@ window.createDemoStage = function (dialog) {
     } else if (event.type === 'result' && event.fixed) {
       dots[event.heat].dataset.state = 'green';
       red.delete(event.heat); green.add(event.heat); tally();
-    } else if (event.type === 'lane' && event.status === 'red') {
-      failed++;
-    } else if (event.type === 'lane' && event.status === 'cancelled') {
-      cancelled++;
+    } else if (event.type === 'lane') {
+      const key = event.heat + '/' + event.index;
+      if (event.status === 'running') {
+        lanes.add(key);
+        if (lanes.size > peak) peak = lanes.size;
+      } else if (event.status === 'red' || event.status === 'green' || event.status === 'cancelled') {
+        lanes.delete(key);
+      }
+      if (event.status === 'red') failed++;
+      else if (event.status === 'cancelled') cancelled++;
     } else if (event.type === 'demo_end') {
       cancelAnimationFrame(raf);
       const time = seconds(event.seconds);
@@ -68,9 +78,27 @@ window.createDemoStage = function (dialog) {
           try { await run.wait(1800); } finally { $('demo-moment').hidden = true; }
         }
       }
-      $('demo-summary-body').textContent = event.verified + '/' + event.count + ' heats verified · ' + time +
-        ' · $' + event.usd_total.toFixed(6) + ' modeled · ' + failed + ' failed lanes · ' + cancelled + ' cancelled lanes';
+      const stat = (value, label) => {
+        const el = document.createElement('div');
+        el.className = 'demo-stat';
+        const strong = document.createElement('strong');
+        strong.textContent = value;
+        const span = document.createElement('span');
+        span.textContent = label;
+        el.append(strong, span);
+        return el;
+      };
+      $('demo-summary-body').replaceChildren(
+        stat(event.verified + '/' + event.count, 'Heats verified'),
+        stat(event.seconds.toFixed(1) + ' s', 'Total time'),
+        stat(String(peak), 'Lanes in parallel'),
+        stat('$' + event.usd_total.toFixed(3), 'Modeled cost')
+      );
+      const detail = $('demo-summary-detail');
+      if (detail) detail.textContent = time + ' · $' + event.usd_total.toFixed(6) + ' modeled · ' +
+        failed + ' failed lanes · ' + cancelled + ' cancelled lanes';
       $('demo-summary').hidden = false;
+      dialog.dataset.phase = 'summary';
     }
   }
   function end(run) {
