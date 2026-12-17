@@ -28,7 +28,8 @@ from sandbox import (
 BUDGET, MODEL_TIMEOUT, DIAG, TB = 45000, 120.0, 2000, 12000
 FAILURE_PRIORITY = ("infra", "timeout", "wrong_fix", "bad_edit")
 
-CODE_SNIPPET_MAX, CODE_BUFFER_MAX, CODE_EVENT_MAX, CODE_THROTTLE = 480, 2048, 40, 0.1
+# Snippets match the buffer so long SEARCH blocks still show their REPLACE part.
+CODE_SNIPPET_MAX, CODE_BUFFER_MAX, CODE_EVENT_MAX, CODE_THROTTLE = 2048, 2048, 40, 0.1
 
 
 def _clean_code(text):

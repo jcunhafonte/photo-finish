@@ -150,6 +150,8 @@
             if (!hasReplaceClose && replaceLines.length === 0 && searchLines.length) {
                 return 'Search only captured';
             }
+            // A complete block whose lines all match: the model proposed no real change.
+            if (hasReplaceClose && searchLines.length) return 'No line changed';
             return replayNoCode ? 'Code not recorded' : 'Change not captured';
         }
         let chosen = null;

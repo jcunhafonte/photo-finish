@@ -19,7 +19,7 @@ from fastapi.staticfiles import StaticFiles
 
 import models
 import sandbox
-from photo_finish import run_repair
+from photo_finish import CODE_SNIPPET_MAX, run_repair
 from web_preflight import _docker_ready, settings_from_request
 
 
@@ -462,7 +462,7 @@ def sanitize_event(
         text = event.get("text")
         if not isinstance(text, str):
             return None
-        text = _sanitize_code_text(text[:480])
+        text = _sanitize_code_text(text[:CODE_SNIPPET_MAX])
         if not text:
             return None
         code_event: dict[str, Any] = {
