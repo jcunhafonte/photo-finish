@@ -3,12 +3,12 @@ window.createDemoStage = function (dialog) {
   const board = window.createLiveDemoBoard($('demo-grid'));
   const dots = Array.from($('demo-dots').children);
   const green = new Set(), red = new Set(), lanes = new Set();
-  let race, raf, failed, cancelled, peak, clockStart = 0;
+  let race, raf, failed, duplicates, cancelled, peak, clockStart = 0;
   const seconds = n => Number(n).toFixed(3) + ' s';
   function reset(mode) {
     board.reset();
     green.clear(); red.clear(); lanes.clear();
-    failed = 0; cancelled = 0; race = null; peak = 0;
+    failed = 0; duplicates = 0; cancelled = 0; race = null; peak = 0;
     delete $('demo-grid').dataset.beat;
     delete dialog.dataset.phase;
     $('demo-moment').hidden = $('demo-summary').hidden = true;
@@ -64,7 +64,8 @@ window.createDemoStage = function (dialog) {
       } else if (event.status === 'red' || event.status === 'green' || event.status === 'cancelled') {
         lanes.delete(key);
       }
-      if (event.status === 'red') failed++;
+      if (event.status === 'red' && event.diagnostic === 'Candidate duplicated an earlier patch') duplicates++;
+      else if (event.status === 'red') failed++;
       else if (event.status === 'cancelled') cancelled++;
     } else if (event.type === 'demo_end') {
       cancelAnimationFrame(raf);
@@ -96,7 +97,7 @@ window.createDemoStage = function (dialog) {
       );
       const detail = $('demo-summary-detail');
       if (detail) detail.textContent = time + ' · $' + event.usd_total.toFixed(6) + ' modeled · ' +
-        failed + ' failed lanes · ' + cancelled + ' cancelled lanes';
+        failed + ' failed lanes · ' + (duplicates ? duplicates + ' same-fix lanes · ' : '') + cancelled + ' cancelled lanes';
       $('demo-summary').hidden = false;
       dialog.dataset.phase = 'summary';
     }

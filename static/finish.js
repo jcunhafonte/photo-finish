@@ -106,7 +106,8 @@
     text('proof-tests', Number.isInteger(count) ? String(count) : 'Not recorded');
     text('proof-guard', 'Passed · no test edits · applies cleanly');
     const red = [...attempts.values()].filter(s => s === 'red').length;
-    text('proof-attempts', attempts.size ? 'Round ' + (Number.isInteger(result.winning_round) ? result.winning_round : '—') + ' · ' + attempts.size + ' tried · ' + red + ' failed' : 'Not recorded');
+    const same = [...attempts.values()].filter(s => s === 'duplicate').length;
+    text('proof-attempts', attempts.size ? 'Round ' + (Number.isInteger(result.winning_round) ? result.winning_round : '—') + ' · ' + attempts.size + ' tried · ' + red + ' failed' + (same ? ' · ' + same + ' same fix' : '') : 'Not recorded');
     text('proof-cost', typeof result.usd_total === 'number' ? '$' + result.usd_total.toFixed(4) : 'Not recorded');
     text('proof-model', result.model_sent || 'Not recorded');
     text('proof-comparison', comparisonText());
@@ -123,7 +124,9 @@
       }
     }
     if (event.mode === 'race' && event.type === 'lane') {
-      if (event.status !== 'queued' && event.round !== undefined && event.index !== undefined) attempts.set(event.round + ':' + event.index, event.status);
+      // A duplicate agreed with an earlier lane; count it apart from real failures.
+      const status = event.status === 'red' && event.diagnostic === 'Candidate duplicated an earlier patch' ? 'duplicate' : event.status;
+      if (event.status !== 'queued' && event.round !== undefined && event.index !== undefined) attempts.set(event.round + ':' + event.index, status);
       if (result) photo();
     }
     if (event.mode === 'race' && event.type === 'patch') { count ??= event.passed_tests; patchSeen = true; photo(); }
