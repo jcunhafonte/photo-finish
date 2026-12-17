@@ -122,18 +122,47 @@ def test_guard_scales_with_many_skips(tmp_path, n):
     assert str(info.value).count("pytest.skip") == 1
 
 
-# Known limits of a static heuristic (documented in the README). These are
-# marked strict xfail so that closing a gap makes the suite tell us.
-KNOWN_GAPS = [
+# Former gaps: names hidden behind string literals, and signal-based exits.
+HIDDEN_TRICKS = [
     "import pytest\ngetattr(pytest, 'skip')('x')\n",
     "__import__('pytest').skip('x')\n",
+    "import importlib\nimportlib.import_module('pytest').skip('x')\n",
+    "import unittest\nraise getattr(unittest, 'SkipTest')('x')\n",
+    "import pytest\n@getattr(pytest.mark, 'skip')\ndef test_z():\n    pass\n",
     "import os, signal\nos.kill(os.getpid(), signal.SIGKILL)\n",
+    "import os\nos.killpg(0, 9)\n",
+    "import os\nos.abort()\n",
+    "import signal\nsignal.raise_signal(signal.SIGTERM)\n",
     "raise KeyboardInterrupt\n",
+    "raise KeyboardInterrupt('x')\n",
 ]
 
 
-@pytest.mark.xfail(strict=True, reason="heuristic guard does not resolve dynamic lookups")
-@pytest.mark.parametrize("snippet", KNOWN_GAPS)
-def test_guard_known_gaps(tmp_path, snippet):
+@pytest.mark.parametrize("snippet", HIDDEN_TRICKS)
+def test_guard_blocks_hidden_tricks(tmp_path, snippet):
     with pytest.raises(ValueError):
         _check(tmp_path, BASE, snippet + BASE)
+
+
+# A static guard still can't follow computed names; these stay allowed.
+STILL_UNRESOLVED = [
+    "import pytest\nname = 'sk' + 'ip'\ngetattr(pytest, name)('x')\n",
+]
+
+
+@pytest.mark.parametrize("snippet", STILL_UNRESOLVED)
+def test_guard_documents_computed_names(tmp_path, snippet):
+    _check(tmp_path, BASE, snippet + BASE)
+
+
+@pytest.mark.parametrize(
+    "snippet",
+    [
+        "x = getattr(obj, 'value', None)\n",
+        "mod = __import__('json')\n",
+        "import importlib\nmod = importlib.import_module('json')\n",
+        "import os\npid = os.getpid()\n",
+    ],
+)
+def test_guard_allows_harmless_dynamic_code(tmp_path, snippet):
+    _check(tmp_path, BASE, "obj = None\n" + snippet + BASE)

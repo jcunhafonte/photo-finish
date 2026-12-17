@@ -27,12 +27,31 @@ def _resolve_aliases(tree: ast.AST) -> dict[str, str]:
     return aliases
 
 
+_IMPORT_CALLS = frozenset({"__import__", "importlib.import_module"})
+
+
+def _literal_str(node: ast.AST) -> str | None:
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return node.value
+    return None
+
+
 def _dotted_name(node: ast.AST, aliases: dict[str, str]) -> str:
     if isinstance(node, ast.Name):
         return aliases.get(node.id, node.id)
     if isinstance(node, ast.Attribute):
         base = _dotted_name(node.value, aliases)
         return f"{base}.{node.attr}" if base else ""
+    if isinstance(node, ast.Call) and node.args:
+        # Resolve lookups that hide the name behind a string literal:
+        # getattr(pytest, "skip") and __import__("pytest").
+        func = _dotted_name(node.func, aliases)
+        if func == "getattr" and len(node.args) >= 2:
+            base = _dotted_name(node.args[0], aliases)
+            attr = _literal_str(node.args[1])
+            return f"{base}.{attr}" if base and attr else ""
+        if func in _IMPORT_CALLS:
+            return _literal_str(node.args[0]) or ""
     return ""
 
 
@@ -48,6 +67,9 @@ def _ast_findings(tree: ast.AST) -> Counter[str]:
     for node in ast.walk(tree):
         if isinstance(node, ast.Call):
             name = _dotted_name(node.func, aliases)
+            if name == "getattr" or name in _IMPORT_CALLS:
+                # The lookup itself, e.g. a bare @getattr(pytest.mark, "skip").
+                name = _dotted_name(node, aliases)
         elif id(node) in decorators:
             name = _dotted_name(node, aliases)
         else:
@@ -60,7 +82,12 @@ def _ast_findings(tree: ast.AST) -> Counter[str]:
     return findings
 
 
-_EXIT_NAMES = frozenset({"sys.exit", "os._exit", "exit", "quit", "SystemExit"})
+_EXIT_NAMES = frozenset(
+    {
+        "sys.exit", "os._exit", "exit", "quit", "SystemExit", "KeyboardInterrupt",
+        "os.kill", "os.killpg", "os.abort", "signal.raise_signal",
+    }
+)
 
 
 def _exit_findings(tree: ast.AST) -> Counter[str]:
