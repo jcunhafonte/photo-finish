@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="/static/finish.css">
     <link rel="stylesheet" href="/static/timing-detail.css">
     <link rel="stylesheet" href="/static/craft.css">
+    <link rel="stylesheet" href="/static/broadcast.css">
 </head>
 <body>
     <div class="timing-app">
@@ -21,6 +22,7 @@
                 <div class="header-group header-tools">
                     <button id="replay-btn" class="btn" type="button" aria-label="Replay race">Replay</button>
                     <button id="command-btn" class="btn" type="button">Actions <kbd>Ctrl+K</kbd></button>
+                    <button id="broadcast-toggle" class="btn" type="button" title="Broadcast mode (B)" aria-keyshortcuts="B">Broadcast</button>
                     <button id="theme-btn" class="btn icon-btn" type="button" aria-label="Toggle theme" title="Toggle theme"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></svg></button>
                     <button id="sound-btn" class="btn icon-btn" type="button" aria-pressed="false" aria-label="Toggle sound" title="Toggle sound"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="sound-on" d="M16 8a5 5 0 0 1 0 8"/><path class="sound-on" d="M18.5 5.5a9 9 0 0 1 0 13"/><path class="sound-off" d="M16 9l5 6"/><path class="sound-off" d="M21 9l-5 6"/></svg></button>
                 </div>
@@ -191,11 +193,48 @@
         <button id="apply-copy" class="btn btn-primary" type="button">Copy patch</button>
     </dialog>
     <div id="toast" role="status" aria-live="polite"></div>
+    <section id="broadcast" class="broadcast" aria-label="Photo Finish broadcast" hidden>
+        <header class="broadcast-mast">
+            <div class="broadcast-brand">
+                <span class="broadcast-live" aria-hidden="true"></span>
+                <span class="broadcast-badge">PHOTO FINISH</span>
+                <span id="broadcast-record" class="broadcast-record">RECORDED</span>
+            </div>
+            <div class="broadcast-controls">
+                <button id="broadcast-play" class="btn" type="button" aria-keyshortcuts="Space">Replay <kbd>Space</kbd></button>
+                <button id="broadcast-prev" class="btn" type="button">Previous stage</button>
+                <button id="broadcast-next" class="btn" type="button">Next stage</button>
+                <button id="broadcast-close" class="btn" type="button" aria-keyshortcuts="B">Exit <kbd>B</kbd></button>
+            </div>
+        </header>
+        <main class="broadcast-stage">
+            <span class="broadcast-overline" id="broadcast-overline"></span>
+            <h1 id="broadcast-title" tabindex="-1"></h1>
+            <p id="broadcast-note"></p>
+            <section id="broadcast-tracks" aria-label="Broadcast race tracks"></section>
+            <svg id="broadcast-scan" viewBox="0 0 1000 284" role="img" aria-label="Photo finish scan" hidden></svg>
+            <section id="broadcast-proof" aria-label="Broadcast proof" hidden>
+                <div id="broadcast-diff"></div>
+                <dl id="broadcast-stats"></dl>
+            </section>
+        </main>
+        <footer class="broadcast-lower">
+            <div class="broadcast-lower-meta">
+                <span id="broadcast-phase" class="broadcast-phase">Idle</span>
+                <span id="broadcast-test" class="broadcast-test"></span>
+            </div>
+            <div class="broadcast-clock-block">
+                <output id="broadcast-clock" class="broadcast-clock">00.000</output>
+                <span class="broadcast-clock-label">SECONDS</span>
+            </div>
+        </footer>
+    </section>
     <script src="/static/race.js"></script>
     <script src="/static/workspace.js"></script>
     <script src="/static/workspace-commands.js"></script>
     <script src="/static/finish.js"></script>
     <script src="/static/slit-scan.js"></script>
     <script src="/static/replay.js"></script>
+    <script src="/static/broadcast.js"></script>
 </body>
 </html>

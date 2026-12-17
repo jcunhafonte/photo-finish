@@ -1,0 +1,213 @@
+(() => {
+  const $ = id => document.getElementById('broadcast-' + id);
+  const panel = document.getElementById('broadcast');
+  const stages = ['grid', 'race', 'slow', 'photo', 'proof'];
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const params = new URLSearchParams(location.search);
+  const positions = { queued: 0, running: 25, target: 47, suite: 75, green: 100 };
+  let recording, frames, winner, auto, patch, cut, stage = 0, generation = 0, request, focus, loading;
+  const add = (parent, tag, value, cls) => {
+    const node = document.createElement(tag);
+    node.textContent = value;
+    if (cls) node.className = cls;
+    parent.append(node);
+    return node;
+  };
+  function board(t, instant = false) {
+    const lanes = Array.from({ length: 9 }, () => ({ status: 'queued', progress: 0 }));
+    for (const [ms, event] of frames) {
+      if (ms > t) break;
+      if (event.type !== 'lane') continue;
+      const index = event.mode === 'auto' ? 8 : event.index;
+      if (!lanes[index]) continue;
+      lanes[index].status = event.status;
+      lanes[index].progress = positions[event.status] ?? lanes[index].progress;
+    }
+    for (let i = 0; i < lanes.length; i++) {
+      const row = $('tracks').children[i];
+      const { status, progress } = lanes[i];
+      row.dataset.status = status;
+      row.style.setProperty('--progress', progress + '%');
+      row.lastElementChild.textContent = ({
+        queued: 'On grid', running: 'Generating', target: 'Target test',
+        suite: 'Full suite', green: 'Verified', red: 'Failed', cancelled: 'Cancelled',
+      })[status] || '';
+    }
+    const ready = frames.find(([ms, e]) => ms <= t && e.type === 'stage' && e.mode === 'race' && e.stage === 'ready');
+    const seconds = instant || t >= cut ? winner.seconds : ready ? Math.min(winner.seconds, (t - ready[0]) / 1000) : 0;
+    $('clock').textContent = seconds.toFixed(3).padStart(6, '0');
+  }
+  function camera() {
+    const svg = $('scan');
+    svg.replaceChildren();
+    const horizon = Math.ceil(winner.seconds + Math.max(2, winner.seconds * .35));
+    const x = t => 52 + Math.min(t, horizon) / horizon * 910;
+    const y = row => 18 + 27 * row;
+    const ink = (tag, attrs, value) => {
+      const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+      if (value !== undefined) node.textContent = value;
+      svg.append(node);
+    };
+    const line = (cls, x1, y1, x2, y2) => ink('line', { class: cls, x1, y1, x2, y2 });
+    const lanes = Array.from({ length: 9 }, () => []);
+    for (const [ms, e] of frames) {
+      const row = e.mode === 'auto' ? 8 : e.index;
+      if (e.type === 'lane' && lanes[row]) lanes[row].push([ms / 1000, e.status]);
+    }
+    for (let i = 0; i <= 3; i++) {
+      const t = i * horizon / 3;
+      line('broadcast-scan-base', x(t), 6, x(t), 244);
+      ink('text', { x: x(t), y: 273, class: 'broadcast-axis', 'text-anchor': 'middle' }, Number(t.toFixed(1)) + 's');
+    }
+    lanes.forEach((points, row) => {
+      const cy = y(row);
+      line('broadcast-scan-base', x(0), cy, x(horizon), cy);
+      ink('text', { x: 4, y: cy + 5, class: 'broadcast-axis' }, row === 8 ? 'Auto' : 'L' + (row + 1));
+      points.forEach(([t, status], i) => {
+        if (t > horizon) return;
+        const next = points[i + 1];
+        if (next && ['running', 'target', 'suite'].includes(status)) {
+          const end = row === winner.winner && next[1] === 'green' ? winner.seconds : next[0];
+          if (end > t) line('broadcast-scan-phase ' + (row === winner.winner ? 'broadcast-scan-winner' : row === 8 ? 'broadcast-scan-auto' : ''), x(t), cy, x(end), cy);
+        }
+        if (status === 'red' || status === 'cancelled') line('broadcast-scan-' + status, x(t), cy - 3, x(t), cy + 3);
+      });
+    });
+    line('broadcast-cut', x(winner.seconds), 6, x(winner.seconds), 244);
+    ink('circle', { cx: x(winner.seconds), cy: y(winner.winner), r: 6, class: 'broadcast-mark' });
+    if (lanes[8].at(-1)?.[0] > horizon) ink('text', { x: 973, y: y(8) + 5, class: 'broadcast-axis' }, '→');
+  }
+  function proof() {
+    const diff = $('diff'), stats = $('stats');
+    diff.replaceChildren();
+    stats.replaceChildren();
+    let file;
+    for (const row of patch.lines) {
+      if (row.type === 'file' && row.text === file) continue;
+      if (row.type === 'file') file = row.text;
+      const sign = row.type === 'add' ? '+ ' : row.type === 'remove' ? '− ' : '';
+      add(diff, 'div', sign + row.text, 'broadcast-diff-row').dataset.kind = row.type;
+    }
+    const speed = auto?.fixed && auto.seconds > winner.seconds ? (auto.seconds / winner.seconds).toFixed(2) + '× faster than Auto alone'
+      : auto?.fixed && auto.seconds < winner.seconds ? 'Auto alone was ' + (winner.seconds / auto.seconds).toFixed(2) + '× faster'
+      : auto?.fixed ? 'Tied with Auto alone' : 'Auto did not verify';
+    for (const [label, value] of [
+      ['Recorded comparison', speed], ['Tests passed', winner.passed_tests ?? patch.passed_tests ?? 'Not recorded'],
+      ['Race cost · modeled', typeof winner.usd_total === 'number' ? '$' + winner.usd_total.toFixed(4) : 'Not recorded'],
+      ['Model sent', winner.model_sent || 'Not recorded'],
+    ]) {
+      const tile = add(stats, 'div', '');
+      add(tile, 'dt', label);
+      add(tile, 'dd', value);
+    }
+  }
+  function show(index) {
+    stage = index;
+    panel.dataset.stage = stages[index];
+    $('tracks').hidden = index >= 3;
+    $('scan').toggleAttribute('hidden', index !== 3);
+    $('proof').hidden = index !== 4;
+    $('prev').disabled = index === 0;
+    $('next').disabled = index === 4;
+    $('phase').textContent = ['On the grid', 'Race in progress', 'Instant replay · ¼ speed', 'Verified finish', 'Final results'][index];
+    $('overline').textContent = ['Recorded race', 'Eight candidate fixes', 'Instant replay / 0.25×', 'Finish camera / elapsed time', 'Verification record'][index];
+    $('title').textContent = ['The repair race', 'Race to green', 'PHOTO FINISH', 'L' + (winner.winner + 1) + ' wins in ' + winner.seconds.toFixed(3) + ' s', 'The winning fix'][index];
+    $('note').textContent = [recording.excerpt || 'A failing test starts the race.', 'First verified candidate wins.', 'The last 0.8 seconds before verification.', 'One row per lane. The cut marks measured time to green.', auto?.fixed ? 'Recorded Auto finish: ' + auto.seconds.toFixed(3) + ' s. The broadcast skips the wait after the photo.' : 'Recorded Auto comparison.'][index];
+    board(index === 0 ? 0 : index === 2 ? Math.max(0, cut - 800) : index >= 3 ? cut : 0, index >= 3);
+  }
+  function animate(index, token) {
+    show(index);
+    if (index !== 1 && index !== 2) {
+      if (index === 3) setTimeout(() => { if (token === generation) show(4); }, 4600);
+      return;
+    }
+    const start = index === 2 ? Math.max(0, cut - 800) : 0;
+    const speed = index === 2 ? .25 : 1;
+    const origin = performance.now();
+    function tick(now) {
+      if (token !== generation) return;
+      const t = Math.min(cut, start + (now - origin) * speed);
+      board(t);
+      if (t >= cut) animate(index === 1 && !motion.matches ? 2 : 3, token);
+      else requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+  function step(delta) {
+    if (!recording) return;
+    generation++;
+    const index = Math.max(0, Math.min(4, stage + delta));
+    if (index === 1 || index === 2) {
+      show(index);
+      if (index === 1) board(Math.max(0, cut - 800));
+    } else show(index);
+  }
+  async function enter() {
+    if (!panel.hidden) return;
+    focus = document.activeElement;
+    panel.hidden = false;
+    const app = document.querySelector('.timing-app');
+    if (!app.contains(panel)) app.inert = true;
+    $('title').textContent = 'Loading recorded race';
+    panel.tabIndex = -1;
+    panel.focus();
+    const controller = request = new AbortController();
+    try {
+      const name = params.get('demo') === 'boltons' ? 'boltons' : 'featured';
+      loading = true;
+      const response = await fetch('/static/demo-' + name + '.json', { signal: controller.signal });
+      if (!response.ok) throw new Error('Replay unavailable');
+      const data = await response.json();
+      const result = data.frames.find(([, e]) => e.type === 'result' && e.mode === 'race' && e.fixed);
+      const diff = data.frames.find(([, e]) => e.type === 'patch' && e.mode === 'race');
+      if (!result || !diff) throw new Error('Replay has no verified fix');
+      if (request !== controller) return;
+      recording = data; frames = data.frames; [cut, winner] = result; patch = diff[1];
+      auto = frames.find(([, e]) => e.type === 'result' && e.mode === 'auto')?.[1];
+      $('record').textContent = [data.label || name, data.recorded_on].filter(Boolean).join(' / ');
+      $('test').textContent = data.test;
+      camera();
+      proof();
+      show(0);
+    } catch (error) {
+      if (request === controller) $('title').textContent = 'Recorded race unavailable';
+    } finally {
+      if (request === controller) loading = false;
+    }
+  }
+  function exit() {
+    generation++;
+    request?.abort();
+    request = recording = null;
+    panel.hidden = true;
+    document.querySelector('.timing-app').inert = false;
+    focus?.focus();
+  }
+  for (let i = 0; i < 9; i++) {
+    const row = add($('tracks'), 'div', '', 'broadcast-lane');
+    add(row, 'span', i === 8 ? 'Auto' : 'L' + (i + 1));
+    const rail = add(row, 'div', '', 'broadcast-rail');
+    add(rail, 'span', '', 'broadcast-streak');
+    add(row, 'span', '', 'broadcast-state');
+  }
+  const replay = () => { if (recording && !loading) animate(1, ++generation); };
+  $('toggle').onclick = enter;
+  $('play').onclick = replay;
+  $('prev').onclick = () => step(-1);
+  $('next').onclick = () => step(1);
+  $('close').onclick = exit;
+  document.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.repeat ||
+        event.target.closest('input, textarea, select, [contenteditable], dialog')) return;
+    if (event.key.toLowerCase() === 'b') { event.preventDefault(); panel.hidden ? enter() : exit(); }
+    else if (panel.hidden) return;
+    else if (event.key === 'Escape') exit();
+    else if (event.code === 'Space') { event.preventDefault(); replay(); }
+    else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      step(event.key === 'ArrowLeft' ? -1 : 1);
+    }
+  });
+  if (params.get('broadcast') === '1') enter();
+})();

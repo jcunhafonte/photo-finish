@@ -1,6 +1,7 @@
 import asyncio
 import datetime
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -758,3 +759,33 @@ def test_sanitize_result_model_metadata(
     else:
         assert event["model_sent"] == expected
     assert "private/secret-token" not in json.dumps(event)
+
+
+def test_index_serves_broadcast_assets_and_static_files() -> None:
+    async def scenario() -> None:
+        app = web.create_app()
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(
+            transport=transport, base_url="http://localhost"
+        ) as async_client:
+            index = await async_client.get("/")
+            assert index.status_code == 200
+            assert index.headers["content-type"].startswith("text/html")
+            html = index.text
+            lowered = html.lower()
+            assert "broadcast" in lowered
+            assert 'id="broadcast-toggle"' in html
+            assert 'id="broadcast"' in html
+            assert 'id="broadcast-play"' in html
+            assets = {
+                match.group(1)
+                for match in re.finditer(r'(?:src|href)="([^"]+)"', html)
+                if match.group(1).endswith((".js", ".css"))
+            }
+            assert any(url.endswith(".js") for url in assets)
+            assert any(url.endswith(".css") for url in assets)
+            for url in assets:
+                response = await async_client.get(url)
+                assert response.status_code == 200, url
+
+    asyncio.run(scenario())
