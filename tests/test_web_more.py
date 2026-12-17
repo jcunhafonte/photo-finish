@@ -7,6 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import models
+import photo_finish
 import web
 
 LT, EQ, GT = chr(60) * 7, chr(61) * 7, chr(62) * 7
@@ -220,12 +221,24 @@ def test_sanitize_lane_code():
     base = {"type": "lane_code", "index": 0, "round": 1, "text": "x = 1\x1b", "seconds": 0.5, "hypothesis": "off by one"}
     out = web.sanitize_event(base, "race")
     assert out == {"type": "lane_code", "mode": "race", "round": 1, "index": 0, "seconds": 0.5, "text": "x = 1", "hypothesis": "off by one"}
-    assert len(web.sanitize_event(dict(base, text="y" * 1000), "race")["text"]) == 480
+    assert len(web.sanitize_event(dict(base, text="y" * 5000), "race")["text"]) == photo_finish.CODE_SNIPPET_MAX
     assert "hypothesis" not in web.sanitize_event(dict(base, hypothesis="bad\x1b"), "race")
     assert len(web.sanitize_event(dict(base, hypothesis="h" * 500), "race")["hypothesis"]) == 120
     for bad in ({"index": 8}, {"index": True}, {"round": 0}, {"round": 4}, {"text": None}, {"text": "\x1b\x00"}):
         assert web.sanitize_event(dict(base, **bad), "race") is None
     assert web.sanitize_event(base, "auto") is None
+
+
+def test_long_search_block_keeps_its_replace_part():
+    # A Boltons edit repeats a whole function in SEARCH; the 480-character cap
+    # used to cut the REPLACE part off, so lanes showed "Change not captured".
+    search = "".join(f"    line_{i} = {i}\n" for i in range(40))
+    text = "<<<<<<< SEARCH\n" + search + "=======\n" + search.replace("line_39 = 39", "line_39 = 0") + ">>>>>>> REPLACE"
+    assert len(text) > 480
+    event = {"type": "lane_code", "index": 0, "round": 1, "text": text, "seconds": 0.5}
+    out = web.sanitize_event(event, "race")
+    assert out["text"].endswith(">>>>>>> REPLACE")
+    assert "line_39 = 0" in out["text"]
 
 
 def test_sanitize_other_events():

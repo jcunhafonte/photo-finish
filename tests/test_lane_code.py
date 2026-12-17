@@ -39,7 +39,7 @@ def test_code_stream_cap():
     calls, emit = _collector()
     stream = photo_finish._CodeStream({"pkg/mod.py"}, emit)
     stream.feed("FILE: pkg/mod.py\n<<<<<<< SEARCH\n", 0.0)
-    stream.feed("a" * 1000, 0.2)
+    stream.feed("a" * 5000, 0.2)
     assert len(calls) == 1
     assert len(calls[0]["text"]) == photo_finish.CODE_SNIPPET_MAX
 
