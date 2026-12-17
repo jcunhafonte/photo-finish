@@ -280,9 +280,44 @@ def _changed_spans(old: str, new: str) -> tuple[list[list[int]], list[list[int]]
     return old_spans, new_spans
 
 
-def _diff_rows(blocks: list[sandbox.EditBlock]) -> list[dict[str, Any]]:
-    rows: list[dict[str, Any]] = []
+def _block_bases(blocks: list[sandbox.EditBlock], root: str | None) -> list[tuple[int, int] | None]:
+    """Return each block's 0-based (old, new) line offset in its file; None if it can't be placed."""
+    if not root:
+        return [(0, 0)] * len(blocks)
+    files: dict[str, list[str] | None] = {}
+    hits: list[list[int]] = []
     for block in blocks:
+        if block.path not in files:
+            try:
+                files[block.path] = (Path(root) / block.path).read_text(encoding="utf-8").splitlines()
+            except (OSError, UnicodeDecodeError):
+                files[block.path] = None
+        lines, search = files[block.path], list(block.search)
+        n = len(search)
+        hits.append([i for i in range(len(lines) - n + 1) if lines[i:i + n] == search] if lines and n else [])
+    olds: list[int | None] = [h[0] if len(h) == 1 else None for h in hits]
+    for i, (block, h) in enumerate(zip(blocks, hits)):
+        anchors = [o for j, o in enumerate(olds) if o is not None and blocks[j].path == block.path]
+        if olds[i] is None and len(h) > 1 and anchors:
+            olds[i] = min(h, key=lambda x: min(abs(x - a) for a in anchors))
+    bases: list[tuple[int, int] | None] = []
+    for i, block in enumerate(blocks):
+        if olds[i] is None:
+            bases.append(None)
+            continue
+        shift = sum(
+            len(b.replacement) - len(b.search)
+            for j, b in enumerate(blocks)
+            if j != i and b.path == block.path and olds[j] is not None and olds[j] < olds[i]
+        )
+        bases.append((olds[i], olds[i] + shift))
+    return bases
+
+
+def _diff_rows(blocks: list[sandbox.EditBlock], root: str | None = None) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for block, base in zip(blocks, _block_bases(blocks, root)):
+        old_base, new_base = base or (0, 0)
         path = block.path
         old_lines, new_lines = block.search, block.replacement
         matcher = difflib.SequenceMatcher(None, old_lines, new_lines)
@@ -295,14 +330,14 @@ def _diff_rows(blocks: list[sandbox.EditBlock]) -> list[dict[str, Any]]:
             continue
         rows.append({"type": "file", "text": path})
         for group in groups:
-            old_start = group[0][1] + 1
+            old_start = old_base + group[0][1] + 1
             old_count = group[-1][2] - group[0][1]
-            new_start = group[0][3] + 1
+            new_start = new_base + group[0][3] + 1
             new_count = group[-1][4] - group[0][3]
             rows.append(
                 {
                     "type": "meta",
-                    "text": f"@@ -{old_start},{old_count} +{new_start},{new_count} @@",
+                    "text": f"@@ -{old_start},{old_count} +{new_start},{new_count} @@" if base else "@@",
                 }
             )
             for tag, i1, i2, j1, j2 in group:
@@ -312,8 +347,8 @@ def _diff_rows(blocks: list[sandbox.EditBlock]) -> list[dict[str, Any]]:
                             {
                                 "type": "context",
                                 "text": old_lines[i1 + offset],
-                                "oldNumber": i1 + offset + 1,
-                                "newNumber": j1 + offset + 1,
+                                "oldNumber": old_base + i1 + offset + 1,
+                                "newNumber": new_base + j1 + offset + 1,
                             }
                         )
                 elif tag == "delete":
@@ -322,7 +357,7 @@ def _diff_rows(blocks: list[sandbox.EditBlock]) -> list[dict[str, Any]]:
                             {
                                 "type": "remove",
                                 "text": old_lines[i1 + offset],
-                                "oldNumber": i1 + offset + 1,
+                                "oldNumber": old_base + i1 + offset + 1,
                             }
                         )
                 elif tag == "insert":
@@ -331,7 +366,7 @@ def _diff_rows(blocks: list[sandbox.EditBlock]) -> list[dict[str, Any]]:
                             {
                                 "type": "add",
                                 "text": new_lines[j1 + offset],
-                                "newNumber": j1 + offset + 1,
+                                "newNumber": new_base + j1 + offset + 1,
                             }
                         )
                 elif tag == "replace":
@@ -348,7 +383,7 @@ def _diff_rows(blocks: list[sandbox.EditBlock]) -> list[dict[str, Any]]:
                         row: dict[str, Any] = {
                             "type": "remove",
                             "text": old_lines[i1 + offset],
-                            "oldNumber": i1 + offset + 1,
+                            "oldNumber": old_base + i1 + offset + 1,
                         }
                         if paired and spans[offset][0]:
                             row["changed"] = spans[offset][0]
@@ -357,7 +392,7 @@ def _diff_rows(blocks: list[sandbox.EditBlock]) -> list[dict[str, Any]]:
                         row = {
                             "type": "add",
                             "text": new_lines[j1 + offset],
-                            "newNumber": j1 + offset + 1,
+                            "newNumber": new_base + j1 + offset + 1,
                         }
                         if paired and spans[offset][1]:
                             row["changed"] = spans[offset][1]
@@ -365,7 +400,7 @@ def _diff_rows(blocks: list[sandbox.EditBlock]) -> list[dict[str, Any]]:
     return rows
 
 
-def _patch_event(result: Any, sources: list[str]) -> dict[str, Any] | None:
+def _patch_event(result: Any, sources: list[str], root: str | None = None) -> dict[str, Any] | None:
     if not isinstance(result, dict):
         return None
     if result.get("fixed") is not True:
@@ -387,7 +422,7 @@ def _patch_event(result: Any, sources: list[str]) -> dict[str, Any] | None:
     passed_tests = result.get("passed_tests")
     if _valid_passed_tests(passed_tests):
         event["passed_tests"] = passed_tests
-    event["lines"] = _diff_rows(blocks)
+    event["lines"] = _diff_rows(blocks, root)
     return event
 
 
@@ -521,7 +556,7 @@ async def _run_mode(
     else:
         queue.put_nowait(_result_event(result, mode))
         if mode == "race":
-            patch_event = _patch_event(result, list(settings.source))
+            patch_event = _patch_event(result, list(settings.source), getattr(settings, "root", None))
             if patch_event is not None:
                 queue.put_nowait(patch_event)
     finally:

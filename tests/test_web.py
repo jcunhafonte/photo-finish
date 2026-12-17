@@ -847,3 +847,14 @@ def test_index_serves_broadcast_assets_and_static_files() -> None:
                 assert response.status_code == 200, url
 
     asyncio.run(scenario())
+
+
+def test_diff_rows_use_file_line_numbers(tmp_path):
+    (tmp_path / "m.py").write_text("a\nb\nc\nd\ne\nf\n")
+    blocks = [
+        web.sandbox.EditBlock(path="m.py", search=("b",), replacement=("b", "x")),
+        web.sandbox.EditBlock(path="m.py", search=("e",), replacement=("E",)),
+    ]
+    metas = [r["text"] for r in web._diff_rows(blocks, str(tmp_path)) if r["type"] == "meta"]
+    assert metas == ["@@ -2,1 +2,2 @@", "@@ -5,1 +6,1 @@"]
+    assert next(r["text"] for r in web._diff_rows(blocks) if r["type"] == "meta") == "@@ -1,1 +1,2 @@"

@@ -1,6 +1,6 @@
 {
   "recorded_on": "2026-12-17",
-  "label": "boltons-d0a284f",
+  "label": "boltons-d0a284f · rerun",
   "test": "tests/test_setutils.py::test_iset_scalar_index_bounds",
   "frames": [
     [
@@ -683,7 +683,7 @@
           },
           {
             "type": "meta",
-            "text": "@@ -1,4 +1,6 @@"
+            "text": "@@"
           },
           {
             "type": "context",
@@ -725,29 +725,29 @@
           },
           {
             "type": "meta",
-            "text": "@@ -1,2 +1,4 @@"
+            "text": "@@ -468,2 +468,4 @@"
           },
           {
             "type": "add",
             "text": "        elif index < 0 or index >= len_self:",
-            "newNumber": 1
+            "newNumber": 468
           },
           {
             "type": "add",
             "text": "            raise IndexError('IndexedSet index out of range')",
-            "newNumber": 2
+            "newNumber": 469
           },
           {
             "type": "context",
             "text": "        else:",
-            "oldNumber": 1,
-            "newNumber": 3
+            "oldNumber": 468,
+            "newNumber": 470
           },
           {
             "type": "context",
             "text": "            real_index = self._get_real_index(index)",
-            "oldNumber": 2,
-            "newNumber": 4
+            "oldNumber": 469,
+            "newNumber": 471
           }
         ]
       }
