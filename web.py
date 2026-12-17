@@ -20,7 +20,7 @@ from fastapi.staticfiles import StaticFiles
 import models
 import sandbox
 from photo_finish import run_repair
-from web_preflight import settings_from_request
+from web_preflight import _docker_ready, settings_from_request
 
 
 class Config:
@@ -613,6 +613,16 @@ def create_app() -> FastAPI:
             run_settings = await settings_from_request(
                 request, workspace, settings
             )
+            # New race requests run their own preflight. For the default race,
+            # fail fast with a clear reason instead of streaming a generic
+            # "Repair failed" when the run could never start.
+            if run_settings is settings:
+                if not os.environ.get("FIREWORKS_NEXUS_API_KEY"):
+                    raise HTTPException(
+                        status_code=400,
+                        detail="Export FIREWORKS_NEXUS_API_KEY and retry",
+                    )
+                await _docker_ready()
         except BaseException:
             active_run = None
             raise

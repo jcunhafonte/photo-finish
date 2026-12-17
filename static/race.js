@@ -687,9 +687,11 @@ async function startRun(settings, callbacks = {}) {
     let errored = false;
     let accepted = false;
     let rejected = false;
+    let rejection = '';
     const reject = (message) => {
         if (rejected) return;
         rejected = true;
+        rejection = message;
         if (typeof callbacks.onRejected === 'function') {
             callbacks.onRejected(message);
         }
@@ -774,9 +776,12 @@ async function startRun(settings, callbacks = {}) {
             if (!accepted) {
                 reject('Could not reach the server. Try again.');
             }
-            note.textContent = 'Race stopped. Check the server and try again.';
+            // Show the server's reason (missing key, Docker down) when there is one.
+            note.textContent = rejection || 'Race stopped. Check the server and try again.';
             stageBadge.textContent = 'Error';
-            winner.textContent = 'Race stopped';
+            winner.textContent = rejection ? 'Race stopped · ' + rejection : 'Race stopped';
+            const excerpt = document.getElementById('trace-excerpt');
+            if (rejection && excerpt) excerpt.textContent = rejection;
             winner.className = 'winner cancelled';
         }
     } finally {
