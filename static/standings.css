@@ -178,7 +178,7 @@ main {
 
 .hero__stats {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   margin: 0;
   padding: 0;
@@ -211,6 +211,15 @@ main {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-faint);
+}
+
+.hero__stat--lead {
+  border-color: var(--yellow);
+}
+
+/* Cost is the trade-off, so it isn't shown in the win colour. */
+.hero__stat--cost .hero__value {
+  color: var(--text);
 }
 
 .hero__label {
