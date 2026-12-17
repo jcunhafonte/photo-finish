@@ -184,7 +184,23 @@ def test_blocks_format_uses_block_system_and_hint_wraps():
     _, _, seen = _run(_ok(body), index=len(models.BLOCK_HINTS) + 6, edit_format="blocks")
     messages = seen["body"]["messages"]
     assert messages[0]["content"] == models.BLOCK_SYSTEM
-    assert messages[1]["content"].endswith(models.BLOCK_HINTS[6])
+    assert f"Hint: {models.BLOCK_HINTS[6]} Approach: {models.LANE_STRATEGIES[6]}" in messages[1]["content"]
+    assert seen["body"]["temperature"] == models.LANE_TEMPERATURES[6]
+
+
+def test_race_lanes_get_distinct_approaches_and_temperatures():
+    hints, temps = set(), set()
+    for index in range(8):
+        _, _, seen = _run(_ok(_sse(_delta("x", finish="stop"))), index=index, edit_format="blocks")
+        hints.add(seen["body"]["messages"][1]["content"].split("Approach: ", 1)[1])
+        temps.add(seen["body"]["temperature"])
+    assert len(hints) == 8 and len(temps) == 8
+    assert models.LANE_TEMPERATURES[0] == 0.0
+
+
+def test_auto_and_unified_requests_keep_default_sampling():
+    _, _, seen = _run(_ok(_sse(_delta("x", finish="stop"))), index=2)
+    assert "temperature" not in seen["body"] and "Approach:" not in seen["body"]["messages"][1]["content"]
 
 
 def test_kimi_override_gets_more_tokens_and_low_effort():

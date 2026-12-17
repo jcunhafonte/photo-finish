@@ -28,11 +28,13 @@ Measured on 30 planted bugs in three public Python libraries, with a held-out te
 
 These are single runs on planted bugs. They show the shape of the effect, not a general guarantee.
 
-## Three ways to use it
+## Four ways to use it
 
 - **CLI:** `python photo_finish.py --root REPO --test tests/test_x.py::test_y --source pkg/x.py` prints a verified patch.
 - **Watch mode:** save a file that breaks a test, and a verified fix appears in about 3.6 s (median of 10 saves, [details](eval/watch-demo.md)). It asks `y/N` before writing.
 - **Race screen:** a local web UI that shows all eight lanes live, then the winning diff and its test proof. Add `?broadcast=1` for presentation mode. The replays (`?demo=breakit`, `?demo=stadium`) make no model calls.
+
+- **From your coding agent:** `mcp_server.py` exposes a `race_fix` tool over MCP, so an agent running on Nexus (for example `nexus claude`) can hand off a failing test and get back a verified patch to review ([details](#use-it-from-a-coding-agent-mcp)).
 
 An optional GitHub Action posts a verified patch as a PR comment. It is **experimental and hasn't been run on real GitHub yet** ([details](#github-action-experimental)).
 
@@ -42,6 +44,19 @@ An optional GitHub Action posts a verified patch as a PR comment. It is **experi
 - Retry rounds: `accounts/fireworks/routers/kimi-k3p1-pro-ultrafast`.
 - Baseline: Nexus `auto`, so the comparison is against what you'd get with no extra work.
 - In a single probe, 32 parallel Ultra-fast requests all returned HTTP 200, with p95 time to first token at 0.68 s.
+- Each round 1 lane gets its own approach and temperature. On the live Boltons bugs this halved wrong-fix lanes (41 to 20 in 18 races each) and cut modeled cost by about 40% ([details](eval/lane-strategies.md)).
+
+## Use it from a coding agent (MCP)
+
+`mcp_server.py` is a small MCP server (stdio, no extra dependencies) with one tool, `race_fix(root, test, source, ...)`. It runs the same race and returns the verified search/replace patch, the time to green and the passed test count. It never writes to the repo: the agent reviews the patch and applies it.
+
+Add it to Claude Code (including when you start it with `nexus claude`):
+
+    claude mcp add photo-finish -e FIREWORKS_NEXUS_API_KEY="$FIREWORKS_NEXUS_API_KEY" -- /path/to/photo-finish/.venv/bin/python /path/to/photo-finish/mcp_server.py
+
+Then, when a test fails, ask the agent to use `race_fix` with the repo root, the failing node and the source file. Optional arguments: `min_passed`, `max_rounds` and `first_wave`. Docker and the `photo-finish-pytest:local` image must be available, as for the CLI (override the image with `PHOTO_FINISH_IMAGE`).
+
+In a real call on a broken Boltons copy (Dec 17), `race_fix` returned a fix verified against 621 tests in 6.5 s for $0.0085 modeled, and the copy on disk was unchanged.
 
 ## Quickstart
 
@@ -113,6 +128,7 @@ Flags:
 - `--max-rounds` 1–3, default 2. Round 1 uses `accounts/fireworks/routers/deepseek-v4p1-flash-1017-ultrafast` with eight concurrent lanes; rounds 2 and 3 add `accounts/fireworks/routers/kimi-k3p1-pro-ultrafast` as needed.
 - `--image` selects the pytest Docker image (default `photo-finish-pytest:local`).
 - `--pythonpath` sets `PYTHONPATH` inside the container (default `.`).
+- `--first-wave N` starts only N round 1 lanes; the other lanes start if all N fail or after 5 s. Off by default. It saves cost on easy bugs and can add up to 5 s on hard ones; the benchmark numbers in this README use all eight lanes.
 
 ### Models
 
@@ -135,7 +151,7 @@ Auto attempts send the `x-nexus-providers` header and keep a served-model allowl
 
 ### Cost
 
-Each lane issues a Fireworks request, so `race` can spend up to eight requests per round: 16 by default and 24 with `--max-rounds 3`. Auto mode makes at most eight requests. Budgets are conservative reserves, not hard caps: accounting uses `usage.cost` when the provider returns it, and falls back to estimates or the reserve otherwise. `usd_total` in the result reports the aggregate.
+Each lane issues a Fireworks request, so `race` can spend up to eight requests per round (fewer with `--first-wave`): 16 by default and 24 with `--max-rounds 3`. Auto mode makes at most eight requests. Budgets are conservative reserves, not hard caps: accounting uses `usage.cost` when the provider returns it, and falls back to estimates or the reserve otherwise. `usd_total` in the result reports the aggregate.
 
 ### Cancellation and sandbox
 
@@ -177,7 +193,7 @@ The Replay button, `?demo=`, and Present with no explicit demo now play a new Bo
 
 ### Live demos
 
-Add `--live-demos` to the existing server command to enable one-click **Break it** and **Stadium** runs in normal and Present modes. Both use the included public race scoring fixture by default, copied to a throwaway sandbox, and reproduce clean before going real red. Pass `--boltons-fixture /path/to/clean/d0a284f` to point Break it at the clean public Boltons d0a284f fixture as prepared for the benchmark; it applies three curated Boltons mutations, each confirmed to be caught by its named test in Docker. Stadium runs four isolated tests on four copies (32 lanes) with up to 32 active lanes across four concurrent heats. Stadium heats and toy Break it run one round; Boltons Break it may add one Kimi retry round if round 1 finds no fix. None of them run Auto or hidden tests.
+Add `--live-demos` to the existing server command to enable one-click **Break it** and **Stadium** runs in normal and Present modes. Both use the included public race scoring fixture by default, copied to a throwaway sandbox, and reproduce clean before going real red. Pass `--boltons-fixture /path/to/clean/d0a284f` to point Break it at the clean public Boltons d0a284f fixture as prepared for the benchmark; it applies three curated Boltons mutations, each confirmed to be caught by its named test in Docker. Stadium runs four isolated tests on four copies (32 lanes) with up to 32 active lanes across four concurrent heats. Stadium heats and toy Break it run one round; Boltons Break it may add one Kimi retry round if round 1 finds no fix. Break it also runs Nexus Auto beside the race, as a normal run does, so the finish camera shows the comparison live. Stadium does not run Auto, and none of them run hidden tests.
 
 The `?demo=breakit`, `?demo=breakit-toy`, and `?demo=stadium` replay paths are GET-only recordings from 2026-12-17 UTC, separate from the ten-live comparisons. Recorded results: Break it on Boltons (441 tests) 1/1 at 10.691 s including preflight (6.205 s repair), $0.058218 modeled, 1 failed lane and 6 same-fix lanes; `?demo=breakit-toy` preserves the earlier toy-fixture recording. Stadium 4/4 in 13.607 s including preflight, $0.019419 modeled, 2 failed lanes, 24 same-fix lanes and 2 cancelled, 32 peak active, no failed heats, 5 tests passed per heat. Short probes returned 16/16 and 32/32 HTTP 200 with zero 429s; p95 first token was 0.500 s and 0.677 s, $0.000979 total. These are single-run probes, not a production SLA.
 

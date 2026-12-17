@@ -26,6 +26,8 @@ from sandbox import (
 )
 
 BUDGET, MODEL_TIMEOUT, DIAG, TB = 45000, 120.0, 2000, 12000
+RETRY_EDIT_MAX, RETRY_ATTEMPTS_MAX = 900, 4
+WAVE_GRACE = 5.0
 FAILURE_PRIORITY = ("infra", "timeout", "wrong_fix", "bad_edit")
 
 # Snippets match the buffer so long SEARCH blocks still show their REPLACE part.
@@ -295,6 +297,8 @@ async def lane(client, idx, root, args, ctx, sources, seen, lock, rec, rnd=1, em
             kw["on_content"] = lambda chunk: stream.feed(chunk, time.monotonic())
         suggestion = models.suggest(client, args.mode, ctx, idx, rec, **kw)
         raw = await asyncio.wait_for(suggestion, MODEL_TIMEOUT)
+        if raw and args.mode == "race":
+            rec["edit"] = cap(raw, RETRY_EDIT_MAX)
         if stream is not None:
             hyp = None
             if raw:
@@ -400,23 +404,33 @@ async def race(client, root, args, ctx, sources, emit=None):
         recs.extend(round_recs)
         round_start = time.monotonic()
         sem = getattr(args, "lane_semaphore", None)
-        if sem is not None:
-            async def queued(i, rec, sem=sem, rargs=rargs, rctx=rctx, rnd=rnd):
-                async with sem:
-                    return await lane(client, i, root, rargs, rctx, sources, seen, lock, rec, rnd, emit)
-            tasks = [asyncio.create_task(queued(i, round_recs[i])) for i in range(attempts)]
-        else:
-            tasks = [asyncio.create_task(lane(client, i, root, rargs, rctx, sources, seen, lock, round_recs[i], rnd, emit)) for i in range(attempts)]
+        def start(i, rargs=rargs, rctx=rctx, rnd=rnd, sem=sem, round_recs=round_recs):
+            if sem is not None:
+                async def queued():
+                    async with sem:
+                        return await lane(client, i, root, rargs, rctx, sources, seen, lock, round_recs[i], rnd, emit)
+                return asyncio.create_task(queued())
+            return asyncio.create_task(lane(client, i, root, rargs, rctx, sources, seen, lock, round_recs[i], rnd, emit))
+        # With a first wave, the other lanes start once every first-wave lane failed or the grace period ends.
+        wave = attempts if rnd > 1 else max(1, min(attempts, getattr(args, "first_wave", None) or attempts))
+        tasks = [start(i) for i in range(wave)]
         task_index = {t: i for i, t in enumerate(tasks)}
         pending = set(tasks)
+        held = list(range(wave, attempts))
         try:
             while pending and winner is None:
-                done, pending = await asyncio.wait(pending, return_when=asyncio.FIRST_COMPLETED)
+                timeout = max(0.0, round_start + WAVE_GRACE - time.monotonic()) if held else None
+                done, pending = await asyncio.wait(pending, timeout=timeout, return_when=asyncio.FIRST_COMPLETED)
                 for t in sorted(done, key=lambda t: task_index[t]):
                     try: res = t.result()
                     except asyncio.CancelledError: res = None
                     except Exception: res = None  # noqa: BLE001
                     if res: winner, patch = res; break
+                timed_out = time.monotonic() >= round_start + WAVE_GRACE
+                if held and winner is None and (not pending or timed_out):
+                    for i in held:
+                        t = start(i); task_index[t] = i; pending.add(t)
+                    held = []
         finally:
             for t in pending: t.cancel()
             await asyncio.gather(*pending, return_exceptions=True)
@@ -429,11 +443,30 @@ async def race(client, root, args, ctx, sources, emit=None):
                         emit({"type": "lane", "mode": args.mode, "round": rnd, "index": r["index"],
                               "status": "cancelled", "seconds": time.monotonic() - round_start,
                               "usd": float(r.get("usd", 0) or 0)})
+        edits = {r["index"]: r.pop("edit", None) for r in round_recs}
         if winner is not None:
             break
-        c = closest(round_recs)
-        prior = f"lane {c['index']} [{c.get('failure_class', 'unclassified')}]: {c.get('reason')}" if c else None
+        prior = retry_note(round_recs, edits)
     return winner, patch, recs
+
+
+def retry_note(round_recs, edits):
+    """Tell the next round which distinct edits failed and why, so it tries something else."""
+    tried, seen_edits = [], set()
+    for r in sorted(round_recs, key=lambda r: (-r.get("progress", 0), r.get("index", 0))):
+        edit = edits.get(r.get("index"))
+        if not edit or r.get("diagnostic") == "duplicate_patch" or edit in seen_edits:
+            continue
+        seen_edits.add(edit)
+        why = cap(r.get("reason"), 400)
+        tried.append(f"Attempt {len(tried) + 1} [{r.get('failure_class', 'unclassified')}] failed with: {why}\nEdit tried:\n{edit}")
+        if len(tried) >= RETRY_ATTEMPTS_MAX:
+            break
+    if not tried:
+        c = closest(round_recs)
+        return f"lane {c['index']} [{c.get('failure_class', 'unclassified')}]: {c.get('reason')}" if c else None
+    return ("These edits were already tried and did not make the suite green. "
+            "Do not repeat them; find a different fix.\n\n" + "\n\n".join(tried))
 
 async def auto(client, root, args, ctx, sources, emit=None):
     seen, lock = {}, asyncio.Lock()
@@ -551,6 +584,8 @@ async def main():
     ap.add_argument("--edit-format", choices=("unified", "blocks"), default="blocks", help="model edit output format")
     ap.add_argument("--max-rounds", type=int, choices=(1, 2, 3), default=2, help="race rounds before giving up")
     ap.add_argument("--output", required=True, help="path to write the JSON result")
+    ap.add_argument("--first-wave", type=int, choices=range(1, 9), metavar="N", default=None,
+                    help="start N lanes; add the rest only if all of them fail or after 5 s (cheaper on easy bugs)")
     ap.add_argument("--min-passed", type=int, default=1, help="minimum passing tests required in the full suite")
     args = ap.parse_args()
     result = await run_repair(args)
