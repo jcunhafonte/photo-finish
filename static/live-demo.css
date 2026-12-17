@@ -260,3 +260,12 @@
 @media (prefers-reduced-motion: reduce) {
   #live-demo *, #live-demo *::before, #live-demo *::after { animation: none !important; transition: none !important; }
 }
+
+/* Readable on a 1080p screen recording. */
+@media (min-width: 1280px) and (min-height: 800px) {
+  .demo-lane { font-size: 12px; min-height: 16px; grid-template-columns: 30px minmax(0, 1fr) 84px; }
+  .demo-lane-track { height: 8px; }
+  .demo-code pre { font-size: 13px; }
+  .demo-proof, #demo-summary-detail { font-size: 13px; }
+  #demo-kicker, .demo-sabotage-tag, .demo-code-label, .demo-stat span, .demo-gun small { font-size: 12px; }
+}

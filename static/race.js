@@ -170,6 +170,13 @@ function updateLane(index, data) {
     if (!lane) return;
     if (data.status) {
         lane.element.className = `lane status-${data.status}`;
+        // A duplicate isn't a wrong fix: the lane agreed with an earlier candidate.
+        if (data.status === 'red' && data.diagnostic !== undefined) {
+            lane.duplicate = data.diagnostic === 'Candidate duplicated an earlier patch';
+        } else if (data.status !== 'red') {
+            lane.duplicate = false;
+        }
+        lane.element.classList.toggle('duplicate', Boolean(lane.duplicate));
         lane.status.textContent = formatStatus(data.status);
         if (data.status === 'cancelled') {
             lane.status.title = 'Cancelled';
@@ -249,6 +256,7 @@ function updateAuto(data) {
 function resetUI() {
     lanes.forEach((lane) => {
         lane.element.className = 'lane';
+        lane.duplicate = false;
         lane.status.textContent = 'Idle';
         lane.status.removeAttribute('title');
         lane.round.textContent = '-';

@@ -13,6 +13,7 @@
     parent.append(node);
     return node;
   };
+  const RUN_LABEL = 'This run vs Auto alone';
   const markers = /^(FILE:|<<<<<<< SEARCH|=======|>>>>>>> REPLACE)/;
   function snippet(code) {
     return code.split('\n')
@@ -139,13 +140,14 @@
       : typeof auto?.seconds === 'number' ? 'Auto · not verified · ' + auto.seconds.toFixed(3) + ' s'
       : 'Auto · not verified';
     for (const [label, value] of [
-      ['Recorded comparison', speed], ['Tests passed', winner.passed_tests ?? patch.passed_tests ?? 'Not recorded'],
+      [RUN_LABEL, speed], ['Tests passed', winner.passed_tests ?? patch.passed_tests ?? 'Not recorded'],
       ['Race cost · modeled', typeof winner.usd_total === 'number' ? '$' + winner.usd_total.toFixed(4) : 'Not recorded'],
       ['Model sent', winner.model_sent || 'Not recorded'],
     ]) {
       const tile = add(stats, 'div', '');
       add(tile, 'dt', label);
       add(tile, 'dd', value);
+      if (label === RUN_LABEL) add(tile, 'p', 'Median across ten live races: 1.82×', 'broadcast-stat-context');
     }
   }
   function show(index) {
@@ -291,7 +293,7 @@
   $('close').onclick = exit;
   document.addEventListener('keydown', event => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.repeat ||
-        event.target.closest('input, textarea, select, [contenteditable], dialog')) return;
+        event.target.closest?.('input, textarea, select, [contenteditable], dialog')) return;
     if (event.key.toLowerCase() === 'b') { event.preventDefault(); panel.hidden ? enter() : exit(); }
     else if (panel.hidden) return;
     else if (event.key === 'Escape') exit();

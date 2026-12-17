@@ -3,6 +3,7 @@
   const dialog = $('live-demo');
   const stage = window.createDemoStage(dialog);
   const aliases = new Set(['breakit', 'breakit-toy', 'stadium']);
+  const SETUP_GAP_MS = 1200;
   let active, last;
   function wait(ms, signal) {
     return new Promise((resolve, reject) => {
@@ -18,11 +19,24 @@
     const data = await response.json();
     run.date = data.recorded_date;
     $('demo-kicker').textContent = ['Recorded replay', run.date].filter(Boolean).join(' · ');
-    let previous = 0;
+    // Schedule against a fixed origin so render time doesn't add up as drift.
+    const origin = performance.now();
+    let previous = 0, skipped = 0, racing = false;
     for (const [ms, frame] of data.frames) {
-      await wait(Math.max(0, ms - previous), run.signal);
+      const gap = ms - previous;
+      // Fast-forward long setup pauses before the race starts; the clock keeps recorded time.
+      if (!racing && gap > SETUP_GAP_MS) {
+        skipped += gap - SETUP_GAP_MS;
+        stage.skip(gap - SETUP_GAP_MS);
+      }
+      if (frame.type === 'sabotage') racing = true;
+      await wait(Math.max(0, ms - skipped - (performance.now() - origin)), run.signal);
       previous = ms;
+      const before = performance.now();
       await stage.render({...frame, timeline_ms: frame.timeline_ms ?? ms}, run);
+      // A deliberate on-screen pause shifts the rest of the timeline instead of causing a burst.
+      const paused = performance.now() - before;
+      if (paused > 100) skipped -= paused;
     }
   }
   async function live(run) {

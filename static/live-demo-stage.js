@@ -3,7 +3,7 @@ window.createDemoStage = function (dialog) {
   const board = window.createLiveDemoBoard($('demo-grid'));
   const dots = Array.from($('demo-dots').children);
   const green = new Set(), red = new Set(), lanes = new Set();
-  let race, raf, failed, cancelled, peak;
+  let race, raf, failed, cancelled, peak, clockStart = 0;
   const seconds = n => Number(n).toFixed(3) + ' s';
   function reset(mode) {
     board.reset();
@@ -18,9 +18,9 @@ window.createDemoStage = function (dialog) {
     $('demo-dots').setAttribute('aria-label', 'Suite status');
     $('demo-status').textContent = 'Checking the fixture…';
     if (mode === 'stadium') {
-      const start = performance.now();
+      clockStart = performance.now();
       function tick() {
-        $('demo-clock').textContent = seconds((performance.now() - start) / 1000);
+        $('demo-clock').textContent = seconds((performance.now() - clockStart) / 1000);
         raf = requestAnimationFrame(tick);
       }
       tick();
@@ -105,5 +105,11 @@ window.createDemoStage = function (dialog) {
     cancelAnimationFrame(raf);
     race?.end(run.signal.aborted);
   }
-  return {reset, render, end, error: () => race?.accept({type:'error',mode:'race',message:'Live run ended early'})};
+  // A replay can fast-forward idle setup time. Move the clock forward by the
+  // skipped time so it still shows the recorded elapsed time.
+  function skip(ms) {
+    clockStart -= ms;
+    $('demo-status').textContent = 'Setup · ' + (ms / 1000).toFixed(1) + ' s fast-forwarded';
+  }
+  return {reset, render, end, skip, error: () => race?.accept({type:'error',mode:'race',message:'Live run ended early'})};
 };
