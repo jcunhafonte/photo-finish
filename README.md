@@ -136,7 +136,7 @@ Runs can be cancelled; in-flight lanes are torn down. Verification runs in a loc
 
 ### Static guard
 
-Before a candidate is accepted, a heuristic static guard inspects the proposed edits. It flags suspicious changes such as path manipulation, test skips, forced exits, pytest manipulation, and deleted assertions. The guard is a heuristic, not a proof of safety.
+Before a candidate is accepted, a heuristic static guard inspects the proposed edits. It flags suspicious changes such as path manipulation, test skips, forced exits (including `os.kill`, `os.abort` and `KeyboardInterrupt`), pytest manipulation, and deleted assertions. It also resolves names hidden behind string literals, such as `getattr(pytest, 'skip')` or `__import__('pytest')`. Names computed at run time still get through: the guard is a heuristic, not a proof of safety.
 
 ## Watch
 
