@@ -26,7 +26,8 @@ _TIMEOUT_SECONDS = 60
 # Full 40-hex object id.
 _SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 # owner/name repository shape.
-_REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+# GitHub owners: letters, digits, hyphens. Repo names: no "." or "..".
+_REPO_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/(?!\.\.?$)[A-Za-z0-9_.-]{1,100}$")
 # Conservative safe branch name: only these characters, no leading dash,
 # no "..", no "//", no trailing "/", ".", or ".lock".
 _BRANCH_RE = re.compile(r"^[A-Za-z0-9._/-]+$")

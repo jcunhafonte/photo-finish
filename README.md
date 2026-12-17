@@ -73,11 +73,13 @@ No key? Start the [Web UI](#web-ui-optional) and open `?demo=breakit&broadcast=1
 
 ## Setup
 
-Create the environment, activate it, and install the app dependencies (`httpx`, `fastapi`, `uvicorn`) plus the development/test tools `pytest` and `ruff`:
+Create the environment, activate it, and install the pinned app dependencies plus the test tools (`pytest`, `ruff`):
 
     uv venv --python 3.12
     source .venv/bin/activate
-    uv pip install httpx fastapi uvicorn pytest ruff
+    uv pip install -r requirements-dev.txt
+
+To run the app without the test tools, install `requirements.txt` instead.
 
 Build a local pytest image. The `python:3.12-slim` tag is not an immutable pin, but pytest itself is pinned; add any extra packages your fixtures need:
 

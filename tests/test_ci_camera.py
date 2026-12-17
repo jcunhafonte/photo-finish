@@ -181,12 +181,16 @@ def _event(**changes):
 _DELETE = object()
 
 
-@pytest.mark.parametrize("repo", ["owner/repo", "a-b.c/d_e"])
+@pytest.mark.parametrize("repo", ["owner/repo", "cloudbeds/photo-finish", "a-b/d_e.f", "o/.github", "a/..x"])
 def test_validate_repository_ok(repo):
     assert cp._validate_repository(repo) == repo
 
 
-@pytest.mark.parametrize("repo", [None, "", "owner", "owner/repo/x", "own er/repo", "owner/"])
+@pytest.mark.parametrize(
+    "repo",
+    [None, "", "owner", "owner/repo/x", "own er/repo", "owner/", "../x", "./x", "owner/..",
+     "owner/.", "-owner/repo", "own_er/repo", "o.wner/repo", "a" * 40 + "/repo"],
+)
 def test_validate_repository_rejects(repo):
     with pytest.raises(RuntimeError, match="invalid repository"):
         cp._validate_repository(repo)

@@ -1,0 +1,5 @@
+# App dependencies, pinned to the versions the test suite passes with.
+anyio==4.16.0
+fastapi==0.168.1
+httpx==0.29.0
+uvicorn==0.58.0
