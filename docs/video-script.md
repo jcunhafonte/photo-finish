@@ -43,7 +43,7 @@ If several lanes show "Duplicate candidate", say so: "Several lanes found the sa
 
 ## 5. Honest numbers (1:45–2:10)
 
-*Screen: `/standings`, scrolled to the headline row and the 30-bug table.*
+*Screen: `/standings`. The headline row has everything for this scene: same accuracy, the p90 drop (highlighted), the median and the cost. Point at each tile as you say it.*
 
 > "Is it more accurate? No. On 30 planted bugs, Auto alone and Auto with Photo Finish both fixed 29. What changes is the wait. The median halves, and the slowest ten percent drop from about 12 seconds to about 4. It costs more, about five cents a fix instead of half a cent. A single lane is just as fast but misses more, and eight lanes recover those misses."
 
