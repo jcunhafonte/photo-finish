@@ -123,15 +123,111 @@ def _metric(result: Any, key: str) -> float | None:
     return number
 
 
-def _meta(result: Any) -> list[str]:
-    meta = []
+def _heading(result: Any, auto: Any) -> str:
     seconds = _metric(result, "seconds")
+    if seconds is None:
+        return "Verified fix"
+    heading = f"Verified fix in {seconds:.2f} s"
+    if auto is not None and _get(auto, "fixed") is True:
+        auto_seconds = _metric(auto, "seconds")
+        if (
+            auto_seconds is not None
+            and auto_seconds > 0
+            and seconds > 0
+            and seconds < auto_seconds
+        ):
+            ratio = auto_seconds / seconds
+            if math.isfinite(ratio):
+                heading += f" · {ratio:.2f}× faster than Auto alone"
+    return heading
+
+
+def _lane_stats(result: Any) -> tuple[int, int] | None:
+    lanes = _get(result, "lanes")
+    if not isinstance(lanes, list):
+        return None
+    real = [lane for lane in lanes if isinstance(lane, dict)]
+    failed = sum(1 for lane in real if lane.get("status") == "red")
+    return len(real), failed
+
+
+def _stat_line(result: Any) -> str:
+    parts: list[str] = []
+    passed = _get(result, "passed_tests")
+    if isinstance(passed, int) and not isinstance(passed, bool):
+        parts.append(f"Tests passed: {passed}")
     cost = _metric(result, "usd_total")
-    if seconds is not None:
-        meta.append(f"seconds: {seconds:.2f}")
     if cost is not None:
-        meta.append(f"estimated USD: {cost:.4f}")
-    return meta
+        parts.append(f"Modeled cost: ${cost:.4f}")
+    model = _get(result, "model_sent")
+    if isinstance(model, str) and _MODEL_RE.fullmatch(model):
+        parts.append(f"Model: {model}")
+    lanes = _lane_stats(result)
+    if lanes is not None:
+        tried, failed = lanes
+        parts.append(f"Lanes: {tried} tried, {failed} failed")
+    return " · ".join(parts)
+
+
+def _fmt_time(value: float | None) -> str:
+    return "—" if value is None else f"{value:.2f} s"
+
+
+def _fmt_cost(value: float | None) -> str:
+    return "—" if value is None else f"${value:.4f}"
+
+
+def _race_table(result: Any, auto: Any) -> list[str]:
+    lines = [
+        "### Race vs Auto",
+        "",
+        "| Approach | Time to green | Modeled cost |",
+        "| --- | --- | --- |",
+    ]
+    race_seconds = _metric(result, "seconds")
+    race_cost = _metric(result, "usd_total")
+    lines.append(f"| Race | {_fmt_time(race_seconds)} | {_fmt_cost(race_cost)} |")
+    if auto is not None:
+        auto_cost = _metric(auto, "usd_total")
+        if _get(auto, "fixed") is True:
+            auto_time = _fmt_time(_metric(auto, "seconds"))
+        else:
+            auto_time = "Did not verify"
+        lines.append(f"| Auto | {auto_time} | {_fmt_cost(auto_cost)} |")
+    return lines
+
+
+def _code_span(text: str) -> str:
+    text = _sanitize(text)
+    longest = 0
+    run = 0
+    for char in text:
+        if char == "`":
+            run += 1
+            longest = max(longest, run)
+        else:
+            run = 0
+    ticks = "`" * (longest + 1)
+    if text.startswith("`") or text.endswith("`"):
+        return f"{ticks} {text} {ticks}"
+    return f"{ticks}{text}{ticks}"
+
+
+def _footer(sha: str) -> str:
+    return f"Head commit: `{sha[:12]}` · Photo Finish never pushes code."
+
+
+def _insert_before_footer(body: str, addition: str) -> str:
+    marker = "Head commit: "
+    lines = body.split("\n")
+    for index in range(len(lines) - 1, -1, -1):
+        if lines[index].startswith(marker):
+            before = "\n".join(lines[:index]).rstrip("\n")
+            after = "\n".join(lines[index:])
+            if before:
+                return before + "\n\n" + addition + "\n\n" + after
+            return addition + "\n\n" + after
+    return body.rstrip("\n") + "\n\n" + addition
 
 
 def _sanitize(text: str) -> str:
@@ -150,112 +246,80 @@ def _fence_for(text: str) -> str:
     return "`" * max(3, longest + 1)
 
 
-def _fmt_seconds(value: float | None) -> str:
-    return "n/a" if value is None else f"{value:.2f}"
-
-
-def _fmt_usd(value: float | None) -> str:
-    return "n/a" if value is None else f"{value:.4f}"
-
-
-def _benchmark_section(result: Any, auto: Any) -> list[str]:
-    race_seconds = _metric(result, "seconds")
-    race_cost = _metric(result, "usd_total")
-    lines = ["## Benchmark", ""]
-    lines.append("| Mode | Seconds | Modeled USD |")
-    lines.append("| --- | --- | --- |")
-    lines.append(f"| Race | {_fmt_seconds(race_seconds)} | {_fmt_usd(race_cost)} |")
-    if auto is None:
-        lines.append("")
-        lines.append("No comparison.")
-        lines.append("")
-        return lines
-    auto_seconds = _metric(auto, "seconds")
-    auto_cost = _metric(auto, "usd_total")
-    lines.append(f"| Auto | {_fmt_seconds(auto_seconds)} | {_fmt_usd(auto_cost)} |")
-    lines.append("")
-    if _get(result, "fixed") is not True or _get(auto, "fixed") is not True:
-        lines.append("Auto did not verify")
-        lines.append("")
-        return lines
-    if (
-        race_seconds is not None
-        and auto_seconds is not None
-        and race_seconds > 0
-        and auto_seconds > 0
-    ):
-        if race_seconds == auto_seconds:
-            lines.append("Tie: both modes took the same time")
-        elif auto_seconds < race_seconds:
-            lines.append(f"Auto faster: {race_seconds / auto_seconds:.2f}x")
-        else:
-            lines.append(f"{auto_seconds / race_seconds:.2f}× faster than Auto alone")
-        lines.append("")
-    return lines
-
-
-def _verified_section(result: Any) -> list[str]:
-    lines: list[str] = []
-    passed = _get(result, "passed_tests")
-    if isinstance(passed, int) and not isinstance(passed, bool):
-        lines.append(f"Tests passed: {passed}")
-    model = _get(result, "model_sent")
-    if isinstance(model, str) and _MODEL_RE.fullmatch(model):
-        lines.append(f"Model: {model}")
-    if lines:
-        lines.append("")
-    return lines
-
 
 def _patch_section(patch: str, sources: Any) -> list[str]:
     import difflib
 
     import sandbox
 
-    lines = ["<details><summary>Verified patch</summary>", ""]
     try:
         blocks = sandbox.parse_blocks(patch, set(sources or ()))
     except ValueError:
         blocks = None
-    if blocks:
-        chunks: list[str] = []
-        for block in blocks:
-            search = _get(block, "search")
-            replacement = _get(block, "replacement")
-            path = _get(block, "path")
-            diff = difflib.unified_diff(
+    if not blocks:
+        fence = _fence_for(patch)
+        return [
+            "<details><summary>Verified patch</summary>",
+            "",
+            f"{fence}text",
+            patch.rstrip("\n"),
+            fence,
+            "",
+            "</details>",
+        ]
+
+    chunks: list[str] = []
+    counts: dict[str, list[int]] = {}
+    for block in blocks:
+        search = _get(block, "search")
+        replacement = _get(block, "replacement")
+        path = _get(block, "path")
+        diff_lines = list(
+            difflib.unified_diff(
                 search,
                 replacement,
                 fromfile="a/" + path,
                 tofile="b/" + path,
                 lineterm="",
             )
-            chunks.append("\n".join(diff))
-        diff_text = "\n".join(chunks)
-        fence = _fence_for(diff_text)
-        lines.append("Hunk line numbers are relative to the displayed search blocks.")
-        lines.append(f"{fence}diff")
-        lines.append(diff_text)
-        lines.append(fence)
-        if len(blocks) == 1 and sum(
-            1 for line in diff_text.splitlines() if line.startswith("@@")
-        ) == 1:
-            suggestion = "\n".join(_get(blocks[0], "replacement"))
-            lines.append("")
-            lines.append(
-                "Note: GitHub applies suggestions only inline; this is informational and is not auto-applied."
-            )
-            sfence = _fence_for(suggestion)
-            lines.append(f"{sfence}suggestion")
-            lines.append(suggestion)
-            lines.append(sfence)
-        lines.append("")
-        lines.append("</details>")
-        return lines
-    fence = _fence_for(patch)
-    lines.append(f"{fence}text")
-    lines.append(patch.rstrip("\n"))
+        )
+        added = 0
+        removed = 0
+        for line in diff_lines[2:]:
+            if line.startswith("+"):
+                added += 1
+            elif line.startswith("-"):
+                removed += 1
+        entry = counts.setdefault(path, [0, 0])
+        entry[0] += added
+        entry[1] += removed
+        chunks.append("\n".join(diff_lines))
+    diff_text = "\n".join(chunks)
+    fence = _fence_for(diff_text)
+
+    lines: list[str] = []
+    for path, (added, removed) in counts.items():
+        lines.append(f"{_code_span(path)} +{added} −{removed}")
+    lines.append("")
+    lines.append("<details><summary>Verified patch</summary>")
+    lines.append("")
+    lines.append("Hunk line numbers are relative to the displayed search blocks.")
+    lines.append("")
+    lines.append(f"{fence}diff")
+    lines.append(diff_text)
     lines.append(fence)
+    if len(blocks) == 1 and sum(
+        1 for line in diff_text.splitlines() if line.startswith("@@")
+    ) == 1:
+        suggestion = "\n".join(_get(blocks[0], "replacement"))
+        lines.append("")
+        lines.append(
+            "Note: GitHub applies suggestions only inline; this is informational and is not auto-applied."
+        )
+        sfence = _fence_for(suggestion)
+        lines.append(f"{sfence}suggestion")
+        lines.append(suggestion)
+        lines.append(sfence)
     lines.append("")
     lines.append("</details>")
     return lines
@@ -263,28 +327,30 @@ def _patch_section(patch: str, sources: Any) -> list[str]:
 
 def _compose(result: Any, patch: str, sha: str, *, auto: Any = None, sources: Any = None) -> str:
     patch = _sanitize(patch)
-    lines = ["## 🏁 Photo Finish", "", "Automated repair verified a fix.", ""]
-    meta = _meta(result)
-    if meta:
-        lines.append("; ".join(meta))
+    lines = [f"## {_heading(result, auto)}", ""]
+    stat = _stat_line(result)
+    if stat:
+        lines.append(stat)
         lines.append("")
-    lines.extend(_benchmark_section(result, auto))
-    lines.extend(_verified_section(result))
-    lines.append(f"Head commit: {sha}")
+    lines.extend(_race_table(result, auto))
     lines.append("")
     lines.extend(_patch_section(patch, sources))
+    lines.append("")
+    lines.append(_footer(sha))
     return "\n".join(lines)
 
 
 def _compose_oversize(result: Any, sha: str, *, auto: Any = None) -> str:
-    lines = ["Automated repair verified a fix, but the patch is too large to include in a comment.", ""]
-    meta = _meta(result)
-    if meta:
-        lines.append("; ".join(meta))
+    lines = [f"## {_heading(result, auto)}", ""]
+    stat = _stat_line(result)
+    if stat:
+        lines.append(stat)
         lines.append("")
-    lines.extend(_benchmark_section(result, auto))
-    lines.extend(_verified_section(result))
-    lines.append(f"Head commit: {sha}")
+    lines.extend(_race_table(result, auto))
+    lines.append("")
+    lines.append("The verified patch is too large to include in this comment.")
+    lines.append("")
+    lines.append(_footer(sha))
     return "\n".join(lines)
 
 

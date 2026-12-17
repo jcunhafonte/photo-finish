@@ -94,7 +94,7 @@ def test_live_routes_verified_fix(env, monkeypatch):
     assert "+b" in post["body"]
     assert "1.50" in post["body"]
     assert "0.0123" in post["body"]
-    assert f"Head commit: {HEX40}" in post["body"]
+    assert f"Head commit: `{HEX40[:12]}` · Photo Finish never pushes code." in post["body"]
 
 
 def test_dry_run_prints_without_posting(env, monkeypatch, tmp_path, capsys):
@@ -106,7 +106,7 @@ def test_dry_run_prints_without_posting(env, monkeypatch, tmp_path, capsys):
 
     assert pr_repair.main([*ARGV, "--dry-run-result", str(result_path)]) == 0
     assert post == {}
-    assert "Automated repair verified a fix." in capsys.readouterr().out
+    assert "Verified fix in 1.50 s" in capsys.readouterr().out
 
 
 def test_unfixed_does_not_post(env, monkeypatch):

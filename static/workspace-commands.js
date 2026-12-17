@@ -37,7 +37,7 @@
     ["Cancel race", "cancel-btn", function () { click("cancel-btn"); }],
     ["Switch theme", null, toggleTheme],
     ["Copy patch", "copy-patch", function () { click("copy-patch"); }],
-    ["Review apply", "apply-patch", function () { click("apply-patch"); }],
+    ["Review patch", "apply-patch", function () { click("apply-patch"); }],
     ["Show run activity", "activity-tab", function () { click("activity-tab"); }]
   ];
   var dialog = $("command-dialog"), search = $("command-search"),

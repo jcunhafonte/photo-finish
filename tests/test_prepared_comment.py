@@ -16,7 +16,7 @@ def test_default_camera_is_an_artifact(tmp_path, monkeypatch):
         return {
             "fixed": True, "patch": patch, "seconds": 1.5 if settings.mode == "race" else 4.5,
             "usd_total": 0.01, "winner": 0, "winning_round": 1, "passed_tests": 4,
-            "lanes": [{"index": 0, "round": 1, "model_sent": "public-model"}],
+            "lanes": [{"index": 0, "round": 1, "model_sent": "public-model", "status": "green"}],
         }
 
     def unexpected(*args):
@@ -31,6 +31,13 @@ def test_default_camera_is_an_artifact(tmp_path, monkeypatch):
     asyncio.run(prepared_comment.prepare(settings, {}, "owner/repo", "a" * 40))
     assert ET.parse(tmp_path / "finish-camera.svg").getroot().tag.endswith("svg")
     comment = (tmp_path / "comment.md").read_text()
+    assert "## Verified fix in 1.50 s · 3.00× faster than Auto alone" in comment
+    assert "### Race vs Auto" in comment
+    assert "| Approach | Time to green | Modeled cost |" in comment
+    assert "| --- | --- | --- |" in comment
+    assert "Lanes: 1 tried, 0 failed" in comment
+    assert "`a.py` +1 −1" in comment
+    assert comment.index("`a.py` +1 −1") < comment.index("<details>")
     assert "3.00× faster than Auto alone" in comment
     assert "suggestion" in comment
     assert "Tests passed: 4" in comment
@@ -43,6 +50,10 @@ def test_default_camera_is_an_artifact(tmp_path, monkeypatch):
     assert len(posts) == 1
     assert posts[0][:2] == ("owner/repo", 9)
     assert url in posts[0][2]
+    body = posts[0][2]
+    footer = "Head commit: `aaaaaaaaaaaa` · Photo Finish never pushes code."
+    assert footer in body
+    assert body.index(url) < body.index(footer)
 
 
 def test_camera_publish_is_an_expected_head_svg_only_commit(monkeypatch):
@@ -68,3 +79,41 @@ def test_camera_publish_is_an_expected_head_svg_only_commit(monkeypatch):
     assert calls[0]["fileChanges"] == {"additions": [
         {"path": ".photo-finish/finish-camera.svg", "contents": "PHN2Zy8+"}
     ]}
+
+
+def test_unverified_auto_has_no_faster_claim(tmp_path, monkeypatch):
+    patch = (
+        "FILE: a.py\n"
+        "<<<<<<< SEARCH\n"
+        "++old\n"
+        "--old\n"
+        "=======\n"
+        "++new\n"
+        "--new\n"
+        ">>>>>>> REPLACE\n"
+    )
+
+    async def run(settings, emit):
+        if settings.mode == "race":
+            return {
+                "fixed": True, "patch": patch, "seconds": 1.5,
+                "usd_total": 0.01, "winner": 0, "winning_round": 1, "passed_tests": 4,
+                "lanes": [{"index": 0, "round": 1, "model_sent": "public-model", "status": "green"}],
+            }
+        return {
+            "fixed": False, "patch": "", "seconds": 4.5,
+            "usd_total": 0.02, "winner": None, "winning_round": None, "passed_tests": 0,
+            "lanes": [{"index": 0, "round": 1, "model_sent": "public-model", "status": "red"}],
+        }
+
+    monkeypatch.setattr(prepared_comment.photo_finish, "run_repair", run)
+    settings = argparse.Namespace(
+        root=".", node="test.py", source=["a.py"], image="fixture", pythonpath=".",
+        min_passed=1, prepare_dir=tmp_path, publish_camera=False,
+    )
+    asyncio.run(prepared_comment.prepare(settings, {}, "owner/repo", "a" * 40))
+    comment = (tmp_path / "comment.md").read_text()
+    assert "faster than Auto alone" not in comment
+    assert "Did not verify" in comment
+    assert "4.50 s" not in comment
+    assert "`a.py` +2 −2" in comment

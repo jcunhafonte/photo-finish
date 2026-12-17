@@ -7,11 +7,12 @@ import xml.etree.ElementTree as ET
 
 W, H = 980, 280
 PAD_L, PAD_R, PAD_T, PAD_B = 64, 24, 28, 40
-BG, FG, DIM, RED = "#1c1c1e", "#f5d90a", "#8a8a8e", "#ff453a"
+BG, GRID, LANE, AUTO, YELLOW, RED, MUTED = (
+    "#0a0b0d", "#30343a", "#d7dce3", "#aeb4be", "#fff878", "#ff99a2", "#aeb4be")
 ROWS = ["L1", "L2", "L3", "L4", "L5", "L6", "L7", "L8", "Auto"]
-STATUS = {"running": (2.0, FG, None), "target": (4.0, FG, None),
-          "suite": (4.0, FG, None), "green": (7.0, FG, None),
-          "red": (7.0, RED, None), "cancelled": (2.0, DIM, "3 3")}
+STATUS = {"running": (4.0, LANE, None), "target": (4.0, LANE, None),
+          "suite": (4.0, LANE, None), "green": (4.0, LANE, None),
+          "red": (3.0, RED, None), "cancelled": (2.0, MUTED, "3 3")}
 
 
 def _num(v):
@@ -39,12 +40,18 @@ def render_svg(frames, winner, seconds):
     ET.SubElement(root, "rect", {"width": str(W), "height": str(H), "fill": BG})
     for i, label in enumerate(ROWS):
         ET.SubElement(root, "text", {"x": str(PAD_L - 10), "y": f"{y(i) + 4:.1f}",
-                                     "fill": FG, "font-family": "monospace",
-                                     "font-size": "11", "text-anchor": "end"}).text = label
+                                     "fill": LANE, "font-family": "monospace",
+                                     "font-size": "12", "text-anchor": "end"}).text = label
         ET.SubElement(root, "line", {"x1": str(PAD_L), "y1": f"{y(i):.1f}",
                                      "x2": str(W - PAD_R), "y2": f"{y(i):.1f}",
-                                     "stroke": DIM, "stroke-width": "0.5",
-                                     "opacity": "0.35"})
+                                     "stroke": GRID, "stroke-width": "1",
+                                     "opacity": "0.8"})
+    for frac in (0.0, 1 / 3, 2 / 3, 1.0):
+        gx = x(end * frac)
+        ET.SubElement(root, "line", {"x1": f"{gx:.1f}", "y1": str(PAD_T),
+                                     "x2": f"{gx:.1f}", "y2": str(H - PAD_B),
+                                     "stroke": GRID, "stroke-width": "1",
+                                     "opacity": "0.8"})
     segs, last, auto_seen, last_auto_t = {r: [] for r in range(len(ROWS))}, {}, False, 0.0
     for t, ev in frames:
         if not _num(t) or t < 0 or not isinstance(ev, dict) or ev.get("type") != "lane":
@@ -69,12 +76,16 @@ def render_svg(frames, winner, seconds):
         last[row] = (t, status)
     for row, (t, status) in last.items():
         if status in ("red", "cancelled"):
-            color = RED if status == "red" else DIM
+            color = RED if status == "red" else MUTED
             ET.SubElement(root, "circle", {"cx": f"{x(t):.1f}", "cy": f"{y(row):.1f}",
                                            "r": "2.5", "fill": color})
     for row, items in segs.items():
         for t0, t1, status in items:
             width, color, dash = STATUS[status]
+            if row == 8:
+                color, dash = AUTO, "5 4"
+            if row == winner:
+                width, color, dash = 6.0, YELLOW, None
             x0, x1 = x(t0), x(t1)
             if x1 - x0 < 0.5:
                 continue
@@ -86,28 +97,31 @@ def render_svg(frames, winner, seconds):
             ET.SubElement(root, "line", attrs)
     wx = x(seconds)
     ET.SubElement(root, "line", {"x1": f"{wx:.1f}", "y1": str(PAD_T), "x2": f"{wx:.1f}",
-                                 "y2": str(H - PAD_B), "stroke": FG,
+                                 "y2": str(H - PAD_B), "stroke": YELLOW,
                                  "stroke-width": "1", "stroke-dasharray": "4 3"})
     ET.SubElement(root, "circle", {"cx": f"{wx:.1f}", "cy": f"{y(winner):.1f}",
-                                   "r": "4", "fill": FG})
+                                   "r": "4", "fill": YELLOW})
     if auto_seen and last_auto_t > end:
         ay = y(8)
         ET.SubElement(root, "line", {"x1": f"{W - PAD_R - 22:.1f}", "y1": f"{ay:.1f}",
                                      "x2": f"{W - PAD_R:.1f}", "y2": f"{ay:.1f}",
-                                     "stroke": FG, "stroke-width": "1.5",
+                                     "stroke": AUTO, "stroke-width": "1.5",
                                      "marker-end": "url(#arrow)"})
         marker = ET.SubElement(ET.SubElement(root, "defs"), "marker",
                                {"id": "arrow", "viewBox": "0 0 10 10", "refX": "9",
                                 "refY": "5", "markerWidth": "6", "markerHeight": "6",
                                 "orient": "auto"})
-        ET.SubElement(marker, "path", {"d": "M0,0 L10,5 L0,10 z", "fill": FG})
-    ET.SubElement(root, "text", {"x": str(PAD_L), "y": str(H - 12), "fill": FG,
-                                 "font-family": "monospace", "font-size": "11"}).text = f"finish {seconds:.2f}s"
-    for frac in (0.0, 0.33, 0.66, 1.0):
+        ET.SubElement(marker, "path", {"d": "M0,0 L10,5 L0,10 z", "fill": AUTO})
+    ET.SubElement(root, "text", {"x": str(PAD_L), "y": str(H - 12), "fill": LANE,
+                                 "font-family": "monospace", "font-size": "12"}).text = "Elapsed time"
+    ET.SubElement(root, "text", {"x": str(W - PAD_R), "y": str(H - 12), "fill": LANE,
+                                 "font-family": "monospace", "font-size": "12",
+                                 "text-anchor": "end"}).text = f"Finish {seconds:.2f} s"
+    for frac in (0.0, 1 / 3, 2 / 3, 1.0):
         tx = x(end * frac)
         ET.SubElement(root, "text", {"x": f"{tx:.1f}", "y": str(H - PAD_B + 12),
-                                     "fill": DIM, "font-family": "monospace",
-                                     "font-size": "10", "text-anchor": "middle"}).text = f"{end * frac:.1f}s"
+                                     "fill": LANE, "font-family": "monospace",
+                                     "font-size": "12", "text-anchor": "middle"}).text = f"{end * frac:.1f}s"
     return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding="unicode")
 
 

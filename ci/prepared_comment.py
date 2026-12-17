@@ -49,7 +49,7 @@ async def prepare(args, event, repository, sha):
             except RuntimeError:
                 print("pr_repair: camera publication failed; using an artifact instead", file=sys.stderr)
         if url:
-            body += f"\n\n![Finish camera]({url})"
+            body = pr_repair._insert_before_footer(body, f"![Finish camera]({url})")
         else:
             (args.prepare_dir / "finish-camera.svg").write_text(svg, encoding="utf-8")
     (args.prepare_dir / "comment.md").write_text(body, encoding="utf-8")
@@ -62,7 +62,9 @@ def post(args, repository, number):
     if args.artifact_url:
         if not re.fullmatch(rf"https://github\.com/{re.escape(repository)}/actions/runs/[0-9]+/artifacts/[0-9]+", args.artifact_url):
             pr_repair._fail("invalid camera artifact URL")
-        body += f"\n\n[Download the finish camera SVG]({args.artifact_url})"
+        body = pr_repair._insert_before_footer(
+            body, f"[Download the finish camera SVG]({args.artifact_url})"
+        )
     if len(body) > 65000:
         pr_repair._fail("prepared comment too large")
     pr_repair._post_comment(repository, number, body)

@@ -160,11 +160,11 @@
             return;
         }
         if (typeof window.startRun !== "function") {
-            setStatus("Race runner is unavailable.", "error");
+            setStatus("Race runner unavailable. Reload and try again.", "error");
             return;
         }
 
-        setStatus("Validating repository and test target…", "pending");
+        setStatus("Checking repository and test…", "pending");
         setBusy(true);
 
         try {

@@ -1,27 +1,22 @@
-<!-- Generated from the featured public recording; the head SHA below is a placeholder. -->
-## 🏁 Photo Finish
+*Example from a recorded public race. The commit SHA is illustrative; no comment was posted.*
 
-Automated repair verified a fix.
+## Verified fix in 6.12 s · 13.15× faster than Auto alone
 
-seconds: 6.12; estimated USD: 0.0781
+Tests passed: 441 · Modeled cost: $0.0781 · Model: deepseek-v4p1-flash-1017-ultrafast · Lanes: 8 tried, 1 failed
 
-## Benchmark
+### Race vs Auto
 
-| Mode | Seconds | Modeled USD |
+| Approach | Time to green | Modeled cost |
 | --- | --- | --- |
-| Race | 6.12 | 0.0781 |
-| Auto | 80.43 | 0.0765 |
+| Race | 6.12 s | $0.0781 |
+| Auto | 80.43 s | $0.0765 |
 
-13.15× faster than Auto alone
-
-Tests passed: 441
-Model: deepseek-v4p1-flash-1017-ultrafast
-
-Head commit: 0000000000000000000000000000000000000000
+`boltons/setutils.py` +11 −3
 
 <details><summary>Verified patch</summary>
 
 Hunk line numbers are relative to the displayed search blocks.
+
 ```diff
 --- a/boltons/setutils.py
 +++ b/boltons/setutils.py
@@ -63,4 +58,4 @@ Hunk line numbers are relative to the displayed search blocks.
 
 ![Finish camera from the recorded Boltons race](finish-camera.svg)
 
-*Example rendered from a recorded public race. The head SHA is illustrative, and no comment was posted.*
+Head commit: `3fc1e847ad90` · Photo Finish never pushes code.

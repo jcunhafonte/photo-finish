@@ -23,7 +23,7 @@
                 <div class="header-group header-tools">
                     <button id="replay-btn" class="btn" type="button" aria-label="Replay race">Replay</button>
                     <button id="command-btn" class="btn" type="button">Actions <kbd>Ctrl+K</kbd></button>
-                    <button id="broadcast-toggle" class="btn" type="button" title="Broadcast mode (B)" aria-keyshortcuts="B">Broadcast</button>
+                    <button id="broadcast-toggle" class="btn" type="button" title="Present the replay (B)" aria-keyshortcuts="B">Present</button>
                     <button id="theme-btn" class="btn icon-btn" type="button" aria-label="Toggle theme" title="Toggle theme"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></svg></button>
                     <button id="sound-btn" class="btn icon-btn" type="button" aria-pressed="false" aria-label="Toggle sound" title="Toggle sound"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="sound-on" d="M16 8a5 5 0 0 1 0 8"/><path class="sound-on" d="M18.5 5.5a9 9 0 0 1 0 13"/><path class="sound-off" d="M16 9l5 6"/><path class="sound-off" d="M21 9l-5 6"/></svg></button>
                 </div>
@@ -100,7 +100,7 @@
                         <span class="scan-label">FINISH CAMERA</span>
                         <span id="scan-caption"></span>
                     </figcaption>
-                    <svg id="scan-image" viewBox="0 0 480 114" role="img" aria-label="Timed streaks for eight lanes and Auto"></svg>
+                    <svg id="scan-image" viewBox="0 0 400 150" role="img" aria-label="Timed streaks for eight lanes and Auto"></svg>
                 </figure>
                 <div class="inspector-tabs" role="group" aria-label="Inspector view">
                     <button id="changes-tab" type="button" aria-pressed="true">Changes</button>
@@ -139,7 +139,7 @@
                     </section>
                     <div class="patch-actions">
                         <button id="copy-patch" class="btn" type="button" disabled>Copy patch</button>
-                        <button id="apply-patch" class="btn btn-primary" type="button" disabled>Review apply</button>
+                        <button id="apply-patch" class="btn btn-primary" type="button" disabled>Review patch</button>
                     </div>
                 </section>
                 <section id="activity-view" hidden>
@@ -153,7 +153,7 @@
             <div class="panel-heading"><h2>Contact sheet</h2></div>
             <div class="filmstrip">
                 <ol id="run-history"></ol>
-                <p id="history-empty">No runs yet. Start a race to see it here.</p>
+                <p id="history-empty">No runs yet.</p>
             </div>
         </section>
         <div class="legacy" hidden aria-hidden="true">
@@ -189,8 +189,8 @@
         <input id="command-search" type="search" placeholder="Search actions" aria-label="Search actions">
         <ul id="command-list"></ul>
     </dialog>
-    <dialog id="apply-dialog" aria-label="Review apply">
-        <div class="panel-heading"><h2>Review apply</h2><button id="apply-close" class="btn" type="button">Close</button></div>
+    <dialog id="apply-dialog" aria-label="Review patch">
+        <div class="panel-heading"><h2>Review patch</h2><button id="apply-close" class="btn" type="button">Close</button></div>
         <p>The browser does not write files. Copy this verified patch for manual review. For a repair you can confirm in the terminal, run watch; it verifies a new patch before asking to apply.</p>
         <button id="apply-copy" class="btn btn-primary" type="button">Copy patch</button>
     </dialog>

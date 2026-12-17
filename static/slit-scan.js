@@ -3,7 +3,7 @@
   const svg = document.getElementById('scan-image');
   const caption = document.getElementById('scan-caption');
   const ns = 'http://www.w3.org/2000/svg';
-  const left = 30, right = 462, autoRow = 8;
+  const left = 40, right = 376, autoRow = 8;
   const phases = ['running', 'target', 'suite'];
   let rows, win, auto, elapsed, anchor, timer, finished;
   function reset() {
@@ -37,7 +37,7 @@
     if (!win) return;
     const horizon = Math.ceil(win.seconds + Math.max(2, win.seconds * .35));
     const x = t => left + (right - left) * Math.min(t, horizon) / horizon;
-    const y = r => 10 + r * 10;
+    const y = r => 16 + r * 12;
     const out = document.createDocumentFragment();
     function ink(tag, attrs, value) {
       const node = document.createElementNS(ns, tag);
@@ -54,14 +54,14 @@
     caption.textContent = '0–' + horizon + ' s  /  ' + timing + (continuation ? ' →' : '');
     svg.setAttribute('aria-label', 'Time streaks for lanes L1 through L8 and Auto. Race verified at ' + win.seconds.toFixed(3) + ' seconds. ' + caption.textContent);
     for (const t of [0, horizon / 3, horizon * 2 / 3, horizon]) {
-      line('scan-grid', x(t), 5, x(t), 94);
-      ink('text', { x: x(t), y: 108, class: 'scan-time-svg', 'text-anchor': 'middle' }, Number(t.toFixed(1)) + 's');
+      line('scan-grid', x(t), 8, x(t), 120);
+      ink('text', { x: x(t), y: 140, class: 'scan-time-svg', 'text-anchor': 'middle' }, Number(t.toFixed(1)) + 's');
     }
     rows.forEach((points, row) => {
       const cy = y(row);
       const winner = row === win.winner;
       line('scan-baseline', left, cy, right, cy);
-      ink('text', { x: 2, y: cy + 3, class: 'scan-label-svg' }, row === autoRow ? 'Auto' : 'L' + (row + 1));
+      ink('text', { x: 2, y: cy + 4, class: 'scan-label-svg' }, row === autoRow ? 'Auto' : 'L' + (row + 1));
       points.forEach(({ t, status }, i) => {
         if (t > horizon) return;
         if (phases.includes(status)) {
@@ -77,9 +77,9 @@
         }
       });
     });
-    line('scan-cut', x(win.seconds), 4, x(win.seconds), 94);
+    line('scan-cut', x(win.seconds), 6, x(win.seconds), 120);
     ink('circle', { cx: x(win.seconds), cy: y(win.winner), r: 3, class: 'scan-winner' });
-    if (continuation) ink('text', { x: right + 4, y: y(autoRow) + 3, class: 'scan-time-svg' }, '→');
+    if (continuation) ink('text', { x: right + 4, y: y(autoRow) + 4, class: 'scan-time-svg' }, '→');
     svg.dataset.winSeconds = win.seconds;
     svg.replaceChildren(out);
     figure.hidden = false;

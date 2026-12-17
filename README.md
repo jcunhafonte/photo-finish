@@ -141,7 +141,7 @@ It binds to `127.0.0.1` and streams sanitized events; open `http://127.0.0.1:800
 
 Pass `--workspace /absolute/path/to/public-fixtures` to opt in to a workspace of vetted public fixtures alongside the existing server preset flags. The New race sheet takes an example pytest node such as `tests/test_sample.py::test_case` and an explicit source allowlist; before a run it preflights the local key, Docker, and the copied fixture. The browser never runs shell commands or applies patches, and only vetted public data should be used.
 
-- `?broadcast=1` (or press `B`) toggles broadcast mode; `Space` and the arrow keys control playback.
+- `?broadcast=1` (or press `B`, or click the visible **Present** button) toggles broadcast mode; `Space` and the arrow keys control playback.
 
 The board shows each lane as a phase track (reproduce, repair, verify) rather than a percent-complete bar, and a verified photo marks the winning candidate. The verified photo shows a contextual unified diff of the search/replace with block-relative line numbers; Copy patch still copies the original usable blocks. Auto runs the sequential mode alongside the race. History is local and tab-only, Ctrl+K opens the command palette, and a light/dark theme toggle is available; the shutter is muted so it does not distract. The browser never writes: it only copies the patch, and applying stays a manual step in the terminal behind the explicit `y/N` prompt.
 

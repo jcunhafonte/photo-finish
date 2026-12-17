@@ -671,7 +671,7 @@ async function startRun(settings, callbacks = {}) {
         patchEl.textContent = '';
         const loading = document.createElement('div');
         loading.className = 'patch-empty';
-        loading.textContent = 'Waiting for patch…';
+        loading.textContent = 'Waiting for a patch…';
         patchEl.appendChild(loading);
     }
     abortController = new AbortController();
@@ -764,11 +764,11 @@ async function startRun(settings, callbacks = {}) {
         } else {
             errored = true;
             if (!accepted) {
-                reject('Could not reach the server — check your connection and retry');
+                reject('Could not reach the server. Try again.');
             }
-            note.textContent = 'Error — check the server and retry';
+            note.textContent = 'Race stopped. Check the server and try again.';
             stageBadge.textContent = 'Error';
-            winner.textContent = 'Error — retry';
+            winner.textContent = 'Race stopped';
             winner.className = 'winner cancelled';
         }
     } finally {
