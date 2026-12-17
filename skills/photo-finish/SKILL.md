@@ -28,7 +28,11 @@ Propose a minimal, reviewable fix for one reproducible local pytest failure. Thi
 3. **Container deps/image and Python path** — the image/dependencies and the Python interpreter path used to run the test.
 4. **Explicit paths** — all paths must be nonempty and explicit; refuse to proceed on empty or ambiguous values.
 
-## Run
+## Run as a tool (preferred)
+
+If the `photo-finish` MCP server is connected (see the README section "Use it from a coding agent"), call `race_fix` with `root` (absolute), `test` (one node) and `source` (allowlisted files). Review the returned patch and ask before applying it.
+
+## Run from the shell
 
     python /path/to/photo_finish.py --root /path/to/fixture --test tests/test_mod.py::test_case --source pkg/mod.py --mode race --edit-format blocks --max-rounds 2 --output /path/outside/fixture/result.json
 
