@@ -1,6 +1,13 @@
 (() => {
   const $ = id => document.getElementById(id);
   const replay = $('replay-btn'), start = $('start-btn'), cancel = $('cancel-btn');
+  const RECORDINGS = {
+    featured: { path: '/static/demo-featured.json' },
+    boltons: { path: '/static/demo-boltons.json', label: 'BOLTONS' },
+  };
+  const demo = new URLSearchParams(location.search).get('demo');
+  const autoplay = demo === '' || demo === 'featured' || demo === 'boltons';
+  const selected = demo === 'boltons' ? 'boltons' : 'featured';
   let controller;
   function wait(ms, signal) {
     return new Promise((resolve, reject) => {
@@ -17,16 +24,21 @@
     if (controller || start.disabled) return;
     controller = new AbortController();
     const { signal } = controller;
+    const recording = RECORDINGS[selected];
     resetUI();
     setRunning(true);
     $('stage-badge').textContent = 'Loading replay';
     let started = false;
     try {
-      const response = await fetch('/static/demo-boltons.json', { signal });
+      const response = await fetch(recording.path, { signal });
       if (!response.ok) throw new Error('Replay unavailable');
-      const { test, excerpt, frames } = await response.json();
+      const { test, excerpt, frames, label, recorded_on } = await response.json();
       signal.throwIfAborted();
-      dispatchPhotoFinish('photo-finish:start', { replay: true, test, excerpt });
+      dispatchPhotoFinish('photo-finish:start', {
+        replay: true, test, excerpt,
+        recordingLabel: label ?? recording.label,
+        recordedOn: recorded_on,
+      });
       $('patch-state').textContent = 'Loading…';
       $('patch').textContent = 'Waiting for the verified patch…';
       started = true;
@@ -48,5 +60,5 @@
   }
   replay.addEventListener('click', play);
   cancel.addEventListener('click', () => controller?.abort());
-  if (new URLSearchParams(location.search).get('demo') === 'boltons') play();
+  if (autoplay) play();
 })();

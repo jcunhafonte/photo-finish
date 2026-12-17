@@ -1,0 +1,816 @@
+{
+  "recorded_on": "2026-12-17",
+  "label": "boltons-d0a284f",
+  "test": "tests/test_setutils.py::test_iset_scalar_index_bounds",
+  "frames": [
+    [
+      26,
+      {
+        "type": "stage",
+        "mode": "race",
+        "stage": "reproduce"
+      }
+    ],
+    [
+      26,
+      {
+        "type": "stage",
+        "mode": "auto",
+        "stage": "reproduce"
+      }
+    ],
+    [
+      1124,
+      {
+        "type": "stage",
+        "mode": "auto",
+        "stage": "ready"
+      }
+    ],
+    [
+      1124,
+      {
+        "type": "lane",
+        "mode": "auto",
+        "round": 1,
+        "index": 0,
+        "status": "running",
+        "seconds": 5.621994205284864e-06,
+        "usd": 0.0,
+        "reason": "running"
+      }
+    ],
+    [
+      1136,
+      {
+        "type": "stage",
+        "mode": "race",
+        "stage": "ready"
+      }
+    ],
+    [
+      1136,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 0,
+        "status": "running",
+        "seconds": 4.4289990910328925e-06,
+        "usd": 0.0,
+        "reason": "running"
+      }
+    ],
+    [
+      1137,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 1,
+        "status": "running",
+        "seconds": 2.849003067240119e-06,
+        "usd": 0.0,
+        "reason": "running"
+      }
+    ],
+    [
+      1138,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 2,
+        "status": "running",
+        "seconds": 2.5759945856407285e-06,
+        "usd": 0.0,
+        "reason": "running"
+      }
+    ],
+    [
+      1138,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 3,
+        "status": "running",
+        "seconds": 2.4040054995566607e-06,
+        "usd": 0.0,
+        "reason": "running"
+      }
+    ],
+    [
+      1138,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 4,
+        "status": "running",
+        "seconds": 2.125001628883183e-06,
+        "usd": 0.0,
+        "reason": "running"
+      }
+    ],
+    [
+      1138,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 5,
+        "status": "running",
+        "seconds": 2.787004632409662e-06,
+        "usd": 0.0,
+        "reason": "running"
+      }
+    ],
+    [
+      1138,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 6,
+        "status": "running",
+        "seconds": 2.6080015231855214e-06,
+        "usd": 0.0,
+        "reason": "running"
+      }
+    ],
+    [
+      1139,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 7,
+        "status": "running",
+        "seconds": 2.1939995349384844e-06,
+        "usd": 0.0,
+        "reason": "running"
+      }
+    ],
+    [
+      1533,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 6,
+        "status": "target",
+        "seconds": 0.3975641090000863,
+        "usd": 0.01122,
+        "reason": "target"
+      }
+    ],
+    [
+      1698,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 0,
+        "status": "target",
+        "seconds": 0.563756942996406,
+        "usd": 0.0123948,
+        "reason": "target"
+      }
+    ],
+    [
+      1751,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 7,
+        "status": "target",
+        "seconds": 0.6154464569990523,
+        "usd": 0.012530399999999999,
+        "reason": "target"
+      }
+    ],
+    [
+      1846,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 5,
+        "status": "target",
+        "seconds": 0.7100840380007867,
+        "usd": 0.012530399999999999,
+        "reason": "target"
+      }
+    ],
+    [
+      2128,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 1,
+        "status": "target",
+        "seconds": 0.7913715840040823,
+        "usd": 0.002180208,
+        "reason": "target"
+      }
+    ],
+    [
+      2129,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 3,
+        "status": "target",
+        "seconds": 0.853838237002492,
+        "usd": 0.012403200000000001,
+        "reason": "target"
+      }
+    ],
+    [
+      2129,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 4,
+        "status": "target",
+        "seconds": 0.9141047160010203,
+        "usd": 0.002445408,
+        "reason": "target"
+      }
+    ],
+    [
+      2130,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 2,
+        "status": "target",
+        "seconds": 0.9941185539937578,
+        "usd": 0.012406799999999999,
+        "reason": "target"
+      }
+    ],
+    [
+      2617,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 6,
+        "status": "red",
+        "seconds": 1.481905922999431,
+        "usd": 0.01122,
+        "reason": "failed",
+        "diagnostic": "Target test still failed",
+        "failure_class": "wrong_fix"
+      }
+    ],
+    [
+      2788,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 7,
+        "status": "suite",
+        "seconds": 1.6535786159947747,
+        "usd": 0.012530399999999999,
+        "reason": "suite"
+      }
+    ],
+    [
+      2878,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 0,
+        "status": "suite",
+        "seconds": 1.744459759000165,
+        "usd": 0.0123948,
+        "reason": "suite"
+      }
+    ],
+    [
+      2962,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 5,
+        "status": "suite",
+        "seconds": 1.826831325000967,
+        "usd": 0.012530399999999999,
+        "reason": "suite"
+      }
+    ],
+    [
+      3036,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 1,
+        "status": "suite",
+        "seconds": 1.8990778120059986,
+        "usd": 0.002180208,
+        "reason": "suite"
+      }
+    ],
+    [
+      3130,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 3,
+        "status": "suite",
+        "seconds": 1.9939238139995723,
+        "usd": 0.012403200000000001,
+        "reason": "suite"
+      }
+    ],
+    [
+      3363,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 4,
+        "status": "suite",
+        "seconds": 2.2135252399966703,
+        "usd": 0.002445408,
+        "reason": "suite"
+      }
+    ],
+    [
+      3372,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 2,
+        "status": "suite",
+        "seconds": 2.2395912219944876,
+        "usd": 0.012406799999999999,
+        "reason": "suite"
+      }
+    ],
+    [
+      6119,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 7,
+        "status": "green",
+        "seconds": 4.985166772996308,
+        "usd": 0.012530399999999999,
+        "reason": "passed"
+      }
+    ],
+    [
+      6243,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 4,
+        "status": "cancelled",
+        "seconds": 5.109856782997667,
+        "usd": 0.002445408,
+        "reason": "cancelled"
+      }
+    ],
+    [
+      6254,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 5,
+        "status": "cancelled",
+        "seconds": 5.120669246003672,
+        "usd": 0.012530399999999999,
+        "reason": "cancelled"
+      }
+    ],
+    [
+      6261,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 2,
+        "status": "cancelled",
+        "seconds": 5.1269543309972505,
+        "usd": 0.012406799999999999,
+        "reason": "cancelled"
+      }
+    ],
+    [
+      6265,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 1,
+        "status": "cancelled",
+        "seconds": 5.12925040400296,
+        "usd": 0.002180208,
+        "reason": "cancelled"
+      }
+    ],
+    [
+      6268,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 0,
+        "status": "cancelled",
+        "seconds": 5.1316813320008805,
+        "usd": 0.0123948,
+        "reason": "cancelled"
+      }
+    ],
+    [
+      6268,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 3,
+        "status": "cancelled",
+        "seconds": 5.132978825000464,
+        "usd": 0.012403200000000001,
+        "reason": "cancelled"
+      }
+    ],
+    [
+      6269,
+      {
+        "type": "result",
+        "mode": "race",
+        "fixed": true,
+        "seconds": 6.116055489001155,
+        "usd_total": 0.078111216,
+        "failure": null,
+        "winner": 7,
+        "winning_round": 1,
+        "model_sent": "deepseek-v4p1-flash-1017-ultrafast",
+        "passed_tests": 441
+      }
+    ],
+    [
+      6269,
+      {
+        "type": "patch",
+        "mode": "race",
+        "patch": "FILE: boltons/setutils.py\n<<<<<<< SEARCH\n    def _get_real_index(self, index):\n        if index < 0:\n            index += len(self)\n        if not self.dead_indices:\n=======\n    def _get_real_index(self, index):\n        if index < 0:\n            index += len(self)\n            if index < 0:\n                raise IndexError('IndexedSet index out of range')\n        if not self.dead_indices:\n>>>>>>> REPLACE\nFILE: boltons/setutils.py\n<<<<<<< SEARCH\n        else:\n            iter_slice = self.iter_slice(start, stop, step)\n            return self.from_iterable(iter_slice)\n        if index < 0:\n            index += len(self)\n        real_index = self._get_real_index(index)\n=======\n        else:\n            iter_slice = self.iter_slice(start, stop, step)\n            return self.from_iterable(iter_slice)\n        real_index = self._get_real_index(index)\n>>>>>>> REPLACE\nFILE: boltons/setutils.py\n<<<<<<< SEARCH\n    def pop(self, index=None):\n        \"pop(index) -> remove the item at a given index (-1 by default)\"\n        item_index_map = self.item_index_map\n        len_self = len(item_index_map)\n        if index is None or index == -1 or index == len_self - 1:\n=======\n    def pop(self, index=None):\n        \"pop(index) -> remove the item at a given index (-1 by default)\"\n        item_index_map = self.item_index_map\n        len_self = len(item_index_map)\n        if index is None:\n            if not len_self:\n                raise IndexError('pop from empty IndexedSet')\n            index = -1\n        if index < 0:\n            index += len_self\n        if not 0 <= index < len_self:\n            raise IndexError('pop index out of range')\n        if index == len_self - 1:\n>>>>>>> REPLACE\n",
+        "passed_tests": 441,
+        "lines": [
+          {
+            "type": "file",
+            "text": "boltons/setutils.py"
+          },
+          {
+            "type": "meta",
+            "text": "@@ -2,3 +2,5 @@"
+          },
+          {
+            "type": "context",
+            "text": "        if index < 0:",
+            "oldNumber": 2,
+            "newNumber": 2
+          },
+          {
+            "type": "context",
+            "text": "            index += len(self)",
+            "oldNumber": 3,
+            "newNumber": 3
+          },
+          {
+            "type": "add",
+            "text": "            if index < 0:",
+            "newNumber": 4
+          },
+          {
+            "type": "add",
+            "text": "                raise IndexError('IndexedSet index out of range')",
+            "newNumber": 5
+          },
+          {
+            "type": "context",
+            "text": "        if not self.dead_indices:",
+            "oldNumber": 4,
+            "newNumber": 6
+          },
+          {
+            "type": "file",
+            "text": "boltons/setutils.py"
+          },
+          {
+            "type": "meta",
+            "text": "@@ -2,5 +2,3 @@"
+          },
+          {
+            "type": "context",
+            "text": "            iter_slice = self.iter_slice(start, stop, step)",
+            "oldNumber": 2,
+            "newNumber": 2
+          },
+          {
+            "type": "context",
+            "text": "            return self.from_iterable(iter_slice)",
+            "oldNumber": 3,
+            "newNumber": 3
+          },
+          {
+            "type": "remove",
+            "text": "        if index < 0:",
+            "oldNumber": 4
+          },
+          {
+            "type": "remove",
+            "text": "            index += len(self)",
+            "oldNumber": 5
+          },
+          {
+            "type": "context",
+            "text": "        real_index = self._get_real_index(index)",
+            "oldNumber": 6,
+            "newNumber": 4
+          },
+          {
+            "type": "file",
+            "text": "boltons/setutils.py"
+          },
+          {
+            "type": "meta",
+            "text": "@@ -3,3 +3,11 @@"
+          },
+          {
+            "type": "context",
+            "text": "        item_index_map = self.item_index_map",
+            "oldNumber": 3,
+            "newNumber": 3
+          },
+          {
+            "type": "context",
+            "text": "        len_self = len(item_index_map)",
+            "oldNumber": 4,
+            "newNumber": 4
+          },
+          {
+            "type": "remove",
+            "text": "        if index is None or index == -1 or index == len_self - 1:",
+            "oldNumber": 5
+          },
+          {
+            "type": "add",
+            "text": "        if index is None:",
+            "newNumber": 5
+          },
+          {
+            "type": "add",
+            "text": "            if not len_self:",
+            "newNumber": 6
+          },
+          {
+            "type": "add",
+            "text": "                raise IndexError('pop from empty IndexedSet')",
+            "newNumber": 7
+          },
+          {
+            "type": "add",
+            "text": "            index = -1",
+            "newNumber": 8
+          },
+          {
+            "type": "add",
+            "text": "        if index < 0:",
+            "newNumber": 9
+          },
+          {
+            "type": "add",
+            "text": "            index += len_self",
+            "newNumber": 10
+          },
+          {
+            "type": "add",
+            "text": "        if not 0 <= index < len_self:",
+            "newNumber": 11
+          },
+          {
+            "type": "add",
+            "text": "            raise IndexError('pop index out of range')",
+            "newNumber": 12
+          },
+          {
+            "type": "add",
+            "text": "        if index == len_self - 1:",
+            "newNumber": 13
+          }
+        ]
+      }
+    ],
+    [
+      7816,
+      {
+        "type": "lane",
+        "mode": "auto",
+        "round": 1,
+        "index": 0,
+        "status": "red",
+        "seconds": 6.691129336999438,
+        "usd": 0.014011,
+        "reason": "failed",
+        "diagnostic": "Patch did not apply",
+        "failure_class": "bad_edit"
+      }
+    ],
+    [
+      7816,
+      {
+        "type": "lane",
+        "mode": "auto",
+        "round": 1,
+        "index": 1,
+        "status": "running",
+        "seconds": 3.654997271951288e-06,
+        "usd": 0.0,
+        "reason": "running"
+      }
+    ],
+    [
+      17652,
+      {
+        "type": "lane",
+        "mode": "auto",
+        "round": 1,
+        "index": 1,
+        "status": "red",
+        "seconds": 9.836512884001422,
+        "usd": 0.00238575,
+        "reason": "failed",
+        "failure_class": "bad_edit"
+      }
+    ],
+    [
+      17652,
+      {
+        "type": "lane",
+        "mode": "auto",
+        "round": 1,
+        "index": 2,
+        "status": "running",
+        "seconds": 2.736000169534236e-06,
+        "usd": 0.0,
+        "reason": "running"
+      }
+    ],
+    [
+      26008,
+      {
+        "type": "lane",
+        "mode": "auto",
+        "round": 1,
+        "index": 2,
+        "status": "red",
+        "seconds": 8.353865044002305,
+        "usd": 0.015350199999999998,
+        "reason": "failed",
+        "diagnostic": "Patch did not apply",
+        "failure_class": "bad_edit"
+      }
+    ],
+    [
+      26008,
+      {
+        "type": "lane",
+        "mode": "auto",
+        "round": 1,
+        "index": 3,
+        "status": "running",
+        "seconds": 4.487003025133163e-06,
+        "usd": 0.0,
+        "reason": "running"
+      }
+    ],
+    [
+      61819,
+      {
+        "type": "lane",
+        "mode": "auto",
+        "round": 1,
+        "index": 3,
+        "status": "red",
+        "seconds": 35.8114823299984,
+        "usd": 0.03493399999999999,
+        "reason": "failed",
+        "failure_class": "bad_edit"
+      }
+    ],
+    [
+      61819,
+      {
+        "type": "lane",
+        "mode": "auto",
+        "round": 1,
+        "index": 4,
+        "status": "running",
+        "seconds": 2.5510016712360084e-06,
+        "usd": 0.0,
+        "reason": "running"
+      }
+    ],
+    [
+      66975,
+      {
+        "type": "lane",
+        "mode": "auto",
+        "round": 1,
+        "index": 4,
+        "status": "red",
+        "seconds": 5.154285457996593,
+        "usd": 0.00441492,
+        "reason": "failed",
+        "diagnostic": "Patch did not apply",
+        "failure_class": "bad_edit"
+      }
+    ],
+    [
+      66975,
+      {
+        "type": "lane",
+        "mode": "auto",
+        "round": 1,
+        "index": 5,
+        "status": "running",
+        "seconds": 3.7099962355569005e-06,
+        "usd": 0.0,
+        "reason": "running"
+      }
+    ],
+    [
+      74296,
+      {
+        "type": "lane",
+        "mode": "auto",
+        "round": 1,
+        "index": 5,
+        "status": "target",
+        "seconds": 7.320550465999986,
+        "usd": 0.00538192,
+        "reason": "target"
+      }
+    ],
+    [
+      75908,
+      {
+        "type": "lane",
+        "mode": "auto",
+        "round": 1,
+        "index": 5,
+        "status": "suite",
+        "seconds": 8.933017818002554,
+        "usd": 0.00538192,
+        "reason": "suite"
+      }
+    ],
+    [
+      80450,
+      {
+        "type": "lane",
+        "mode": "auto",
+        "round": 1,
+        "index": 5,
+        "status": "green",
+        "seconds": 13.472765307997179,
+        "usd": 0.00538192,
+        "reason": "passed"
+      }
+    ],
+    [
+      80450,
+      {
+        "type": "result",
+        "mode": "auto",
+        "fixed": true,
+        "seconds": 80.43164525400061,
+        "usd_total": 0.07647778999999999,
+        "failure": null,
+        "winner": 5,
+        "winning_round": 1,
+        "passed_tests": 441
+      }
+    ]
+  ]
+}

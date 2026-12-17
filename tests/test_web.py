@@ -1,4 +1,5 @@
 import asyncio
+import datetime
 import json
 from pathlib import Path
 from typing import Any
@@ -405,6 +406,72 @@ def test_demo_boltons_fixture() -> None:
         passed = event.get("passed_tests")
         assert isinstance(passed, int) and not isinstance(passed, bool)
         assert passed > 0
+
+
+def test_demo_featured_fixture() -> None:
+    path = (
+        Path(__file__).resolve().parent.parent
+        / "static"
+        / "demo-featured.json"
+    )
+    data = json.loads(path.read_text())
+
+    recorded_on = data["recorded_on"]
+    assert datetime.date.fromisoformat(recorded_on).isoformat() == recorded_on
+    assert isinstance(data["label"], str) and data["label"].strip()
+    assert isinstance(data["test"], str) and data["test"].strip()
+
+    frames = data["frames"]
+    timestamps = [ms for ms, _ in frames]
+    assert timestamps == sorted(timestamps)
+    assert all(ms >= 0 for ms in timestamps)
+    events = [event for _, event in frames]
+
+    def index_of(predicate: Any) -> int:
+        for i, event in enumerate(events):
+            if predicate(event):
+                return i
+        raise AssertionError("expected event not found")
+
+    race_ready = index_of(
+        lambda e: e.get("type") == "stage"
+        and e.get("mode") == "race"
+        and e.get("stage") == "ready"
+    )
+    race_fixed = index_of(
+        lambda e: e.get("type") == "result"
+        and e.get("mode") == "race"
+        and e.get("fixed") is True
+    )
+    auto_fixed = index_of(
+        lambda e: e.get("type") == "result"
+        and e.get("mode") == "auto"
+        and e.get("fixed") is True
+    )
+    assert race_ready < race_fixed
+
+    race_result = events[race_fixed]
+    auto_result = events[auto_fixed]
+    assert auto_result["seconds"] > race_result["seconds"]
+    assert race_result["model_sent"] == models.RACE_MODEL.rsplit("/", 1)[-1]
+
+    patch_events = [e for e in events if e.get("type") == "patch"]
+    assert patch_events
+    line_types = {
+        row.get("type")
+        for event in patch_events
+        for row in event.get("lines", [])
+    }
+    assert "context" in line_types
+    assert "add" in line_types
+    assert "remove" in line_types
+
+    race_statuses = {
+        e.get("status")
+        for e in events
+        if e.get("type") == "lane" and e.get("mode") == "race"
+    }
+    assert {"green", "red", "cancelled"} <= race_statuses
 
 
 def test_patch_event_unified_context_and_changed_spans() -> None:

@@ -33,7 +33,7 @@
   function click(id) { var el = $(id); if (el && !el.disabled) el.click(); }
   var commands = [
     ["Start race", "start-btn", function () { click("start-btn"); }],
-    ["Replay Boltons", "replay-btn", function () { click("replay-btn"); }],
+    ["Replay recorded race", "replay-btn", function () { click("replay-btn"); }],
     ["Cancel race", "cancel-btn", function () { click("cancel-btn"); }],
     ["Switch theme", null, toggleTheme],
     ["Copy patch", "copy-patch", function () { click("copy-patch"); }],
