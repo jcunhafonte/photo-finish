@@ -229,7 +229,20 @@ main {
 
 @media (max-width: 480px) {
   .hero__stats {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .hero__stat {
+    padding: 14px 12px 12px;
+  }
+
+  .hero__value {
+    font-size: 1.5rem;
+  }
+
+  .hero__label {
+    font-size: 0.7rem;
   }
 }
 
@@ -612,8 +625,13 @@ tbody tr:hover {
     gap: 20px;
   }
 
+  main > * {
+    min-width: 0;
+  }
+
   .panel {
     padding: 18px 14px;
+    min-width: 0;
   }
 
   .panel--collapsible {
@@ -621,11 +639,24 @@ tbody tr:hover {
   }
 
   .panel--collapsible > summary {
-    padding: 16px 48px 16px 14px;
+    padding: 14px 44px 14px 14px;
   }
 
   .panel__body {
-    padding: 16px 14px 18px;
+    padding: 14px 12px 16px;
+  }
+
+  h2,
+  .panel__title {
+    font-size: 1.15rem;
+  }
+
+  .panel__head {
+    margin-bottom: 8px;
+  }
+
+  .panel__note {
+    margin-bottom: 12px;
   }
 
   table {

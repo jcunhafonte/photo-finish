@@ -13,7 +13,7 @@
 .lane[data-focus="true"]{animation:finish-camera .58s cubic-bezier(.2,.7,.25,1) both;z-index:1;transform-origin:left center}
 @keyframes finish-camera{0%,100%{transform:scale(1)}40%{transform:scale(1.02,1.035)}}
 .lane[data-focus="true"] .lane-track::after{animation:finish-exposure .55s ease-out both}
-@keyframes finish-exposure{0%{box-shadow:0 0 24px 8px var(--accent)}100%{box-shadow:none}}
+@keyframes finish-exposure{0%{box-shadow:0 0 10px 2px color-mix(in srgb,var(--accent) 40%,transparent)}100%{box-shadow:none}}
 .lane.status-red .lane-fill::before{animation:runner-stumble .35s ease-out}
 @keyframes runner-stumble{0%{transform:scale(1);opacity:1}40%{transform:translateX(3px) scale(1.15,.62)}100%{transform:scale(.78);opacity:.62}}
 .lane-reason{font-size:11px}
@@ -74,3 +74,10 @@ html[data-palette="yellow"] .lane[data-winner] .lane-fill::before{background:var
 html[data-palette="yellow"][data-theme="light"] .race-board[data-verified] #race-clock{color:var(--text-primary)}
 html[data-palette="yellow"][data-theme="light"] .race-board[data-verified] #race-clock-digits{background:linear-gradient(transparent 72%,var(--accent-fill) 72%,var(--accent-fill) 96%,transparent 96%);box-decoration-break:clone}
 html[data-palette="yellow"][data-theme="light"] .race-board[data-verified] .lane-track::after{background:var(--accent-fill);border:1px solid var(--text-primary);opacity:1}
+html[data-palette="yellow"][data-theme="light"] .race-board[data-verified] .lane[data-winner] .lane-track::after{--finish-strip-width:6px;--finish-check-size:6px;width:var(--finish-strip-width);border:0;background:repeating-conic-gradient(var(--accent-fill) 0 25%,var(--surface) 0 50%) 0 0/var(--finish-check-size) var(--finish-check-size);opacity:1}
+#judge-toggle{display:inline-flex;align-items:center;align-self:center;gap:4px;flex:none;min-height:26px;padding:0 8px;font:650 10px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:transparent;border:1px solid var(--control-border);border-radius:var(--radius-control);cursor:pointer}
+#judge-toggle[aria-pressed="true"]{color:var(--ink);border-color:var(--ink);background:var(--surface-raised)}
+.judge-caption{display:block;margin:4px 0 0;font:11px/1.3 var(--mono);color:var(--muted);white-space:normal;overflow-wrap:anywhere}
+.judge-caption[hidden]{display:none}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.race-board[data-verified] .lane[data-winner] .lane-track::after{--finish-strip-width:6px;--finish-check-size:6px;width:var(--finish-strip-width);border:0;background:repeating-conic-gradient(var(--text-primary) 0 25%,var(--surface) 0 50%) 0 0/var(--finish-check-size) var(--finish-check-size);opacity:1}

@@ -17,6 +17,22 @@ Recorded 2026-12-17 UTC via the actual server `/run` SSE. Ten public-fixture att
 
 Total modeled cost $1.718054. Race verified 10/10; Auto verified 8/10. Median 1.82x across the 8 paired fixes, min 1.30x, overall max 16.12x.
 
+## Default replay
+
+`?demo=` (the default Replay button) and Present now play a new Boltons capture recorded 2026-12-17 UTC via the actual server `/run` SSE. It is the L1 first verified candidate: 6.843s race vs 32.976s Auto, 4.82×, +4/-0, 441 passed, three failed and four cancelled, with 22 timestamped snapshots across all eight lanes and a genuine exception excerpt. No held-out checks were run on this recording; it is illustrative, not a benchmark.
+
+This capture comes from a separate three-attempt selection run, not the ten attempts above:
+
+| attempt | race seconds | Auto seconds | speedup | combined modeled USD | snapshots | excerpt |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 9.263 | 44.245 | 4.78 | 0.071272 | 24 | no (formatter initially missed pytest padding) |
+| 2 | 6.974 | 15.164 | 2.17 | 0.024760 | 20 | yes |
+| 3 (selected) | 6.843 | 32.976 | 4.82 | 0.049206 | 22 | yes |
+
+Combined modeled cost $0.145238. The original ten-attempt median of 1.82× is unchanged.
+
+Explicit `?demo=featured` still plays the 13.15× boltons-d0a284f capture; `?demo=streaming` and `?demo=boltons` are unchanged. Captions are optional in normal mode and always shown in Present.
+
 ## Featured replay
 
 `?demo=featured` selects **boltons-d0a284f** at 13.15x: the highest speedup that met both failed and cancelled states with a substantial diff (L8, 441 passing tests, +11/-3, 1 failed and 6 cancelled). Auto verified on attempt six after five failed attempts, which explains its long tail. Its replay still displays the entire 80 s original comparison.

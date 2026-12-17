@@ -2,13 +2,14 @@
   const $ = id => document.getElementById(id);
   const replay = $('replay-btn'), start = $('start-btn'), cancel = $('cancel-btn');
   const RECORDINGS = {
+    judges: { path: '/static/demo-judges.json' },
     featured: { path: '/static/demo-featured.json' },
     boltons: { path: '/static/demo-boltons.json', label: 'BOLTONS' },
     streaming: { path: '/static/demo-streaming.json' },
   };
   const demo = new URLSearchParams(location.search).get('demo');
-  const autoplay = demo === '' || demo === 'featured' || demo === 'boltons' || demo === 'streaming';
-  const selected = demo === 'boltons' ? 'boltons' : demo === 'streaming' ? 'streaming' : 'featured';
+  const autoplay = demo === '' || demo === 'judges' || demo === 'featured' || demo === 'boltons' || demo === 'streaming';
+  const selected = demo === 'featured' ? 'featured' : demo === 'boltons' ? 'boltons' : demo === 'streaming' ? 'streaming' : 'judges';
   let controller;
   function wait(ms, signal) {
     return new Promise((resolve, reject) => {
@@ -33,8 +34,11 @@
     try {
       const response = await fetch(recording.path, { signal });
       if (!response.ok) throw new Error('Replay unavailable');
-      const { test, excerpt, frames, label, recorded_on } = await response.json();
+      const data = await response.json();
       signal.throwIfAborted();
+      const { test, frames, label, recorded_on } = data;
+      const raceReady = frames.find(([, event]) => event.type === 'stage' && event.mode === 'race' && event.stage === 'ready')?.[1];
+      const excerpt = raceReady?.excerpt ?? data.excerpt;
       dispatchPhotoFinish('photo-finish:start', {
         replay: true, test, excerpt,
         recordingLabel: label ?? recording.label,

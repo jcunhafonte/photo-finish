@@ -137,6 +137,14 @@ def trim_tb(out):
     if m: s = s[:m.start()]
     return s.strip()[-TB:]
 
+def _repro_excerpt(out):
+    canonical = "Failed: DID NOT RAISE <class 'IndexError'>"
+    pat = re.compile(r"^E? +" + re.escape(canonical) + r"$")
+    for line in out.splitlines():
+        if pat.match(line):
+            return canonical
+    return None
+
 def safe_test_file(root, rel):
     root = Path(root).resolve()
     raw = root / rel
@@ -428,7 +436,13 @@ async def run_repair(args, emit=None):
                     if not key:
                         failure, failure_class = "setup: FIREWORKS_NEXUS_API_KEY not set", "infra"
                     else:
-                        if emit: emit({"type": "stage", "stage": "ready"})
+                        if emit:
+                            stage = {"type": "stage", "stage": "ready"}
+                            if args.mode == "race" and getattr(args, "stream_code", False):
+                                excerpt = _repro_excerpt(out)
+                                if excerpt:
+                                    stage["excerpt"] = excerpt
+                            emit(stage)
                         async with httpx.AsyncClient(
                             base_url="https://api.fireworks.ai/inference/v1/",
                             headers={"Authorization": f"Bearer {key}"},

@@ -1,0 +1,809 @@
+{
+  "recorded_on": "2026-12-17",
+  "label": "boltons-d0a284f",
+  "test": "tests/test_setutils.py::test_iset_scalar_index_bounds",
+  "frames": [
+    [
+      22,
+      {
+        "type": "stage",
+        "mode": "race",
+        "stage": "reproduce"
+      }
+    ],
+    [
+      22,
+      {
+        "type": "stage",
+        "mode": "auto",
+        "stage": "reproduce"
+      }
+    ],
+    [
+      1125,
+      {
+        "type": "stage",
+        "mode": "race",
+        "stage": "ready",
+        "excerpt": "Failed: DID NOT RAISE <class 'IndexError'>"
+      }
+    ],
+    [
+      1125,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 0,
+        "status": "running",
+        "seconds": 5.708003300242126e-06,
+        "usd": 0.0,
+        "reason": "running"
+      }
+    ],
+    [
+      1133,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 1,
+        "status": "running",
+        "seconds": 3.982997441198677e-06,
+        "usd": 0.0,
+        "reason": "running"
+      }
+    ],
+    [
+      1134,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 2,
+        "status": "running",
+        "seconds": 2.934997610282153e-06,
+        "usd": 0.0,
+        "reason": "running"
+      }
+    ],
+    [
+      1134,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 3,
+        "status": "running",
+        "seconds": 2.510001650080085e-06,
+        "usd": 0.0,
+        "reason": "running"
+      }
+    ],
+    [
+      1135,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 4,
+        "status": "running",
+        "seconds": 2.6560010155662894e-06,
+        "usd": 0.0,
+        "reason": "running"
+      }
+    ],
+    [
+      1135,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 5,
+        "status": "running",
+        "seconds": 2.3379980120807886e-06,
+        "usd": 0.0,
+        "reason": "running"
+      }
+    ],
+    [
+      1135,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 6,
+        "status": "running",
+        "seconds": 3.820998244918883e-06,
+        "usd": 0.0,
+        "reason": "running"
+      }
+    ],
+    [
+      1135,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 7,
+        "status": "running",
+        "seconds": 2.443004632368684e-06,
+        "usd": 0.0,
+        "reason": "running"
+      }
+    ],
+    [
+      1135,
+      {
+        "type": "stage",
+        "mode": "auto",
+        "stage": "ready"
+      }
+    ],
+    [
+      1135,
+      {
+        "type": "lane",
+        "mode": "auto",
+        "round": 1,
+        "index": 0,
+        "status": "running",
+        "seconds": 4.615998477675021e-06,
+        "usd": 0.0,
+        "reason": "running"
+      }
+    ],
+    [
+      1349,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 3,
+        "seconds": 0.22835929999564542,
+        "text": "FILE: boltons/setutils.py\n<<<<<<< SEARCH\n    def _get_real_index(self, index):\n        if index < 0:\n            index += len"
+      }
+    ],
+    [
+      1409,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 1,
+        "seconds": 0.2891797900010715,
+        "text": "FILE: boltons/setutils.py\n<<<<<<< SEARCH\n    def _get_real"
+      }
+    ],
+    [
+      1418,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 6,
+        "seconds": 0.29552909399353666,
+        "text": "FILE: boltons/setutils.py\n<<<<<<< SEARCH\n        if index "
+      }
+    ],
+    [
+      1439,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 5,
+        "seconds": 0.31803231999947457,
+        "text": "FILE: boltons/setutils.py\n<<<<<<< SEARCH\n        if index < 0:\n            index += len(self)\n        real_index = self._get_real_index(index)\n       "
+      }
+    ],
+    [
+      1456,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 3,
+        "seconds": 0.3356554199999664,
+        "text": "FILE: boltons/setutils.py\n<<<<<<< SEARCH\n    def _get_real_index(self, index):\n        if index < 0:\n            index += len(self)\n        if not self.dead_indices:\n            return index\n=======\n    def _get_real_index(self, index):\n        if index < 0:\n            index += len(self)\n        if index < 0 or index >= len(self):\n            raise IndexError('IndexedSet index out of range')\n        if not self.dead_indices:\n            return index\n>>>>>>> REPLACE"
+      }
+    ],
+    [
+      1514,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 1,
+        "seconds": 0.39461115100129973,
+        "text": "FILE: boltons/setutils.py\n<<<<<<< SEARCH\n    def _get_real_index(self, index):\n        if index < 0:\n            index += len(self)\n        if not self.dead_indices:\n            return index\n=======\n    def _get_real_index(self, index):\n        if not self.dead_indices:\n            return index\n>>>>>>> REPLACE"
+      }
+    ],
+    [
+      1518,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 2,
+        "seconds": 0.3982909269980155,
+        "text": "FILE: boltons/setutils.py\n<<<<<<< SEARCH\n        if index < 0:\n            index += len(self)"
+      }
+    ],
+    [
+      1521,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 6,
+        "seconds": 0.3976612459955504,
+        "text": "FILE: boltons/setutils.py\n<<<<<<< SEARCH\n        if index < 0:\n            index += len(self)\n        real_index = self._get_real_index(index)\n        try:\n            ret = self.item_list[real_index]\n        except IndexError:\n            raise IndexError('IndexedSet index out of range')\n        return ret\n\n    def pop(self, index=None):\n        \"pop(index) -> remove the item at a given index (-1 by default)\"\n        item_index_map = self.item_index_map\n        len_self = le"
+      }
+    ],
+    [
+      1538,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 4,
+        "seconds": 0.41779857099754736,
+        "text": "FILE: boltons/setutils.py\n<<<<<<< SEARCH\n        if index < 0:\n            index += len(self)\n       "
+      }
+    ],
+    [
+      1547,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 5,
+        "seconds": 0.42673803200159455,
+        "text": "FILE: boltons/setutils.py\n<<<<<<< SEARCH\n        if index < 0:\n            index += len(self)\n        real_index = self._get_real_index(index)\n        try:\n            ret = self.item_list[real_index]\n        except IndexError:\n            raise IndexError('IndexedSet index out of range')\n        return ret\n=======\n        if index < 0:\n            index += len(self)\n        if index < 0 or index >= len(self):\n            raise IndexError('IndexedSet index out of range')\n    "
+      }
+    ],
+    [
+      1588,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 7,
+        "seconds": 0.4652749410015531,
+        "text": "FILE: boltons/setutils.py\n<<<<<<< SEARCH\n        if"
+      }
+    ],
+    [
+      1658,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 5,
+        "seconds": 0.4801064139974187,
+        "text": "FILE: boltons/setutils.py\n<<<<<<< SEARCH\n        if index < 0:\n            index += len(self)\n        real_index = self._get_real_index(index)\n        try:\n            ret = self.item_list[real_index]\n        except IndexError:\n            raise IndexError('IndexedSet index out of range')\n        return ret\n=======\n        if index < 0:\n            index += len(self)\n        if index < 0 or index >= len(self):\n            raise IndexError('IndexedSet index out of range')\n    ",
+        "hypothesis": "Guard negative index"
+      }
+    ],
+    [
+      1659,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 5,
+        "status": "target",
+        "seconds": 0.5345920409963583,
+        "usd": 0.002254608,
+        "reason": "target"
+      }
+    ],
+    [
+      1659,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 2,
+        "seconds": 0.5367268769987277,
+        "text": "FILE: boltons/setutils.py\n<<<<<<< SEARCH\n        if index < 0:\n            index += len(self)\n        real_index = self._get_real_index(index)\n        try:\n            ret = self.item_list[real_index]\n        except IndexError:\n            raise IndexError('IndexedSet index out of range')\n        return ret\n=======\n        if index < 0:\n            index += len(self)\n        if index < 0 or index >= len(self):\n            raise IndexError('IndexedSet index out of range')\n    "
+      }
+    ],
+    [
+      1659,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 4,
+        "seconds": 0.5365421440001228,
+        "text": "FILE: boltons/setutils.py\n<<<<<<< SEARCH\n        if index < 0:\n            index += len(self)\n        real_index = self._get_real_index(index)\n        try:\n            ret = self.item_list[real_index]\n        except IndexError:\n            raise IndexError('IndexedSet index out of range')\n        return ret\n\n    def pop(self, index=None):\n        \"pop(index) -> remove the item at a given index (-1 by default)\"\n        item_index_map = self.item_index_map\n        len_self = le"
+      }
+    ],
+    [
+      1659,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 0,
+        "seconds": 0.5399484700028552,
+        "text": "FILE: boltons/setutils.py\n<<<<<<< SEARCH\n        if index < 0:\n            index += len(self)\n        real_index ="
+      }
+    ],
+    [
+      1678,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 7,
+        "seconds": 0.5396347479982069,
+        "text": "FILE: boltons/setutils.py\n<<<<<<< SEARCH\n        if index < 0:\n            index += len(self)\n        real_index = self._get_real_index(index)\n        try:\n            ret = self.item_list[real_index]\n        except IndexError:\n            raise IndexError('IndexedSet index out of range')\n        return ret\n=======\n        len_self = len(self)\n        if index < 0:\n            index += len_self\n        if index < 0 or index >= len_self:\n            raise IndexError('IndexedSe"
+      }
+    ],
+    [
+      1678,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 7,
+        "status": "red",
+        "seconds": 0.5512691070034634,
+        "usd": 0.001326048,
+        "reason": "failed",
+        "diagnostic": "Patch did not apply",
+        "failure_class": "bad_edit"
+      }
+    ],
+    [
+      1745,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 6,
+        "seconds": 0.5616342299981625,
+        "text": "FILE: boltons/setutils.py\n<<<<<<< SEARCH\n        if index < 0:\n            index += len(self)\n        real_index = self._get_real_index(index)\n        try:\n            ret = self.item_list[real_index]\n        except IndexError:\n            raise IndexError('IndexedSet index out of range')\n        return ret\n\n    def pop(self, index=None):\n        \"pop(index) -> remove the item at a given index (-1 by default)\"\n        item_index_map = self.item_index_map\n        len_self = le",
+        "hypothesis": "Guard negative index"
+      }
+    ],
+    [
+      1745,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 6,
+        "status": "target",
+        "seconds": 0.6191623919949052,
+        "usd": 0.003226848,
+        "reason": "target"
+      }
+    ],
+    [
+      1757,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 1,
+        "status": "red",
+        "seconds": 0.6359714040008839,
+        "usd": 0.0032316000000000003,
+        "reason": "failed",
+        "diagnostic": "Patch did not apply",
+        "failure_class": "bad_edit"
+      }
+    ],
+    [
+      1773,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 0,
+        "seconds": 0.6542972890019882,
+        "text": "FILE: boltons/setutils.py\n<<<<<<< SEARCH\n        if index < 0:\n            index += len(self)\n        real_index = self._get_real_index(index)\n        try:\n            ret = self.item_list[real_index]\n        except IndexError:\n            raise IndexError('IndexedSet index out of range')\n        return ret\n=======\n        if index < 0:\n            index += len(self)\n        if index < 0 or index >= len(self):\n            raise IndexError('IndexedSet index out of range')\n    "
+      }
+    ],
+    [
+      1863,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 3,
+        "seconds": 0.6636103830023785,
+        "text": "FILE: boltons/setutils.py\n<<<<<<< SEARCH\n    def _get_real_index(self, index):\n        if index < 0:\n            index += len(self)\n        if not self.dead_indices:\n            return index\n=======\n    def _get_real_index(self, index):\n        if index < 0:\n            index += len(self)\n        if index < 0 or index >= len(self):\n            raise IndexError('IndexedSet index out of range')\n        if not self.dead_indices:\n            return index\n>>>>>>> REPLACE",
+        "hypothesis": "Guard negative index"
+      }
+    ],
+    [
+      1863,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 3,
+        "status": "target",
+        "seconds": 0.7375394479968236,
+        "usd": 0.0031452,
+        "reason": "target"
+      }
+    ],
+    [
+      2164,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 0,
+        "seconds": 0.7443180100017344,
+        "text": "FILE: boltons/setutils.py\n<<<<<<< SEARCH\n        if index < 0:\n            index += len(self)\n        real_index = self._get_real_index(index)\n        try:\n            ret = self.item_list[real_index]\n        except IndexError:\n            raise IndexError('IndexedSet index out of range')\n        return ret\n=======\n        if index < 0:\n            index += len(self)\n        if index < 0 or index >= len(self):\n            raise IndexError('IndexedSet index out of range')\n    ",
+        "hypothesis": "Guard negative index"
+      }
+    ],
+    [
+      2164,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 0,
+        "status": "target",
+        "seconds": 0.834393003002333,
+        "usd": 0.0017664479999999999,
+        "reason": "target"
+      }
+    ],
+    [
+      2164,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 2,
+        "seconds": 0.8343655639982899,
+        "text": "FILE: boltons/setutils.py\n<<<<<<< SEARCH\n        if index < 0:\n            index += len(self)\n        real_index = self._get_real_index(index)\n        try:\n            ret = self.item_list[real_index]\n        except IndexError:\n            raise IndexError('IndexedSet index out of range')\n        return ret\n=======\n        if index < 0:\n            index += len(self)\n        if index < 0 or index >= len(self):\n            raise IndexError('IndexedSet index out of range')\n    ",
+        "hypothesis": "Guard negative index"
+      }
+    ],
+    [
+      2164,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 2,
+        "status": "target",
+        "seconds": 0.933101483999053,
+        "usd": 0.0019824,
+        "reason": "target"
+      }
+    ],
+    [
+      2164,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 4,
+        "seconds": 0.9335306810025941,
+        "text": "FILE: boltons/setutils.py\n<<<<<<< SEARCH\n        if index < 0:\n            index += len(self)\n        real_index = self._get_real_index(index)\n        try:\n            ret = self.item_list[real_index]\n        except IndexError:\n            raise IndexError('IndexedSet index out of range')\n        return ret\n\n    def pop(self, index=None):\n        \"pop(index) -> remove the item at a given index (-1 by default)\"\n        item_index_map = self.item_index_map\n        len_self = le",
+        "hypothesis": "Guard negative index"
+      }
+    ],
+    [
+      2164,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 4,
+        "status": "target",
+        "seconds": 1.041418494998652,
+        "usd": 0.0022752479999999997,
+        "reason": "target"
+      }
+    ],
+    [
+      2949,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 6,
+        "status": "suite",
+        "seconds": 1.8256086990004405,
+        "usd": 0.003226848,
+        "reason": "suite"
+      }
+    ],
+    [
+      3151,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 5,
+        "status": "suite",
+        "seconds": 2.024320226002601,
+        "usd": 0.002254608,
+        "reason": "suite"
+      }
+    ],
+    [
+      3211,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 0,
+        "status": "suite",
+        "seconds": 2.091202860006888,
+        "usd": 0.0017664479999999999,
+        "reason": "suite"
+      }
+    ],
+    [
+      3463,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 3,
+        "status": "red",
+        "seconds": 2.340549023996573,
+        "usd": 0.0031452,
+        "reason": "failed",
+        "diagnostic": "Target test still failed",
+        "failure_class": "wrong_fix"
+      }
+    ],
+    [
+      3560,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 2,
+        "status": "suite",
+        "seconds": 2.440090568001324,
+        "usd": 0.0019824,
+        "reason": "suite"
+      }
+    ],
+    [
+      3720,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 4,
+        "status": "suite",
+        "seconds": 2.598372164000466,
+        "usd": 0.0022752479999999997,
+        "reason": "suite"
+      }
+    ],
+    [
+      6845,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 0,
+        "status": "green",
+        "seconds": 5.726103469001828,
+        "usd": 0.0017664479999999999,
+        "reason": "passed"
+      }
+    ],
+    [
+      6891,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 6,
+        "status": "cancelled",
+        "seconds": 5.7689226739967125,
+        "usd": 0.003226848,
+        "reason": "cancelled"
+      }
+    ],
+    [
+      6932,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 5,
+        "status": "cancelled",
+        "seconds": 5.811764077996486,
+        "usd": 0.002254608,
+        "reason": "cancelled"
+      }
+    ],
+    [
+      6942,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 2,
+        "status": "cancelled",
+        "seconds": 5.822526399002527,
+        "usd": 0.0019824,
+        "reason": "cancelled"
+      }
+    ],
+    [
+      6954,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 4,
+        "status": "cancelled",
+        "seconds": 5.8309559780027485,
+        "usd": 0.0022752479999999997,
+        "reason": "cancelled"
+      }
+    ],
+    [
+      6954,
+      {
+        "type": "result",
+        "mode": "race",
+        "fixed": true,
+        "seconds": 6.842563613994571,
+        "usd_total": 0.0192084,
+        "failure": null,
+        "winner": 0,
+        "winning_round": 1,
+        "model_sent": "deepseek-v4p1-flash-1017-ultrafast",
+        "passed_tests": 441
+      }
+    ],
+    [
+      6954,
+      {
+        "type": "patch",
+        "mode": "race",
+        "patch": "FILE: boltons/setutils.py\n<<<<<<< SEARCH\n        if index < 0:\n            index += len(self)\n        real_index = self._get_real_index(index)\n        try:\n            ret = self.item_list[real_index]\n        except IndexError:\n            raise IndexError('IndexedSet index out of range')\n        return ret\n=======\n        if index < 0:\n            index += len(self)\n        if index < 0 or index >= len(self):\n            raise IndexError('IndexedSet index out of range')\n        real_index = self._get_real_index(index)\n        try:\n            ret = self.item_list[real_index]\n        except IndexError:\n            raise IndexError('IndexedSet index out of range')\n        return ret\n>>>>>>> REPLACE\nFILE: boltons/setutils.py\n<<<<<<< SEARCH\n        else:\n            real_index = self._get_real_index(index)\n            ret = self.item_list[real_index]\n            self.item_list[real_index] = _MISSING\n=======\n        elif index < 0 or index >= len_self:\n            raise IndexError('IndexedSet index out of range')\n        else:\n            real_index = self._get_real_index(index)\n            ret = self.item_list[real_index]\n            self.item_list[real_index] = _MISSING\n>>>>>>> REPLACE\n",
+        "passed_tests": 441,
+        "lines": [
+          {
+            "type": "file",
+            "text": "boltons/setutils.py"
+          },
+          {
+            "type": "meta",
+            "text": "@@ -1,4 +1,6 @@"
+          },
+          {
+            "type": "context",
+            "text": "        if index < 0:",
+            "oldNumber": 1,
+            "newNumber": 1
+          },
+          {
+            "type": "context",
+            "text": "            index += len(self)",
+            "oldNumber": 2,
+            "newNumber": 2
+          },
+          {
+            "type": "add",
+            "text": "        if index < 0 or index >= len(self):",
+            "newNumber": 3
+          },
+          {
+            "type": "add",
+            "text": "            raise IndexError('IndexedSet index out of range')",
+            "newNumber": 4
+          },
+          {
+            "type": "context",
+            "text": "        real_index = self._get_real_index(index)",
+            "oldNumber": 3,
+            "newNumber": 5
+          },
+          {
+            "type": "context",
+            "text": "        try:",
+            "oldNumber": 4,
+            "newNumber": 6
+          },
+          {
+            "type": "file",
+            "text": "boltons/setutils.py"
+          },
+          {
+            "type": "meta",
+            "text": "@@ -1,2 +1,4 @@"
+          },
+          {
+            "type": "add",
+            "text": "        elif index < 0 or index >= len_self:",
+            "newNumber": 1
+          },
+          {
+            "type": "add",
+            "text": "            raise IndexError('IndexedSet index out of range')",
+            "newNumber": 2
+          },
+          {
+            "type": "context",
+            "text": "        else:",
+            "oldNumber": 1,
+            "newNumber": 3
+          },
+          {
+            "type": "context",
+            "text": "            real_index = self._get_real_index(index)",
+            "oldNumber": 2,
+            "newNumber": 4
+          }
+        ]
+      }
+    ],
+    [
+      28466,
+      {
+        "type": "lane",
+        "mode": "auto",
+        "round": 1,
+        "index": 0,
+        "status": "target",
+        "seconds": 27.332957492995774,
+        "usd": 0.029997999999999997,
+        "reason": "target"
+      }
+    ],
+    [
+      29545,
+      {
+        "type": "lane",
+        "mode": "auto",
+        "round": 1,
+        "index": 0,
+        "status": "suite",
+        "seconds": 28.411588372997358,
+        "usd": 0.029997999999999997,
+        "reason": "suite"
+      }
+    ],
+    [
+      32991,
+      {
+        "type": "lane",
+        "mode": "auto",
+        "round": 1,
+        "index": 0,
+        "status": "green",
+        "seconds": 31.85573573000147,
+        "usd": 0.029997999999999997,
+        "reason": "passed"
+      }
+    ],
+    [
+      32991,
+      {
+        "type": "result",
+        "mode": "auto",
+        "fixed": true,
+        "seconds": 32.97640588699869,
+        "usd_total": 0.029997999999999997,
+        "failure": null,
+        "winner": 0,
+        "winning_round": 1,
+        "passed_tests": 441
+      }
+    ]
+  ]
+}

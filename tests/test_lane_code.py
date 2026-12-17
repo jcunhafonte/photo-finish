@@ -151,3 +151,37 @@ def test_sanitize_lane_code_validates_index_and_round():
 def test_sanitize_lane_code_empty_after_strip():
     event = {"type": "lane_code", "index": 0, "round": 1, "text": "\x00\x01"}
     assert web.sanitize_event(event, "race") is None
+
+
+def test_repro_excerpt_known_index_error():
+    excerpt = "Failed: DID NOT RAISE <class 'IndexError'>"
+    line = "E       " + excerpt
+    assert photo_finish._repro_excerpt(line) == excerpt
+
+
+def test_repro_excerpt_rejects_arbitrary_and_altered():
+    assert photo_finish._repro_excerpt("collected 1 item\n1 passed") is None
+    assert (
+        photo_finish._repro_excerpt(
+            "E       Failed: DID NOT RAISE <class 'ValueError'>"
+        )
+        is None
+    )
+
+
+def test_sanitize_ready_excerpt():
+    excerpt = "Failed: DID NOT RAISE <class 'IndexError'>"
+    event = {"type": "stage", "stage": "ready", "excerpt": excerpt}
+    out = web.sanitize_event(event, "race", stream_code=True)
+    assert out is not None
+    assert out["excerpt"] == excerpt
+    out = web.sanitize_event(event, "race", stream_code=False)
+    assert out is not None
+    assert "excerpt" not in out
+    out = web.sanitize_event(event, "auto", stream_code=True)
+    assert out is not None
+    assert "excerpt" not in out
+    bad = {"type": "stage", "stage": "ready", "excerpt": "arbitrary"}
+    out = web.sanitize_event(bad, "race", stream_code=True)
+    assert out is not None
+    assert "excerpt" not in out

@@ -20,6 +20,13 @@
       .slice(-2)
       .join('\n');
   }
+  let noteBase = '';
+  function setText(node, text) {
+    if (node.textContent !== text) node.textContent = text;
+  }
+  function setNote(text) {
+    setText($('note'), text);
+  }
   function board(t, instant = false) {
     const lanes = Array.from({ length: 9 }, () => ({ status: 'queued', progress: 0 }));
     const codes = Array(8).fill(null);
@@ -45,22 +52,28 @@
       const { status, progress } = lanes[i];
       row.dataset.status = status;
       row.style.setProperty('--progress', progress + '%');
-      row.querySelector('.broadcast-state').textContent = ({
+      setText(row.querySelector('.broadcast-state'), ({
         queued: 'On grid', running: 'Generating', target: 'Target test',
         suite: 'Full suite', green: 'Verified', red: 'Failed', cancelled: 'Cancelled',
-      })[status] || '';
+      })[status] || '');
     }
     const hasSnapshots = frames.some(([, e]) => e.type === 'lane_code' && e.mode === 'race');
     for (let i = 0; i < 8; i++) {
       const pre = $('tracks').children[i].querySelector('.broadcast-code');
       if (!pre) continue;
       const text = codes[i] ? snippet(codes[i]) : '';
-      pre.textContent = text || (hasSnapshots ? 'waiting for first token' : 'Code not recorded');
+      setText(pre, text || (hasSnapshots ? 'waiting for first token' : 'Code not recorded'));
     }
     const ready = frames.find(([ms, e]) => ms <= t && e.type === 'stage' && e.mode === 'race' && e.stage === 'ready');
     const seconds = instant || t >= cut ? winner.seconds : ready ? Math.min(winner.seconds, (t - ready[0]) / 1000) : 0;
-    $('clock').textContent = seconds.toFixed(3).padStart(6, '0');
-    autoValue.textContent = autoSeconds(t, instant).toFixed(3).padStart(6, '0');
+    if (stage === 1) {
+      const phase = lanes.slice(0, 8).some(l => l.status === 'suite') ? 'Candidates that pass the failing test run the full suite.'
+        : lanes.slice(0, 8).some(l => l.status === 'target') ? 'Each candidate runs the failing test in a sealed sandbox.'
+        : 'Eight candidates are written in parallel.';
+      setNote(phase);
+    }
+    setText($('clock'), seconds.toFixed(3).padStart(6, '0'));
+    setText(autoValue, autoSeconds(t, instant).toFixed(3).padStart(6, '0'));
   }
   function autoSeconds(t, instant) {
     const limit = typeof auto?.seconds === 'number' ? auto.seconds : (frames.filter(([, e]) => e.mode === 'auto').at(-1)?.[0] ?? 0) / 1000;
@@ -146,7 +159,16 @@
     $('phase').textContent = ['On the grid', 'Race in progress', 'Instant replay · ¼ speed', 'Verified finish', 'Final results'][index];
     $('overline').textContent = ['Recorded race', 'Eight candidate fixes', 'Instant replay / 0.25×', 'Finish camera / elapsed time', 'Verification record'][index];
     $('title').textContent = ['pytest failed · ' + recording.test.split('::').at(-1), 'Race to green', 'PHOTO FINISH', 'L' + (winner.winner + 1) + ' wins in ' + winner.seconds.toFixed(3) + ' s', 'The winning fix'][index];
-    $('note').textContent = [recording.excerpt || 'Exception not recorded.', 'First verified candidate wins.', 'The last 0.8 seconds before verification.', 'One row per lane. The cut marks measured time to green.', auto?.fixed ? 'Recorded Auto finish: ' + auto.seconds.toFixed(3) + ' s. The broadcast skips the wait after the photo.' : 'Recorded Auto comparison.'][index];
+    const ready = frames.find(([, e]) => e.type === 'stage' && e.stage === 'ready' && e.mode === 'race')?.[1];
+    const excerpt = recording.excerpt || ready?.excerpt;
+    noteBase = [
+      excerpt || 'No recorded exception.',
+      '',
+      'The first full-suite pass wins.',
+      'The yellow line marks the winning time.',
+      auto?.fixed ? 'Auto finished in ' + auto.seconds.toFixed(3) + ' s.' : 'Auto not verified.',
+    ][index];
+    setNote(noteBase);
     board(index === 0 ? 0 : index === 2 ? Math.max(0, cut - 800) : index >= 3 ? cut : 0, index >= 3);
     autoLabel.textContent = index === 3 ? 'Auto · compressed replay'
       : index === 4 && !auto?.fixed ? 'Auto · not verified' : 'Auto';
@@ -208,7 +230,7 @@
     const controller = request = new AbortController();
     try {
       const demo = params.get('demo');
-      const name = demo === 'boltons' ? 'boltons' : demo === 'featured' ? 'featured' : 'streaming';
+      const name = demo === 'boltons' ? 'boltons' : demo === 'featured' ? 'featured' : demo === 'streaming' ? 'streaming' : 'judges';
       loading = true;
       const response = await fetch('/static/demo-' + name + '.json', { signal: controller.signal });
       if (!response.ok) throw new Error('Replay unavailable');

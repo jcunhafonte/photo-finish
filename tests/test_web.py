@@ -476,6 +476,64 @@ def test_demo_featured_fixture() -> None:
     assert {"green", "red", "cancelled"} <= race_statuses
 
 
+def test_demo_judges_fixture() -> None:
+    path = (
+        Path(__file__).resolve().parent.parent
+        / "static"
+        / "demo-judges.json"
+    )
+    data = json.loads(path.read_text())
+
+    frames = data["frames"]
+    timestamps = [ms for ms, _ in frames]
+    assert timestamps == sorted(timestamps)
+    assert all(ms >= 0 for ms in timestamps)
+    events = [event for _, event in frames]
+
+    def index_of(predicate: Any) -> int:
+        for i, event in enumerate(events):
+            if predicate(event):
+                return i
+        raise AssertionError("expected event not found")
+
+    race_ready = index_of(
+        lambda e: e.get("type") == "stage"
+        and e.get("mode") == "race"
+        and e.get("stage") == "ready"
+    )
+    race_fixed = index_of(
+        lambda e: e.get("type") == "result"
+        and e.get("mode") == "race"
+        and e.get("fixed") is True
+    )
+    auto_fixed = index_of(
+        lambda e: e.get("type") == "result"
+        and e.get("mode") == "auto"
+        and e.get("fixed") is True
+    )
+    assert race_ready < race_fixed
+
+    expected_excerpt = "Failed: DID NOT RAISE <class 'IndexError'>"
+    race_ready_event = events[race_ready]
+    assert (
+        race_ready_event.get("excerpt") or data.get("excerpt")
+    ) == expected_excerpt
+
+    race_result = events[race_fixed]
+    auto_result = events[auto_fixed]
+    assert race_result["fixed"] is True
+    assert auto_result["fixed"] is True
+    assert auto_result["seconds"] > race_result["seconds"]
+
+    lane_codes: dict[Any, Any] = {}
+    for event in events:
+        if event.get("type") == "lane_code" and event.get("mode") == "race":
+            lane_codes[event.get("index")] = event["text"]
+    assert set(lane_codes) == set(range(8))
+    for code in lane_codes.values():
+        assert isinstance(code, str) and code.strip()
+
+
 def test_patch_event_unified_context_and_changed_spans() -> None:
     patch = (
         "FILE: src.py\n"

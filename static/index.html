@@ -90,6 +90,8 @@
                         </div>
                         <span class="badge" id="stage-badge">Idle</span>
                     </div>
+                    <button id="judge-toggle" class="btn" type="button" aria-pressed="false" aria-controls="judge-caption">Captions</button>
+                    <p id="judge-caption" class="judge-caption" hidden></p>
                 </div>
                 <div class="track-board">
                     <section class="lanes" id="lanes" aria-label="Race lanes"></section>
@@ -165,6 +167,8 @@
                 </section>
                 <div class="speedup" id="speedup" role="status" hidden></div>
             </aside>
+            <div class="sr-only" id="lane-announcement" role="status" aria-live="polite" aria-atomic="true"></div>
+            <div class="sr-only" id="winner-announcement" role="status" aria-live="assertive" aria-atomic="true"></div>
         </main>
         <section class="filmstrip-area" aria-label="Run history">
             <div class="panel-heading"><h2>Contact sheet</h2></div>
@@ -292,6 +296,7 @@
     <script src="/static/workspace.js"></script>
     <script src="/static/workspace-commands.js"></script>
     <script src="/static/finish.js"></script>
+    <script src="/static/judge.js"></script>
     <script src="/static/lane-code.js"></script>
     <script src="/static/slit-scan.js"></script>
     <script src="/static/replay.js"></script>

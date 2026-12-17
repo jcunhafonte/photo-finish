@@ -76,6 +76,7 @@ _DIAGNOSTICS = {
     "duplicate_patch": "Candidate duplicated an earlier patch",
 }
 _FAILURE_CLASSES = {"infra", "timeout", "wrong_fix", "bad_edit", "exhausted"}
+_READY_EXCERPT = "Failed: DID NOT RAISE <class 'IndexError'>"
 _REPRO_FAILURE_PREFIXES = (
     ("repro: expected rc=1, got 0", "Reproduction already passes"),
     ("repro: collection error", "Test collection failed"),
@@ -388,21 +389,30 @@ def _patch_event(result: Any, sources: list[str]) -> dict[str, Any] | None:
     return event
 
 
-def sanitize_event(event: dict[str, Any], mode: str) -> dict[str, Any] | None:
+def sanitize_event(
+    event: dict[str, Any], mode: str, stream_code: bool = False
+) -> dict[str, Any] | None:
     if not isinstance(event, dict):
         return None
     event_type = event.get("type")
     if event_type == "stage":
         stage = event.get("stage")
-        return {
+        safe_stage = (
+            stage if isinstance(stage, str) and stage in _STAGES else "update"
+        )
+        stage_event: dict[str, Any] = {
             "type": "stage",
             "mode": mode,
-            "stage": (
-                stage
-                if isinstance(stage, str) and stage in _STAGES
-                else "update"
-            ),
+            "stage": safe_stage,
         }
+        if (
+            mode == "race"
+            and safe_stage == "ready"
+            and stream_code
+            and event.get("excerpt") == _READY_EXCERPT
+        ):
+            stage_event["excerpt"] = _READY_EXCERPT
+        return stage_event
     if event_type == "lane":
         raw_status = event.get("status")
         status = (
@@ -484,7 +494,7 @@ async def _run_mode(
     )
 
     def emit(event: dict[str, Any]) -> None:
-        safe_event = sanitize_event(event, mode)
+        safe_event = sanitize_event(event, mode, args.stream_code)
         if safe_event is not None:
             queue.put_nowait(safe_event)
 
