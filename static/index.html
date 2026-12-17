@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Photo Finish — Repair Race</title>
+    <link rel="stylesheet" href="/static/palette.css">
     <link rel="stylesheet" href="/static/finish-proof.css">
     <link rel="stylesheet" href="/static/finish.css">
     <link rel="stylesheet" href="/static/timing-detail.css">
@@ -16,12 +17,16 @@
                 <span class="series-kicker">REPAIR RACE · SERIES 01</span>
             </div>
             <div class="header-actions">
-                <button id="replay-btn" class="btn" type="button" aria-label="Replay race">Replay</button>
-                <button id="sound-btn" class="btn" type="button" aria-pressed="false" aria-label="Toggle sound">Sound off</button>
-                <button id="theme-btn" class="btn" type="button" aria-label="Toggle theme">Theme</button>
-                <button id="command-btn" class="btn" type="button">Actions <kbd>Ctrl+K</kbd></button>
-                <button id="start-btn" class="btn btn-primary" aria-label="Start race">Start race</button>
-                <button id="cancel-btn" class="btn btn-danger" disabled>Cancel</button>
+                <div class="header-group header-tools">
+                    <button id="replay-btn" class="btn" type="button" aria-label="Replay race">Replay</button>
+                    <button id="command-btn" class="btn" type="button">Actions <kbd>Ctrl+K</kbd></button>
+                    <button id="theme-btn" class="btn icon-btn" type="button" aria-label="Toggle theme" title="Toggle theme"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></svg></button>
+                    <button id="sound-btn" class="btn icon-btn" type="button" aria-pressed="false" aria-label="Toggle sound" title="Toggle sound"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="sound-on" d="M16 8a5 5 0 0 1 0 8"/><path class="sound-on" d="M18.5 5.5a9 9 0 0 1 0 13"/><path class="sound-off" d="M16 9l5 6"/><path class="sound-off" d="M21 9l-5 6"/></svg></button>
+                </div>
+                <div class="header-group header-run">
+                    <button id="start-btn" class="btn btn-primary" aria-label="Start race">Start race</button>
+                    <button id="cancel-btn" class="btn btn-danger" disabled>Cancel</button>
+                </div>
             </div>
         </header>
         <main class="timing-layout">
@@ -37,6 +42,13 @@
                 </div>
                 <div class="track-board">
                     <section class="lanes" id="lanes" aria-label="Race lanes"></section>
+                    <div class="stage-markers" aria-label="Stage markers">
+                        <span class="stage-marker" data-stage="grid">Grid</span>
+                        <span class="stage-marker" data-stage="generate">Generate</span>
+                        <span class="stage-marker" data-stage="apply">Apply</span>
+                        <span class="stage-marker" data-stage="verify">Verify</span>
+                        <span class="stage-marker" data-stage="finish">Finish</span>
+                    </div>
                     <div class="ghost-lane" aria-label="Auto alone benchmark">
                         <div class="ghost-head">
                             <span class="ghost-label">Auto alone</span>
@@ -47,13 +59,6 @@
                             <div id="ghost-runner" class="runner ghost-runner"></div>
                         </div>
                     </div>
-                </div>
-                <div class="stage-markers" aria-label="Stage markers">
-                    <span class="stage-marker" data-stage="grid">Grid</span>
-                    <span class="stage-marker" data-stage="generate">Generate</span>
-                    <span class="stage-marker" data-stage="apply">Apply</span>
-                    <span class="stage-marker" data-stage="verify">Verify</span>
-                    <span class="stage-marker" data-stage="finish">Finish</span>
                 </div>
             </section>
             <aside class="proof-card" id="proof-card" data-mode="idle" aria-label="Proof">
@@ -113,7 +118,7 @@
             </section>
             <div class="note" id="note">Sandboxed</div>
         </div>
-        <footer class="timing-footer">
+        <footer class="sr-only">
             <div class="winner" id="winner" role="status"></div>
         </footer>
     </div>

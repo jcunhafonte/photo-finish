@@ -1,6 +1,6 @@
 # Photo Finish — Design Spec
 
-An original motorsport timekeeper for test repair. Dark carbon and warm paper; acid chartreuse in dark, moss in light; separate semantic red/green. System sans/mono only. 8px rhythm. 64px header, then run board, Polaroid-like verified proof, bottom film strip.
+An original motorsport timekeeper for test repair. OKLCH Darkroom is the default palette: neutral charcoal with an amber safelight, plus a paper light variant. Alternate palettes are `?palette=darkroom`, `?palette=mono` (neutral and blue-violet), and `?palette=track` (navy and orange); light mode always uses Darkroom paper. Labels and marker shapes act as non-color lane cues, and contextual diff changes appear as tinted rows with stronger inline markers. System sans/mono only. 8px rhythm. 64px header, then run board, Polaroid-like verified proof, bottom film strip.
 
 ## Composition
 - 64px header: wordmark, mode toggle, replay label.

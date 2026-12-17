@@ -8,12 +8,14 @@
 .patch{max-height:250px;overflow:auto;font:400 .8rem/1.5 var(--mono)}
 .patch-line{display:flex;white-space:pre}
 .patch-number{flex:0 0 3ch;padding:0 .5rem;text-align:right;color:var(--muted);user-select:none}
-.patch-add{background:color-mix(in srgb,var(--green) 15%,transparent)}
-.patch-remove{background:color-mix(in srgb,var(--red) 15%,transparent)}
+.patch-add{background:var(--diff-add-bg)}
+.patch-remove{background:var(--diff-del-bg)}
+.patch-add .patch-token-change{background:var(--diff-add-inline)}
+.patch-remove .patch-token-change{background:var(--diff-del-inline)}
 .patch-meta{color:var(--muted);font:400 .7rem/1.4 var(--mono)}
-.syntax-keyword{color:var(--accent)}
+.syntax-keyword{color:var(--text-primary);font-weight:650}
 .syntax-comment{color:var(--muted);font-style:italic}
-.syntax-string{color:var(--green)}
+.syntax-string{color:var(--text-secondary)}
 .syntax-number{color:var(--ink)}
 .patch-actions{display:flex;justify-content:flex-end;gap:.5rem;padding:.5rem .75rem;border-top:1px solid var(--line)}
 #speedup{font:400 .75rem/1 var(--mono);color:var(--accent)}
@@ -67,7 +69,7 @@ dialog::backdrop{background:#0009}
 .command-row[aria-current="true"],.command-row.selected{background:var(--accent);color:var(--on-accent)}
 #toast:empty{display:none}
 .proof-card[data-exposure="true"]{animation:none}
-.proof-card[data-exposure="true"]::after{content:"";position:absolute;inset:0;pointer-events:none;background:var(--accent);animation:shutter .42s ease-out both}
+.proof-card[data-exposure="true"]::after{content:"";position:absolute;inset:0;pointer-events:none;border:2px solid var(--accent);border-radius:inherit;animation:shutter .42s ease-out both}
 @keyframes shutter{from{opacity:.33}to{opacity:0}}
 @media(prefers-reduced-motion:reduce){.proof-card[data-exposure="true"]::after{display:none}}
 @media(max-width:500px){.filmstrip-area{grid-template-columns:minmax(0,1fr);gap:4px}.proof-card{padding:16px}}

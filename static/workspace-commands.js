@@ -1,6 +1,8 @@
 (function () {
   "use strict";
   var root = document.documentElement, KEY = "photo-finish-theme";
+  var palette = new URLSearchParams(location.search).get("palette");
+  root.dataset.palette = palette === "mono" || palette === "track" ? palette : "darkroom";
   var mq = matchMedia("(prefers-color-scheme: dark)");
   var $ = function (id) { return document.getElementById(id); };
   function stored() {
@@ -13,7 +15,11 @@
   function apply(t) {
     root.setAttribute("data-theme", t);
     var btn = $("theme-btn");
-    if (btn) btn.setAttribute("aria-label", t === "dark" ? "Switch to light theme" : "Switch to dark theme");
+    if (btn) {
+      var label = t === "dark" ? "Switch to light theme" : "Switch to dark theme";
+      btn.setAttribute("aria-label", label);
+      btn.title = label;
+    }
   }
   function sys() { return mq.matches ? "dark" : "light"; }
   apply(stored() || sys());

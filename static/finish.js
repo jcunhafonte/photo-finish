@@ -29,10 +29,10 @@
     const on = sound.getAttribute('aria-pressed') === 'false';
     if (on) {
       try { audio ??= new AudioContext(); await audio.resume(); }
-      catch { sound.textContent = 'Sound unavailable'; sound.disabled = true; return; }
+      catch { sound.title = 'Sound unavailable'; sound.setAttribute('aria-label', 'Sound unavailable'); sound.disabled = true; return; }
     }
     sound.setAttribute('aria-pressed', String(on));
-    sound.textContent = on ? 'Sound on' : 'Sound off';
+    sound.title = on ? 'Sound on' : 'Sound off';
   });
   fetch('/race-info').then(r => r.ok ? r.json() : null).then(info => {
     if (info?.test) test = info.test;

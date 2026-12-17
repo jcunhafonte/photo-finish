@@ -1,0 +1,78 @@
+:root {
+  color-scheme: dark;
+  --bg: oklch(14.5% .006 284);
+  --surface: oklch(18.2% .006 284);
+  --surface-raised: oklch(22.3% .008 284);
+  --border: oklch(30.5% .009 284);
+  --control-border: oklch(52% .009 284);
+  --text-primary: oklch(96% .010 78);
+  --text-secondary: oklch(81% .010 78);
+  --text-tertiary: oklch(70% .009 78);
+  --accent: oklch(77% .137 53);
+  --on-accent: oklch(18% .018 48);
+  --success: oklch(79% .112 162);
+  --danger: oklch(76% .123 17);
+  --warning: oklch(83% .120 83);
+  --diff-add-bg: oklch(24% .037 163);
+  --diff-del-bg: oklch(24% .040 19);
+  --diff-add-inline: oklch(36% .068 161);
+  --diff-del-inline: oklch(36% .076 18);
+  --panel: var(--surface);
+  --ink: var(--text-primary);
+  --muted: var(--text-tertiary);
+  --line: var(--border);
+  --red: var(--danger);
+  --green: var(--success);
+  --mono: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --sans: "Inter", system-ui, -apple-system, sans-serif;
+  --radius-panel: 12px;
+  --radius-control: 6px;
+}
+
+:root[data-palette="mono"] {
+  --bg: oklch(13% 0 0);
+  --surface: oklch(17% 0 0);
+  --surface-raised: oklch(22% 0 0);
+  --border: oklch(30% 0 0);
+  --control-border: oklch(52% 0 0);
+  --text-primary: oklch(97% 0 0);
+  --text-secondary: oklch(82% 0 0);
+  --text-tertiary: oklch(71% 0 0);
+  --accent: oklch(75% .155 274);
+  --on-accent: oklch(17% .030 274);
+}
+
+:root[data-palette="track"] {
+  --bg: oklch(15% .033 255);
+  --surface: oklch(20% .041 255);
+  --surface-raised: oklch(25% .049 255);
+  --border: oklch(34% .048 255);
+  --control-border: oklch(54% .058 255);
+  --text-primary: oklch(97% .006 248);
+  --text-secondary: oklch(83% .020 248);
+  --text-tertiary: oklch(72% .027 248);
+  --accent: oklch(74% .170 46);
+  --on-accent: oklch(16% .020 46);
+  --success: oklch(85% .113 162);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: oklch(96% .008 75);
+  --surface: oklch(99% .006 75);
+  --surface-raised: oklch(94% .010 75);
+  --border: oklch(86% .014 75);
+  --control-border: oklch(59% .016 75);
+  --text-primary: oklch(22% .015 65);
+  --text-secondary: oklch(37% .018 65);
+  --text-tertiary: oklch(46% .018 65);
+  --accent: oklch(47% .127 46);
+  --on-accent: oklch(99% .006 75);
+  --success: oklch(43% .098 159);
+  --danger: oklch(45% .144 18);
+  --warning: oklch(44% .101 73);
+  --diff-add-bg: oklch(95% .034 158);
+  --diff-del-bg: oklch(95% .028 17);
+  --diff-add-inline: oklch(86% .079 156);
+  --diff-del-inline: oklch(86% .070 18);
+}
