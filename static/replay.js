@@ -19,7 +19,6 @@
     const { signal } = controller;
     resetUI();
     setRunning(true);
-    replay.disabled = true;
     $('stage-badge').textContent = 'Loading replay';
     let started = false;
     try {
@@ -42,15 +41,12 @@
       if (signal.aborted) markActiveLanesCancelled();
     } finally {
       if (started) finalizePatchState(signal.aborted, $('stage-badge').textContent === 'Replay unavailable');
-      if (started) dispatchPhotoFinish('photo-finish:end', { status: $('stage-badge').textContent });
       controller = null;
       setRunning(false);
-      replay.disabled = false;
+      if (started) dispatchPhotoFinish('photo-finish:end', { status: $('stage-badge').textContent });
     }
   }
   replay.addEventListener('click', play);
   cancel.addEventListener('click', () => controller?.abort());
-  document.addEventListener('photo-finish:start', () => { replay.disabled = true; });
-  document.addEventListener('photo-finish:end', () => { replay.disabled = false; });
   if (new URLSearchParams(location.search).get('demo') === 'boltons') play();
 })();

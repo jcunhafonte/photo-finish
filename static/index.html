@@ -36,7 +36,7 @@
                     <h1 id="test-name">Time to verified fix</h1>
                     <p id="trace-excerpt">Awaiting run</p>
                     <div class="clock-row">
-                        <div id="race-clock" class="race-clock">00.000<span class="clock-unit">s</span></div>
+                        <div id="race-clock" class="race-clock"><span id="race-clock-digits">00.000</span><span class="clock-unit">s</span></div>
                         <span class="badge" id="stage-badge">Idle</span>
                     </div>
                 </div>
@@ -67,13 +67,41 @@
                     <span class="patch-state" id="patch-state">No patch</span>
                 </div>
                 <h2 id="proof-title">Race telemetry</h2>
-                <div class="proof-metrics" id="proof-metrics"></div>
                 <div class="inspector-tabs" role="group" aria-label="Inspector view">
                     <button id="changes-tab" type="button" aria-pressed="true">Changes</button>
                     <button id="activity-tab" type="button" aria-pressed="false">Activity</button>
                 </div>
                 <section id="changes-view" class="diff-panel" aria-label="Patch diff">
                     <pre class="patch" id="patch" tabindex="0" aria-label="Verified patch lines">No patch yet.</pre>
+                    <section class="proof-summary" id="proof-summary" aria-labelledby="proof-summary-title" hidden>
+                        <h3 id="proof-summary-title">Verification record</h3>
+                        <dl>
+                            <div class="proof-tile">
+                                <dt>Tests passed</dt>
+                                <dd id="proof-tests">—</dd>
+                            </div>
+                            <div class="proof-tile">
+                                <dt>Guard checks</dt>
+                                <dd id="proof-guard">—</dd>
+                            </div>
+                            <div class="proof-tile">
+                                <dt>Race attempts</dt>
+                                <dd id="proof-attempts">—</dd>
+                            </div>
+                            <div class="proof-tile">
+                                <dt>Race cost · modeled</dt>
+                                <dd id="proof-cost">—</dd>
+                            </div>
+                            <div class="proof-tile">
+                                <dt>Model sent</dt>
+                                <dd id="proof-model">—</dd>
+                            </div>
+                            <div class="proof-tile">
+                                <dt>Time to green</dt>
+                                <dd id="proof-comparison">—</dd>
+                            </div>
+                        </dl>
+                    </section>
                     <div class="patch-actions">
                         <button id="copy-patch" class="btn" type="button" disabled>Copy patch</button>
                         <button id="apply-patch" class="btn btn-primary" type="button" disabled>Review apply</button>

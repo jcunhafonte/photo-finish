@@ -17,6 +17,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
+import models
 import sandbox
 from photo_finish import run_repair
 
@@ -113,6 +114,32 @@ def _failure_diagnostic(result: dict[str, Any]) -> str | None:
     return None
 
 
+def _winning_model(
+    result: dict[str, Any], winner: int, winning_round: int
+) -> str | None:
+    entries = result.get("lanes")
+    if not isinstance(entries, list):
+        return None
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        if type(entry.get("index")) is not int or entry.get("index") != winner:
+            continue
+        if (
+            type(entry.get("round")) is not int
+            or entry.get("round") != winning_round
+        ):
+            continue
+        if entry.get("status") != "green":
+            continue
+        model_sent = entry.get("model_sent")
+        if isinstance(model_sent, str) and (
+            model_sent == models.RACE_MODEL or model_sent == models.KIMI_MODEL
+        ):
+            return model_sent.rsplit("/", 1)[-1]
+    return None
+
+
 def _result_event(result: Any, mode: str) -> dict[str, Any]:
     if not isinstance(result, dict):
         result = {}
@@ -127,11 +154,17 @@ def _result_event(result: Any, mode: str) -> dict[str, Any]:
     }
     if fixed:
         winner = result.get("winner")
-        if type(winner) is int and 0 <= winner <= 7:
+        winner_ok = type(winner) is int and 0 <= winner <= 7
+        if winner_ok:
             event["winner"] = winner
         winning_round = result.get("winning_round")
-        if type(winning_round) is int and 1 <= winning_round <= 3:
+        round_ok = type(winning_round) is int and 1 <= winning_round <= 3
+        if round_ok:
             event["winning_round"] = winning_round
+        if mode == "race" and winner_ok and round_ok:
+            model_sent = _winning_model(result, winner, winning_round)
+            if model_sent is not None:
+                event["model_sent"] = model_sent
         passed_tests = result.get("passed_tests")
         if _valid_passed_tests(passed_tests):
             event["passed_tests"] = passed_tests

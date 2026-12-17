@@ -7,6 +7,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
+import models
 import web
 
 
@@ -540,3 +541,152 @@ def test_sanitize_lane_diagnostic_mapping(
     assert event["diagnostic"] == expected
     assert event["failure_class"] == expected_failure_class
     assert "/tmp/root" not in json.dumps(event)
+
+
+@pytest.mark.parametrize(
+    "mode,winner,winning_round,lanes,expected",
+    [
+        (
+            "race",
+            0,
+            2,
+            [
+                {
+                    "index": 0,
+                    "round": 2,
+                    "status": "green",
+                    "model_sent": models.RACE_MODEL,
+                }
+            ],
+            models.RACE_MODEL.rsplit("/", 1)[-1],
+        ),
+        (
+            "race",
+            0,
+            2,
+            [
+                {
+                    "index": 0,
+                    "round": 2,
+                    "status": "green",
+                    "model_sent": models.KIMI_MODEL,
+                }
+            ],
+            models.KIMI_MODEL.rsplit("/", 1)[-1],
+        ),
+        (
+            "race",
+            0,
+            2,
+            [
+                {
+                    "index": 0,
+                    "round": 2,
+                    "status": "green",
+                    "model_sent": "private/secret-token",
+                }
+            ],
+            None,
+        ),
+        (
+            "auto",
+            0,
+            2,
+            [
+                {
+                    "index": 0,
+                    "round": 2,
+                    "status": "green",
+                    "model_sent": models.RACE_MODEL,
+                }
+            ],
+            None,
+        ),
+        (
+            "race",
+            0,
+            2,
+            [
+                {
+                    "index": 0,
+                    "round": 1,
+                    "status": "green",
+                    "model_sent": models.RACE_MODEL,
+                }
+            ],
+            None,
+        ),
+        (
+            "race",
+            0,
+            2,
+            [
+                {
+                    "index": 1,
+                    "round": 2,
+                    "status": "green",
+                    "model_sent": models.RACE_MODEL,
+                }
+            ],
+            None,
+        ),
+        (
+            "race",
+            0,
+            2,
+            [
+                {
+                    "index": 0,
+                    "round": 2,
+                    "status": "red",
+                    "model_sent": models.RACE_MODEL,
+                }
+            ],
+            None,
+        ),
+        (
+            "race",
+            0,
+            2,
+            [
+                {
+                    "index": 0,
+                    "round": 1,
+                    "status": "green",
+                    "model_sent": models.RACE_MODEL,
+                },
+                {
+                    "index": 0,
+                    "round": 2,
+                    "status": "green",
+                    "model_sent": models.KIMI_MODEL,
+                },
+            ],
+            models.KIMI_MODEL.rsplit("/", 1)[-1],
+        ),
+    ],
+)
+def test_sanitize_result_model_metadata(
+    mode: str,
+    winner: int,
+    winning_round: int,
+    lanes: list[dict[str, str | int]],
+    expected: str | None,
+) -> None:
+    event = web.sanitize_event(
+        {
+            "type": "result",
+            "fixed": True,
+            "seconds": 1.0,
+            "usd_total": 0.01,
+            "winner": winner,
+            "winning_round": winning_round,
+            "lanes": lanes,
+        },
+        mode,
+    )
+    if expected is None:
+        assert "model_sent" not in event
+    else:
+        assert event["model_sent"] == expected
+    assert "private/secret-token" not in json.dumps(event)

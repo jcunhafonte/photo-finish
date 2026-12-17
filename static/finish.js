@@ -1,11 +1,13 @@
 (() => {
   const $ = id => document.getElementById(id);
-  const clock = $('race-clock').firstChild, board = document.querySelector('.race-board');
+  const clock = $('race-clock-digits').firstChild, board = document.querySelector('.race-board');
   const card = $('proof-card'), speed = $('speedup'), ghost = $('ghost-runner').parentElement;
   const ghostTime = document.querySelector('.ghost-time'), sound = $('sound-btn');
+  const summary = $('proof-summary');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const position = { queued: 0, running: 25, target: 47, suite: 75, green: 100 };
-  let test = 'Configured pytest test', raf, begun, autoBegun, result, autoResult, count, audio, replay;
+  let test = 'Configured pytest test', raf, begun, autoBegun, result, autoResult, count, audio, replay, patchSeen = false, finished = false;
+  const attempts = new Map();
   const time = s => s.toFixed(3).padStart(6, '0');
   const text = (id, value) => { $(id).textContent = value; };
   function tick(now) {
@@ -43,12 +45,15 @@
     replay = detail.replay === true;
     clock.nodeValue = '00.000';
     ghostTime.textContent = '00.000 s';
-    document.querySelectorAll('.lane[data-focus]').forEach(lane => delete lane.dataset.focus);
+    document.querySelectorAll('.lane[data-focus], .lane[data-winner]').forEach(lane => { delete lane.dataset.focus; delete lane.dataset.winner; });
     text('test-name', replay ? detail.test : test);
     text('trace-excerpt', 'Waiting for reproduction');
     text('proof-eyebrow', replay ? 'RECORDED REPLAY / BOLTONS' : 'LIVE / FINISH CAMERA');
     text('proof-title', 'Live activity');
-    text('proof-metrics', '');
+    attempts.clear();
+    patchSeen = false;
+    finished = false;
+    summary.hidden = true;
     delete board.dataset.verified;
     delete card.dataset.verified;
     delete card.dataset.exposure;
@@ -58,12 +63,25 @@
     ghost.style.setProperty('--position', '0%');
     speed.hidden = true;
   }
+  function comparisonText() {
+    const a = typeof result?.seconds === 'number' ? time(result.seconds) + ' s' : '—';
+    if (!autoResult) return a + ' race / ' + (finished ? 'Auto comparison unavailable' : 'Auto running');
+    if (!autoResult.fixed) return a + ' race / Auto did not verify';
+    const b = typeof autoResult.seconds === 'number' ? time(autoResult.seconds) + ' s' : '—';
+    return a + ' race / ' + b + ' Auto';
+  }
   function photo() {
     if (!result?.fixed) return;
     text('proof-title', Number.isInteger(result.winner) ? 'L' + (result.winner + 1) + ' takes the frame' : 'Verified fix');
-    const seconds = typeof result.seconds === 'number' ? time(result.seconds) + ' s' : '—';
-    const cost = typeof result.usd_total === 'number' ? '$' + result.usd_total.toFixed(4) : '—';
-    text('proof-metrics', [seconds, cost + ' modeled', Number.isInteger(count) ? count + ' tests passed' : ''].filter(Boolean).join('  /  '));
+    summary.hidden = !patchSeen;
+    if (!patchSeen) return;
+    text('proof-tests', Number.isInteger(count) ? String(count) : 'Not recorded');
+    text('proof-guard', 'Passed · no test edits · applies cleanly');
+    const red = [...attempts.values()].filter(s => s === 'red').length;
+    text('proof-attempts', attempts.size ? 'Round ' + (Number.isInteger(result.winning_round) ? result.winning_round : '—') + ' · ' + attempts.size + ' tried · ' + red + ' failed' : 'Not recorded');
+    text('proof-cost', typeof result.usd_total === 'number' ? '$' + result.usd_total.toFixed(4) : 'Not recorded');
+    text('proof-model', result.model_sent || 'Not recorded');
+    text('proof-comparison', comparisonText());
   }
   function frame(event, detail, restore = false) {
     if (event.mode === 'race' && event.type === 'stage' && event.stage === 'ready') {
@@ -76,7 +94,11 @@
         startTicker();
       }
     }
-    if (event.mode === 'race' && event.type === 'patch') { count ??= event.passed_tests; photo(); }
+    if (event.mode === 'race' && event.type === 'lane') {
+      if (event.status !== 'queued' && event.round !== undefined && event.index !== undefined) attempts.set(event.round + ':' + event.index, event.status);
+      if (result) photo();
+    }
+    if (event.mode === 'race' && event.type === 'patch') { count ??= event.passed_tests; patchSeen = true; photo(); }
     if (event.mode === 'race' && event.type === 'result') {
       result = event; count ??= event.passed_tests;
       if (typeof event.seconds === 'number') clock.nodeValue = time(event.seconds);
@@ -84,9 +106,12 @@
       if (event.fixed) {
         card.dataset.mode = 'photo';
         board.dataset.verified = card.dataset.verified = 'true';
-        if (!restore && Number.isInteger(event.winner)) {
+        if (Number.isInteger(event.winner)) {
           const lane = document.querySelector('.lane[data-index="' + event.winner + '"]');
-          if (lane) lane.dataset.focus = 'true';
+          if (lane) {
+            lane.dataset.winner = 'true';
+            if (!restore) lane.dataset.focus = 'true';
+          }
         }
         if (!restore) {
           if (!reduced.matches) card.dataset.exposure = 'true';
@@ -110,6 +135,7 @@
       if (event.fixed) ghost.style.setProperty('--position', '100%');
       if (typeof event.seconds === 'number') ghostTime.textContent = time(event.seconds) + ' s';
       autoBegun = undefined;
+      if (result?.fixed) photo();
     }
     if (result && autoResult) {
       speed.hidden = false;
@@ -125,18 +151,22 @@
   document.addEventListener('photo-finish:end', e => {
     cancelAnimationFrame(raf);
     raf = begun = autoBegun = undefined;
+    finished = true;
     if (!result?.fixed) {
       card.dataset.mode = 'result';
       text('proof-title', String(e.detail?.status).toLowerCase() === 'cancelled' ? 'Run cancelled' : 'No verified fix');
     }
+    photo();
   });
   document.addEventListener('photo-finish:restore', e => {
     detail = e.detail;
     reset(detail);
     detail.events.forEach(event => frame(event, detail, true));
+    finished = true;
     if (!result?.fixed) {
       card.dataset.mode = 'result';
       text('proof-title', String(detail.status ?? result?.status).toLowerCase() === 'cancelled' ? 'Run cancelled' : 'No verified fix');
     }
+    photo();
   });
 })();

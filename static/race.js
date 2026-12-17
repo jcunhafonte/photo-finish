@@ -1,6 +1,7 @@
 const lanesContainer = document.getElementById('lanes');
 const startBtn = document.getElementById('start-btn');
 const cancelBtn = document.getElementById('cancel-btn');
+const replayBtn = document.getElementById('replay-btn');
 const stageBadge = document.getElementById('stage-badge');
 const autoRound = document.getElementById('auto-round');
 const autoTime = document.getElementById('auto-time');
@@ -279,6 +280,7 @@ function resetUI() {
 function setRunning(running) {
     startBtn.disabled = running;
     cancelBtn.disabled = !running;
+    replayBtn.disabled = running;
 }
 
 function formatSeconds(value) {
@@ -707,5 +709,6 @@ cancelBtn.addEventListener('click', () => {
 
 createLanes();
 resetUI();
+setRunning(false);
 
 window.laneReason = laneReason;

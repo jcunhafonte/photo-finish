@@ -11,14 +11,14 @@
 .track[data-status="running"] #ghost-runner::before,.track[data-status="target"] #ghost-runner::before,.track[data-status="suite"] #ghost-runner::before{animation:runner-stride .92s ease-in-out infinite}
 @keyframes runner-stride{0%,100%{transform:translateX(0) scale(1)}50%{transform:translateX(5px) scale(1.32,.8);box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 20%,transparent)}}
 .lane[data-focus="true"]{animation:finish-camera .58s cubic-bezier(.2,.7,.25,1) both;z-index:1;transform-origin:left center}
-@keyframes finish-camera{0%,100%{transform:scale(1)}40%{transform:scale(1.02,1.035);background:color-mix(in srgb,var(--green) 14%,var(--panel))}}
+@keyframes finish-camera{0%,100%{transform:scale(1)}40%{transform:scale(1.02,1.035)}}
 .lane[data-focus="true"] .lane-track::after{animation:finish-exposure .55s ease-out both}
 @keyframes finish-exposure{0%{box-shadow:0 0 24px 8px var(--accent)}100%{box-shadow:none}}
 .lane.status-red .lane-fill::before{animation:runner-stumble .35s ease-out}
 @keyframes runner-stumble{0%{transform:scale(1);opacity:1}40%{transform:translateX(3px) scale(1.15,.62)}100%{transform:scale(.78);opacity:.62}}
 .lane-reason{font-size:11px}
 .proof-card:not([data-mode="photo"]) #proof-title{font:650 17px/1.3 var(--sans);letter-spacing:0}
-.proof-card[data-mode="live"] .proof-metrics,.proof-card[data-mode="live"] .inspector-tabs,.proof-card[data-mode="live"] #lane-filter{display:none}
+.proof-card[data-mode="live"] .inspector-tabs,.proof-card[data-mode="live"] #lane-filter{display:none}
 #lane-activity{white-space:normal;margin:0}
 .activity-row{display:grid;grid-template-columns:36px minmax(0,1fr);gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font:12px/1.35 var(--mono);color:var(--muted)}
 .activity-lane{font-weight:700;color:var(--ink)}
@@ -65,3 +65,12 @@
 #speedup{background:var(--surface-raised);color:var(--text-primary);border-left:3px solid var(--accent);border-radius:var(--radius-control)}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-width:620px){.header-actions{gap:8px}.header-run{padding-left:0;border:0}}
+#start-btn:disabled{opacity:1;background:transparent;color:var(--text-tertiary);border-color:var(--control-border);cursor:not-allowed}
+#replay-btn:enabled{background:var(--surface-raised);color:var(--text-primary)}
+#replay-btn:disabled{background:transparent}
+html[data-palette="yellow"] .lane[data-winner]{background:color-mix(in oklab,var(--accent-fill) 9%,var(--surface))}
+html[data-palette="yellow"][data-theme="light"] .lane[data-winner]{background:color-mix(in oklab,var(--accent-fill) 24%,var(--surface))}
+html[data-palette="yellow"] .lane[data-winner] .lane-fill::before{background:var(--accent-fill);box-shadow:none;border:1px solid var(--accent)}
+html[data-palette="yellow"][data-theme="light"] .race-board[data-verified] #race-clock{color:var(--text-primary)}
+html[data-palette="yellow"][data-theme="light"] .race-board[data-verified] #race-clock-digits{background:linear-gradient(transparent 72%,var(--accent-fill) 72%,var(--accent-fill) 96%,transparent 96%);box-decoration-break:clone}
+html[data-palette="yellow"][data-theme="light"] .race-board[data-verified] .lane-track::after{background:var(--accent-fill);border:1px solid var(--text-primary);opacity:1}
