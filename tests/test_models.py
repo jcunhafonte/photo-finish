@@ -230,7 +230,7 @@ def test_context_is_truncated_in_payload():
 def test_stream_concatenates_and_calls_on_content():
     got = []
     body = _sse(_delta("a"), _delta("b"), _delta("", finish="stop"))
-    text, record, _ = _run(_ok(body), on_content=got.append)
+    text, _record, _ = _run(_ok(body), on_content=got.append)
     assert text == "ab"
     assert got == ["a", "b"]
 
@@ -357,7 +357,7 @@ def test_auto_closed_finish_is_violation():
 
 def test_race_accepts_any_served_model():
     body = _sse(_delta("a", model="gpt-5", finish="stop"))
-    text, record, _ = _run(_ok(body))
+    text, _record, _ = _run(_ok(body))
     assert text == "a"
 
 
