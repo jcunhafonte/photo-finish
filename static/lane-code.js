@@ -15,6 +15,11 @@
     let hoverIndex = null;
     let focusIndex = null;
     let hideTimer = null;
+    let inspectorEl = null;
+    let inspectorHead = null;
+    let inspectorPre = null;
+    let lastCodeIndex = null;
+    let replayNoCode = false;
 
     function laneEls() {
         return Array.prototype.filter.call(
@@ -34,18 +39,23 @@
     function tickerLine(text) {
         if (text === undefined || text === null) return '';
         const lines = String(text).split(/\r?\n/);
-        for (let i = lines.length - 1; i >= 0; i--) {
-            const line = lines[i].trim();
-            if (!line) continue;
-            if (/^(?:FILE|PATH|DIFF|INDEX|@@)\b/i.test(line)) continue;
-            if (/^(?:---|\+\+\+|===)/.test(line)) continue;
-            if (/^(?:<<<<<<<|=======|>>>>>>>)/.test(line)) continue;
-            if (/^[-=*_]{3,}$/.test(line)) continue;
-            const flat = line.replace(/\s+/g, ' ').trim();
-            if (!flat) continue;
-            return flat.length > 50 ? '…' + flat.slice(-50) : flat;
+        const visible = [];
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i];
+            const trimmed = line.trim();
+            if (!trimmed) continue;
+            if (/^(?:FILE|PATH|DIFF|INDEX|@@)\b/i.test(trimmed)) continue;
+            if (/^(?:---|\+\+\+|===)/.test(trimmed)) continue;
+            if (/^(?:<<<<<<<|=======|>>>>>>>)/.test(trimmed)) continue;
+            if (/^[-=*_]{3,}$/.test(trimmed)) continue;
+            visible.push(line);
         }
-        return '';
+        if (visible.length === 0) return '';
+        return visible.slice(-2).join('\n');
+    }
+
+    function placeholderText() {
+        return replayNoCode ? 'Code not recorded' : 'waiting for first token';
     }
 
     function setTickerText(index, line) {
@@ -55,7 +65,7 @@
         if (!code) return;
         const ticker = code.querySelector('.lane-code-ticker');
         if (!ticker) return;
-        ticker.textContent = line;
+        ticker.textContent = line ? line : placeholderText();
         if (line) code.classList.add('has-code');
         else code.classList.remove('has-code');
     }
@@ -122,6 +132,51 @@
         document.body.appendChild(peekEl);
     }
 
+    function ensureInspector() {
+        if (inspectorEl) return;
+        const activityView = document.getElementById('activity-view');
+        if (!activityView || !activityView.parentNode) return;
+        inspectorEl = document.createElement('section');
+        inspectorEl.className = 'lane-code-inspector';
+        inspectorHead = document.createElement('h3');
+        inspectorHead.className = 'lane-code-inspector-head';
+        inspectorHead.textContent = 'Candidate stream';
+        inspectorPre = document.createElement('pre');
+        inspectorPre.className = 'lane-code-inspector-text';
+        inspectorEl.appendChild(inspectorHead);
+        inspectorEl.appendChild(inspectorPre);
+        activityView.parentNode.insertBefore(inspectorEl, activityView);
+    }
+
+    function updateInspector() {
+        ensureInspector();
+        if (!inspectorPre) return;
+        let index = null;
+        if (focusIndex !== null) {
+            index = focusIndex;
+        } else if (hoverIndex !== null) {
+            index = hoverIndex;
+        } else if (lastCodeIndex !== null && (state.get(lastCodeIndex) || {}).text) {
+            index = lastCodeIndex;
+        } else {
+            for (let i = LANE_COUNT - 1; i >= 0; i--) {
+                const s = state.get(i);
+                if (s && s.text) { index = i; break; }
+            }
+        }
+        if (inspectorHead) {
+            inspectorHead.textContent = index === null
+                ? 'Candidate stream'
+                : 'L' + (index + 1) + ' · Candidate stream';
+        }
+        if (index === null) {
+            inspectorPre.textContent = placeholderText();
+            return;
+        }
+        const s = state.get(index) || {};
+        inspectorPre.textContent = s.text ? s.text : placeholderText();
+    }
+
     function positionPeek(laneEl) {
         if (!peekEl || peekEl.hidden) return;
         const margin = 8;
@@ -152,7 +207,7 @@
         const s = state.get(index) || {};
         peekHead.textContent = 'L' + (index + 1) +
             (s.round !== undefined && s.round !== null ? ' · Round ' + s.round : '');
-        peekText.textContent = s.text ? s.text : 'No code snapshot yet.';
+        peekText.textContent = s.text ? s.text : placeholderText();
         if (s.hypothesis) {
             peekHyp.textContent = 'Hypothesis: ' + s.hypothesis;
             peekHyp.hidden = false;
@@ -184,22 +239,26 @@
         hoverIndex = i;
         if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
         showPeek(i);
+        updateInspector();
     }
 
     function onLaneLeave(i) {
         if (hoverIndex === i) hoverIndex = null;
         scheduleHide();
+        updateInspector();
     }
 
     function onLaneFocus(i) {
         focusIndex = i;
         if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
         showPeek(i);
+        updateInspector();
     }
 
     function onLaneBlur(i) {
         if (focusIndex === i) focusIndex = null;
         scheduleHide();
+        updateInspector();
     }
 
     function setupLanes() {
@@ -211,6 +270,7 @@
             code.className = 'lane-code';
             const ticker = document.createElement('span');
             ticker.className = 'lane-code-ticker';
+            ticker.textContent = placeholderText();
             code.appendChild(ticker);
             const details = laneEl.querySelector('.lane-details');
             if (details && details.parentNode === laneEl) {
@@ -246,6 +306,7 @@
         s.text = event.text === undefined || event.text === null ? '' : String(event.text);
         s.hypothesis = typeof event.hypothesis === 'string' ? event.hypothesis : '';
         state.set(index, s);
+        if (s.text) lastCodeIndex = index;
         setTicker(index, s.text);
         if (activeIndex === index) showPeek(index);
     }
@@ -272,8 +333,10 @@
 
     function resetAll() {
         state.clear();
+        lastCodeIndex = null;
         for (let i = 0; i < LANE_COUNT; i++) setTicker(i, '');
         hidePeek();
+        updateInspector();
     }
 
     function handleEvent(event) {
@@ -287,15 +350,22 @@
         } else if (event.type === 'stage' && event.stage === 'reproduce') {
             resetAll();
         }
+        updateInspector();
     }
 
     function handleRestore(detail) {
+        let events = null;
+        if (detail) {
+            if (Array.isArray(detail)) events = detail;
+            else if (Array.isArray(detail.events)) events = detail.events;
+            else if (Array.isArray(detail.data)) events = detail.data;
+        }
+        const hasLaneCode = Array.isArray(events) &&
+            events.some((ev) => ev && ev.type === 'lane_code');
+        replayNoCode = !!(detail && !Array.isArray(detail) &&
+            detail.replay === true && !hasLaneCode);
         resetAll();
         if (!detail) return;
-        let events = null;
-        if (Array.isArray(detail)) events = detail;
-        else if (Array.isArray(detail.events)) events = detail.events;
-        else if (Array.isArray(detail.data)) events = detail.data;
         if (events) {
             events.forEach(handleEvent);
             return;
@@ -303,7 +373,10 @@
         if (detail.type) handleEvent(detail);
     }
 
-    document.addEventListener('photo-finish:start', () => resetAll());
+    document.addEventListener('photo-finish:start', (event) => {
+        replayNoCode = event.detail?.hasLaneCode === false;
+        resetAll();
+    });
     document.addEventListener('photo-finish:event', (e) => handleEvent(e.detail));
     document.addEventListener('photo-finish:restore', (e) => handleRestore(e.detail));
 
@@ -323,9 +396,11 @@
 
     function init() {
         ensurePeek();
+        ensureInspector();
         if (setupLanes()) return;
         let tries = 0;
         const tick = () => {
+            ensureInspector();
             if (setupLanes()) return;
             if (++tries < 120) requestAnimationFrame(tick);
         };

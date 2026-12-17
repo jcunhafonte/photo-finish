@@ -87,6 +87,7 @@
     const map = new Map();
     (run ? run.events : []).forEach(event => {
       const d = data(event);
+      if (type(event) !== 'lane') return;
       if (d.mode !== 'race') return;
       const lane = d.index != null ? d.index + 1 : (d.lane ?? d.laneId ?? (d.race && d.race.lane));
       if (lane == null) return;

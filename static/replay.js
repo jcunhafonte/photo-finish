@@ -39,6 +39,7 @@
         replay: true, test, excerpt,
         recordingLabel: label ?? recording.label,
         recordedOn: recorded_on,
+        hasLaneCode: frames.some(([, event]) => event.type === 'lane_code'),
       });
       $('patch-state').textContent = 'Loading…';
       $('patch').textContent = 'Waiting for the verified patch…';

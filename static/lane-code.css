@@ -1,33 +1,37 @@
+.lane:has(>.lane-code) {
+    height: 50px;
+    flex: none;
+    display: grid;
+    grid-template-rows: 19px 27px;
+    row-gap: 0;
+}
+
 .lane-code {
-    display: none;
-    margin: 2px 0 0;
-    padding: 1px 4px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    display: block;
+    grid-column: 2 / -1;
+    grid-row: 2;
+    margin: 0;
+    padding: 0 4px;
+    font-family: var(--mono);
     font-size: 11px;
-    line-height: 1.35;
-    color: inherit;
+    line-height: 13px;
+    color: var(--muted);
     opacity: 0.72;
     overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    border-left: 2px solid currentColor;
+    white-space: pre;
+    border-left: 2px solid var(--line);
     border-radius: 2px;
 }
 
 .lane-code.has-code {
-    display: block;
+    color: var(--text-secondary);
+    opacity: 1;
 }
 
 .lane-code-ticker {
     display: block;
     overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-}
-
-.lane-code.has-code .lane-code-ticker::before {
-    content: "\203A  ";
-    opacity: 0.6;
+    white-space: pre;
 }
 
 .lane-code-peek {
@@ -94,4 +98,65 @@
 .lane:focus-visible {
     outline: 2px solid #f0b429;
     outline-offset: 2px;
+}
+
+.lane-code-inspector {
+    display: none;
+    box-sizing: border-box;
+    height: 210px;
+    overflow: hidden;
+    padding: 6px 8px;
+    border-left: 2px solid var(--line);
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--line) 10%, transparent);
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.4;
+    white-space: pre;
+}
+
+.lane-code-inspector-head {
+    margin: 0 0 6px;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.lane-code-inspector pre {
+    margin: 0;
+    max-height: 100%;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.proof-card[data-mode="live"] .lane-code-inspector {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+}
+
+.proof-card[data-mode="live"] #lane-activity {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 12px;
+}
+
+.proof-card[data-mode="live"] #lane-activity .activity-row {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 2px 8px;
+    align-items: baseline;
+    padding: 1px 0;
+}
+
+@media (max-width: 420px) {
+    .proof-card[data-mode="live"] #lane-activity {
+        grid-template-columns: 1fr;
+    }
+}
+
+.proof-card[data-mode="live"] #patch-state {
+    display: none;
 }

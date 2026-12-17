@@ -20,25 +20,45 @@
       <p class="eyebrow">Photo Finish</p>
       <h1>Standings</h1>
       <p class="lede">
-        Read-only scoreboard. The three experiments below are reported separately and are
-        never combined into a single ranking. All costs are modeled, not invoiced.
+        Read-only scoreboard. Experiments are reported separately, never combined into one
+        ranking. Costs are modeled, not invoiced.
       </p>
     </div>
   </header>
 
   <main id="main">
 
+    <section class="hero" aria-label="Headline results">
+      <ul class="hero__stats">
+        <li class="hero__stat">
+          <span class="hero__value">10/10</span>
+          <span class="hero__label">Race verified</span>
+        </li>
+        <li class="hero__stat">
+          <span class="hero__value">8/10</span>
+          <span class="hero__label">Auto verified</span>
+        </li>
+        <li class="hero__stat">
+          <span class="hero__value">1.82×</span>
+          <span class="hero__label">Median paired speedup</span>
+        </li>
+        <li class="hero__stat">
+          <span class="hero__value">29/30 <span class="hero__vs">vs</span> 29/30</span>
+          <span class="hero__label">30-bug hidden · Auto + race vs Auto alone</span>
+        </li>
+      </ul>
+    </section>
+
     <!-- ============================ Demo replays ============================ -->
     <section class="panel" aria-labelledby="demo-heading">
       <div class="panel__head">
         <h2 id="demo-heading">Demo replays</h2>
-        <p class="panel__meta">10 public-fixture attempts · recorded 2026-12-17 UTC · one per fixture</p>
+        <p class="panel__meta">10 public fixtures · recorded 2026-12-17 UTC</p>
       </div>
       <p class="panel__note">
-        Eight lanes ran DeepSeek V4.1 Flash Ultra-fast, with a Kimi Ultra-fast retry if needed,
-        in parallel against a sequential Fireworks Nexus Auto comparison. Race time is the first
-        verified candidate, not comparison completion. Speedup is Auto seconds divided by race
-        seconds, only when both verify. No held-out checks were run on these recordings.
+        Eight DeepSeek V4.1 Flash Ultra-fast lanes (Kimi Ultra-fast retry if needed) raced a
+        sequential Fireworks Nexus Auto. Race time is the first verified candidate; speedup is
+        Auto ÷ race seconds when both verify. No held-out checks on these recordings.
       </p>
 
       <div class="table-wrap" role="region" aria-labelledby="demo-caption" tabindex="0">
@@ -149,23 +169,30 @@
       </ul>
 
       <p class="panel__note">
-        Auto verification failures: <code>boltons-609cabe</code> and <code>semver-a4b7d33</code>
-        did not verify. The featured replay is <code>boltons-d0a284f</code> at 13.15×.
+        Auto failed to verify <code>boltons-609cabe</code> and <code>semver-a4b7d33</code>.
+        Featured replay: <code>boltons-d0a284f</code> at 13.15×.
       </p>
     </section>
 
     <!-- ========================= 30-case benchmark ========================= -->
-    <section class="panel" aria-labelledby="bench30-heading">
-      <div class="panel__head">
-        <h2 id="bench30-heading">30-case benchmark</h2>
-        <p class="panel__meta">30 planted bugs · 4 arms × 30 fixtures · 120 scored pairs</p>
-      </div>
+    <details class="panel panel--collapsible">
+      <summary class="panel__summary">
+        <span class="panel__summary-head">
+          <span class="panel__title" role="heading" aria-level="2">30-case benchmark</span>
+          <span class="panel__meta">30 planted bugs · 4 arms · 120 scored pairs</span>
+        </span>
+        <span class="panel__summary-result">
+          <span class="badge badge--ok">29/30 hidden</span>
+          <span class="panel__summary-note">Auto + Photo Finish and Auto alone tie on hidden confirmations (29/30 each); Auto + Photo Finish median visible-green 3.58 s vs 7.01 s for Auto alone, at ~8.65× the modeled per-confirmed-fix cost.</span>
+        </span>
+      </summary>
+      <div class="panel__body">
       <p class="panel__note">
-        Boltons 10, Packaging 9, python-semver 11. For every fixture the visible and held-out
-        reference suites passed and both mutated tests failed in Docker before scoring. The
-        held-out test ran only after a visible winner was selected; it did not trigger reranking
-        or retries. Median and p90 seconds are measured on confirmed winners only, as time to a
-        green visible suite including reproduction; p90 uses the nearest-rank method.
+        Boltons 10, Packaging 9, python-semver 11. Every fixture passed visible and held-out
+        reference suites and failed both mutated tests in Docker before scoring. Held-out ran
+        only after a visible winner was chosen, with no reranking or retries. Median/p90 seconds
+        cover confirmed winners only (time to green visible suite incl. reproduction); p90 is
+        nearest-rank.
       </p>
 
       <div class="table-wrap" role="region" aria-labelledby="bench30-caption" tabindex="0">
@@ -231,37 +258,43 @@
       <div class="notes">
         <h3>Losses</h3>
         <ul>
-          <li>All four arms failed the held-out test <code>packaging-markers-operator-le</code> despite passing the visible contract.</li>
-          <li>Ultra-fast also produced one wrong fix on <code>packaging-markers-evaluate-any-all</code> and one bad edit on <code>packaging-utils-canonicalize-name-lower</code>.</li>
+          <li>All four arms failed held-out <code>packaging-markers-operator-le</code> despite passing the visible contract.</li>
+          <li>Ultra-fast also made one wrong fix on <code>packaging-markers-evaluate-any-all</code> and one bad edit on <code>packaging-utils-canonicalize-name-lower</code>.</li>
         </ul>
         <h3>Cost</h3>
         <p>
-          Per-arm accounting totals sum to <strong>$2.74071</strong> =
-          $0.24316 reported + $1.74756 estimated + $0.75000 reserved (Standard Flash).
-          These are modeled costs, not an invoice.
+          Per-arm totals sum to <strong>$2.74071</strong> = $0.24316 reported + $1.74756
+          estimated + $0.75000 reserved (Standard Flash). Modeled, not invoiced.
         </p>
         <h3>Limitations</h3>
         <p>
-          This is a single run. Visible and held-out inputs are independent, but the planted
-          mutants are narrow and baseline saturation is high, so the results do not support
-          broad generalization.
+          Single run. Inputs are independent, but mutants are narrow and baseline saturation is
+          high, so results do not support broad generalization.
         </p>
       </div>
-    </section>
+      </div>
+    </details>
 
     <!-- ========================== Hard benchmark ========================== -->
-    <section class="panel" aria-labelledby="hard-heading">
-      <div class="panel__head">
-        <h2 id="hard-heading">Hard benchmark</h2>
-        <p class="panel__meta">7 of 8 cases qualified · one VM trial · 5 arms</p>
-      </div>
+    <details class="panel panel--collapsible">
+      <summary class="panel__summary">
+        <span class="panel__summary-head">
+          <span class="panel__title" role="heading" aria-level="2">Hard benchmark</span>
+          <span class="panel__meta">7 of 8 cases qualified · 5 arms</span>
+        </span>
+        <span class="panel__summary-result">
+          <span class="badge badge--warn">6/7 confirmed</span>
+          <span class="panel__summary-note">race-eight matches Auto at 6/7 confirmed, p50 3.54 s vs 9.21 s.</span>
+        </span>
+      </summary>
+      <div class="panel__body">
       <p class="panel__note">
-        Seven planted cases in existing pinned BSD-3-Clause Semver/Boltons.
-        <code>hard-semver-is-compatible</code> was excluded because its mutant passed the hidden
-        preflight. Reference passed both visible and hidden checks; retained mutants failed both.
-        Hidden checks were not available to the model. No case met the requested criterion: only
-        <code>bump-prerelease</code> failed Auto, and that was a holdout failure (not a failure to
-        produce a visible patch). No scored infrastructure failures.
+        Seven planted cases in pinned BSD-3-Clause Semver/Boltons.
+        <code>hard-semver-is-compatible</code> was excluded (mutant passed hidden preflight).
+        Reference passed visible and hidden checks; retained mutants failed both. Hidden checks
+        were unavailable to the model. No case met the requested criterion: only
+        <code>bump-prerelease</code> failed Auto, and only as a holdout failure. No scored
+        infrastructure failures.
       </p>
 
       <p class="legend" aria-hidden="true">
@@ -399,17 +432,17 @@
       <div class="notes">
         <h3>Cost</h3>
         <p>
-          Total modeled cost: <strong>$1.28347</strong>, comprising $0.152932668 reported +
-          $0.880534368 estimated + $0.25 reserved.
+          Total modeled cost <strong>$1.28347</strong> = $0.152932668 reported + $0.880534368
+          estimated + $0.25 reserved.
         </p>
         <h3>Scope</h3>
         <p>
-          This report covers a narrow, benchmark-specific evaluation. It does not establish
-          general speed or accuracy claims. Results apply only to the pinned cases and
-          configurations described here.
+          Narrow, benchmark-specific evaluation. Does not establish general speed or accuracy
+          claims; applies only to the pinned cases and configurations described here.
         </p>
       </div>
-    </section>
+      </div>
+    </details>
 
     <!-- ========================= Head-to-head vs Auto ======================== -->
     <section class="panel" aria-labelledby="h2h-heading">
@@ -435,9 +468,9 @@
               <td>Auto + race vs Auto alone</td>
               <td class="num">30/30 chosen<br>29/29 matched</td>
               <td>
-                Equal confirmed rate (29/30 each). Auto with Photo Finish reached the green
-                visible suite ~1.96× faster at the median and was ~8.65× the per-fix cost, and
-                won 29/29 matched confirmed fixes.
+                Equal confirmed rate (29/30 each). Auto with Photo Finish hit the green visible
+                suite ~1.96× faster at the median at ~8.65× the per-fix cost, winning 29/29
+                matched confirmed fixes.
               </td>
             </tr>
             <tr>

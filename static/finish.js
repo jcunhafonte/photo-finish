@@ -106,7 +106,7 @@
       board.dataset.red = 'true';
       card.dataset.mode = 'live';
       text('proof-title', 'Live activity');
-      text('trace-excerpt', detail.excerpt || (replay ? 'The configured pytest test failed in the recorded run.' : 'The configured pytest test failed during reproduction.'));
+      text('trace-excerpt', detail.excerpt || (replay ? 'Exception not recorded.' : 'The configured pytest test failed during reproduction.'));
       if (!restore && begun === undefined) {
         begun = performance.now();
         startTicker();
