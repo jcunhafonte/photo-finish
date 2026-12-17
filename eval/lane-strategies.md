@@ -28,4 +28,15 @@ Seconds are time to a green full suite (441+ tests) including reproduction. Wron
 
 ## Retry round
 
-When round 1 finds no fix, the Kimi retry round now gets up to four distinct failed edits with why each failed, instead of only the closest failure. This path is covered by tests; it was not triggered in these 36 races because round 1 always won.
+When round 1 finds no fix, the Kimi retry round now gets up to four distinct failed edits with why each failed, instead of only the closest failure. Round 1 always won in the 36 races above, so it was checked live separately ([`retry-live.json`](retry-live.json)): one lane per round, three runs per mutation. In 3 of 9 runs the single round 1 lane failed (patch didn't apply); each time the Kimi round received the failed-edit note and fixed the bug. The other 6 runs were fixed in round 1.
+
+## First wave (`--first-wave 4`)
+
+Same three mutations, 6 runs each, both arms with lane approaches, alternating order ([`first-wave.json`](first-wave.json)).
+
+| Setup | Fixed | Median s | p90 s | Lanes started | Modeled cost |
+| --- | --- | --- | --- | --- | --- |
+| All eight lanes | 18/18 | 5.03 | 5.52 | 144 | $0.2065 |
+| First wave of 4 | 18/18 | 4.99 | 5.33 | 72 | $0.1053 |
+
+A first-wave lane won every race, so the other four never started and cost halved with no slowdown. These three bugs are easy for the race now; on a bug where all four first-wave lanes fail, the rest start late and time to green grows (up to the 5 s grace). It stays opt-in.

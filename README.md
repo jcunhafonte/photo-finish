@@ -130,7 +130,7 @@ Flags:
 - `--max-rounds` 1–3, default 2. Round 1 uses `accounts/fireworks/routers/deepseek-v4p1-flash-1017-ultrafast` with eight concurrent lanes; rounds 2 and 3 add `accounts/fireworks/routers/kimi-k3p1-pro-ultrafast` as needed.
 - `--image` selects the pytest Docker image (default `photo-finish-pytest:local`).
 - `--pythonpath` sets `PYTHONPATH` inside the container (default `.`).
-- `--first-wave N` starts only N round 1 lanes; the other lanes start if all N fail or after 5 s. Off by default. It saves cost on easy bugs and can add up to 5 s on hard ones; the benchmark numbers in this README use all eight lanes.
+- `--first-wave N` starts only N round 1 lanes; the other lanes start if all N fail or after 5 s. Off by default. On the live Boltons bugs it halved modeled cost with the same median time (18/18 fixed either way, [details](eval/lane-strategies.md#first-wave---first-wave-4)); on a bug where the first lanes all fail it can add up to 5 s. The benchmark numbers in this README use all eight lanes.
 
 ### Models
 
