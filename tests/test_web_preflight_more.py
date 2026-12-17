@@ -146,7 +146,9 @@ def test_prepare_requires_key(repo, monkeypatch):
         (124, "", "timed out"),
         (125, "", "could not run the pytest image"),
         (1, "ERROR collecting tests/test_sample.py\nerrors during collection", "could not collect"),
-        (2, "ERROR collecting tests/test_sample.py\nerrors during collection", "No ordinary failure"),
+        # pytest's real exit code for collection errors
+        (2, "ERROR collecting tests/test_sample.py\nerrors during collection", "could not collect"),
+        (2, "!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!", "No ordinary failure"),
         (1, "FAILED tests/other.py::x", "No ordinary failure"),
     ],
 )
