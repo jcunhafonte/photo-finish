@@ -256,9 +256,9 @@ These cover the ten-fixture boltons and python-semver runs.
 
 ## How this was built (AI assistance disclosure)
 
-- **José Fonte** chose the idea and the scope, set the rules for evaluation and claims, and reviewed and approved every change. <!-- TODO(José): confirm you wrote no code by hand, then say so here. -->
+- **José Fonte** chose the idea and the scope, set the rules for evaluation and claims, and reviewed and approved every change. He wrote no code by hand: every commit is authored by Devin or carries a Claude Code co-author trailer, apart from GitHub merge commits.
 - **Devin** (an AI coding agent) built the first version from Dec 16 to Dec 17, 13:08 UTC: 37 commits authored as `Devin AI`, with José as co-author. It ran the tests and benchmarks and wrote most of the reports.
-- **Aider, running on Fireworks Nexus,** wrote the product edits that Devin committed. These include `2a19140` (integrated manually), `64fed4c`, `c1d77a9`, `e44c296`, `9dc8e8d`, `abeb884`, the benchmark harness in `0d0e735`, and the watch mode. <!-- TODO(José): confirm this usage shows in Nexus Analytics and Savings before submitting, then delete this comment. -->
+- **Aider, running on Fireworks Nexus,** wrote the product edits that Devin committed. These include `2a19140` (integrated manually), `64fed4c`, `c1d77a9`, `e44c296`, `9dc8e8d`, `abeb884`, the benchmark harness in `0d0e735`, and the watch mode. Nexus Analytics reports usage by model and API key, not by tool, so Aider's calls are counted with the project's other Nexus usage from Dec 16.
 - **Claude Code** (Anthropic) took over from Dec 17. Its commits are under José's git identity, each with a `Co-Authored-By: Claude` trailer, and went in through pull requests from #1 on, each merged after José approved it. It rewrote this README, enlarged the race and Present-mode UI, added most of the tests (153 to over 800), fixed the bugs those tests and live runs found, closed four gaps in the static guard, and refreshed the hero GIF.
 - **No prior work.** The first commit is 2026-12-16 17:55 UTC, during the build window. The race UI was written new for this project and is not copied from the earlier Instant Help prototype.
 
