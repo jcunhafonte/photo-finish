@@ -32,11 +32,18 @@ inputs:
   github-token:
     description: GitHub token used to post results. Passed via env only.
     required: true
+  publish-camera:
+    description: >-
+      Set to "true" to commit only the SVG to the validated PR head. Requires
+      contents write. Defaults to "false" (no pushes).
+    required: false
+    default: "false"
 
 runs:
   using: composite
   steps:
     - name: Run photo-finish repair
+      id: repair
       shell: bash
       env:
         PF_ROOT: ${{ inputs.root }}
@@ -48,8 +55,17 @@ runs:
         PYTHONSAFEPATH: "1"
         FIREWORKS_NEXUS_API_KEY: ${{ inputs.nexus-key }}
         GH_TOKEN: ${{ inputs.github-token }}
+        PF_PUBLISH_CAMERA: ${{ inputs.publish-camera }}
       run: |
         set -euo pipefail
+        case "$PF_PUBLISH_CAMERA" in
+          true|false) ;;
+          *)
+            echo "::error::publish-camera must be 'true' or 'false': $PF_PUBLISH_CAMERA" >&2
+            exit 1
+            ;;
+        esac
+        camera_dir="$(mktemp -d "$RUNNER_TEMP/photo-finish.XXXXXX")"
         resolved="$(realpath -e -- "$PF_ROOT")"
         canonical="$(realpath -ms -- "$PF_ROOT")"
         if [ "$resolved" != "$canonical" ]; then
@@ -69,10 +85,46 @@ runs:
             exit 1
             ;;
         esac
+        publish_args=()
+        if [ "$PF_PUBLISH_CAMERA" = "true" ]; then
+          publish_args+=(--publish-camera)
+        fi
         PYTHONPATH="$GITHUB_ACTION_PATH" python -m ci.pr_repair \
           --root="$resolved" \
           --node="$PF_NODE" \
           --source="$PF_SOURCE" \
           --image="$PF_IMAGE" \
           --pythonpath="$PF_PYTHONPATH" \
-          --min-passed="$PF_MIN_PASSED"
+          --min-passed="$PF_MIN_PASSED" \
+          --prepare-dir "$camera_dir" \
+          ${publish_args[@]+"${publish_args[@]}"}
+        if [ -f "$camera_dir/comment.md" ]; then
+          echo "available=true" >> "$GITHUB_OUTPUT"
+          echo "dir=$camera_dir" >> "$GITHUB_OUTPUT"
+        fi
+        if [ -f "$camera_dir/finish-camera.svg" ]; then
+          echo "camera=true" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Upload photo-finish camera
+      id: camera
+      if: steps.repair.outputs.camera == 'true'
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: photo-finish-camera
+        path: ${{ steps.repair.outputs.dir }}/finish-camera.svg
+        if-no-files-found: error
+
+    - name: Post photo-finish results
+      if: steps.repair.outputs.available == 'true'
+      shell: bash
+      env:
+        PF_PREPARED: ${{ steps.repair.outputs.dir }}
+        PF_ARTIFACT_URL: ${{ steps.camera.outputs.artifact-url }}
+        PYTHONSAFEPATH: "1"
+        GH_TOKEN: ${{ inputs.github-token }}
+      run: |
+        set -euo pipefail
+        PYTHONPATH="$GITHUB_ACTION_PATH" python -m ci.pr_repair \
+          --post-dir "$PF_PREPARED" \
+          --artifact-url="$PF_ARTIFACT_URL"

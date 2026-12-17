@@ -1,0 +1,70 @@
+import argparse
+import asyncio
+import xml.etree.ElementTree as ET
+
+from ci import pr_repair, prepared_comment
+
+
+def test_default_camera_is_an_artifact(tmp_path, monkeypatch):
+    from ci import camera_publish
+
+    patch = "FILE: a.py\n<<<<<<< SEARCH\nold\n=======\nnew\n>>>>>>> REPLACE\n"
+
+    async def run(settings, emit):
+        emit({"type": "lane", "index": 0, "status": "running"})
+        emit({"type": "lane", "index": 0, "status": "green"})
+        return {
+            "fixed": True, "patch": patch, "seconds": 1.5 if settings.mode == "race" else 4.5,
+            "usd_total": 0.01, "winner": 0, "winning_round": 1, "passed_tests": 4,
+            "lanes": [{"index": 0, "round": 1, "model_sent": "public-model"}],
+        }
+
+    def unexpected(*args):
+        raise AssertionError("default must not publish")
+
+    monkeypatch.setattr(prepared_comment.photo_finish, "run_repair", run)
+    monkeypatch.setattr(camera_publish, "publish_camera", unexpected)
+    settings = argparse.Namespace(
+        root=".", node="test.py", source=["a.py"], image="fixture", pythonpath=".",
+        min_passed=1, prepare_dir=tmp_path, publish_camera=False,
+    )
+    asyncio.run(prepared_comment.prepare(settings, {}, "owner/repo", "a" * 40))
+    assert ET.parse(tmp_path / "finish-camera.svg").getroot().tag.endswith("svg")
+    comment = (tmp_path / "comment.md").read_text()
+    assert "3.00× faster than Auto alone" in comment
+    assert "suggestion" in comment
+    assert "Tests passed: 4" in comment
+    assert "public-model" in comment
+
+    posts = []
+    monkeypatch.setattr(pr_repair, "_post_comment", lambda *args: posts.append(args))
+    url = "https://github.com/owner/repo/actions/runs/12/artifacts/34"
+    prepared_comment.post(argparse.Namespace(post_dir=tmp_path, artifact_url=url), "owner/repo", 9)
+    assert len(posts) == 1
+    assert posts[0][:2] == ("owner/repo", 9)
+    assert url in posts[0][2]
+
+
+def test_camera_publish_is_an_expected_head_svg_only_commit(monkeypatch):
+    from ci import camera_publish
+
+    sha, oid = "a" * 40, "b" * 40
+    event = {"pull_request": {
+        "head": {"ref": "feature", "sha": sha, "repo": {"full_name": "owner/repo", "private": False}},
+        "base": {"ref": "main"},
+    }}
+    calls = []
+
+    def gh(payload):
+        calls.append(payload)
+        return {"data": {"createCommitOnBranch": {"commit": {"oid": oid}}}}
+
+    monkeypatch.setattr(camera_publish, "_run_gh", gh)
+    url = camera_publish.publish_camera(event, "owner/repo", sha, "<svg/>")
+    assert url == f"https://raw.githubusercontent.com/owner/repo/{oid}/.photo-finish/finish-camera.svg"
+    assert len(calls) == 1
+    assert calls[0]["expectedHeadOid"] == sha
+    assert calls[0]["branch"] == {"repositoryNameWithOwner": "owner/repo", "branchName": "feature"}
+    assert calls[0]["fileChanges"] == {"additions": [
+        {"path": ".photo-finish/finish-camera.svg", "contents": "PHN2Zy8+"}
+    ]}

@@ -68,6 +68,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
+      # Publishing the camera SVG back to the repository is a deliberate
+      # opt-in: set publish-camera: "true" below and change this to
+      # `contents: write`. The action guards the write with an expected-head
+      # check and only ever commits the SVG, never the patch.
       contents: read
       pull-requests: write
     steps:
@@ -110,5 +114,6 @@ jobs:
           image: photo-finish-pytest:local
           pythonpath: .
           min-passed: "2"
+          publish-camera: "false"
           nexus-key: ${{ secrets.FIREWORKS_NEXUS_API_KEY }}
           github-token: ${{ secrets.GITHUB_TOKEN }}

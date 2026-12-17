@@ -48,7 +48,7 @@ ANSI = {
 SPINNER = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
 
 STATUS_COLOR = {
-    "running": "cyan", "target": "blue", "suite": "magenta",
+    "running": "yellow", "target": "yellow", "suite": "yellow",
     "green": "green", "red": "red", "cancelled": "gray",
 }
 
@@ -209,7 +209,7 @@ def changed(old, new):
 class Renderer:
     """Eight live lane lines on a TTY, plain output otherwise."""
 
-    def __init__(self, stream, lanes=LANES):
+    def __init__(self, stream, lanes=LANES, clock=time.monotonic):
         self.stream = stream
         self.lanes = lanes
         self.tty = bool(getattr(stream, "isatty", lambda: False)())
@@ -217,16 +217,22 @@ class Renderer:
         self.frame = 0
         self._drawn = 0
         self.active = True
+        self.clock = clock
+        self.t0 = None
+        self.obs = []
 
     def reset(self):
         self.state = {}
         self.frame = 0
         self.active = True
+        self.t0 = self.clock()
+        self.obs = []
 
     def update(self, ev):
         kind = ev.get("type")
         if kind == "lane":
             self.state[ev.get("index")] = ev
+            self.obs.append((self.clock(), ev.get("index"), ev.get("status")))
         self._draw()
 
     def tick(self):
@@ -263,7 +269,7 @@ class Renderer:
         head = self._color(color, f"  {glyph}")
         idx = self._color("dim", f"{i}")
         body = self._color("dim", f"{stage:<10}")
-        tail = self._color("gray", t)
+        tail = self._color("yellow", t)
         return f"{head} {idx} {body} {tail}"
 
     def _width(self):
@@ -271,6 +277,63 @@ class Renderer:
             return shutil.get_terminal_size((80, 24)).columns
         except Exception:  # noqa: BLE001
             return 80
+
+    def _cell(self, status):
+        if status is None:
+            return " "
+        if status == "green":
+            return "*"
+        if status == "red":
+            return "x"
+        if status == "cancelled":
+            return "."
+        if status == "target":
+            return "-"
+        if status == "suite":
+            return "="
+        if status == "running":
+            return "#"
+        return " "
+
+    def _slit_scan(self):
+        """Build an 8-row ASCII slit scan from observed lane statuses."""
+        if not self.obs:
+            return None
+        greens = [o for o in self.obs if o[2] == "green"]
+        if not greens:
+            return None
+        last = max(greens, key=lambda o: o[0])
+        winner = last[1]
+        t_end = last[0]
+        t_start = self.t0 if self.t0 is not None else self.obs[0][0]
+        span = t_end - t_start
+        if span <= 0:
+            return None
+        cols = min(52, max(1, self._width() - 8))
+        lines = []
+        for i in range(self.lanes):
+            cells = []
+            for c in range(cols):
+                t = t_start + (c / max(1, cols - 1)) * span
+                status = None
+                for (ot, oi, os_) in self.obs:
+                    if oi == i and ot <= t:
+                        status = os_
+                cells.append(self._cell(status))
+            pipe = "*" if i == winner else "|"
+            lines.append("".join(cells) + " " + self._color("yellow", pipe))
+        return lines
+
+    def slit_scan(self):
+        """Draw the slit scan on a TTY when observations exist."""
+        if not self.tty:
+            return
+        lines = self._slit_scan()
+        if not lines:
+            return
+        for ln in lines:
+            self.stream.write(ln + "\n")
+        self.stream.flush()
 
     def _draw(self):
         if not self.tty or not self.active:
@@ -416,6 +479,7 @@ async def _show_result(base, node, saved_at, renderer, scratch, before, started,
     if result.get("fixed"):
         secs = (started - saved_at) + float(result.get("seconds", 0) or 0)
         renderer.fixed(secs, usd, result.get("passed_tests"), node)
+        renderer.slit_scan()
         patch = result.get("patch", "")
         if patch:
             renderer.render_patch(patch)

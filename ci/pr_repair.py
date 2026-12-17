@@ -15,6 +15,7 @@ import os
 import re
 import subprocess
 import sys
+from pathlib import Path
 from typing import Any, NoReturn
 
 _OWNER_REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
@@ -24,6 +25,7 @@ _MAX_BODY = 60000
 _GH_TIMEOUT = 60
 _MAX_ROUNDS = 2
 _DISALLOWED_ACTOR = "dependabot[bot]"
+_MODEL_RE = re.compile(r"[a-zA-Z0-9./_-]{1,120}")
 
 
 def _fail(message: str) -> NoReturn:
@@ -148,37 +150,149 @@ def _fence_for(text: str) -> str:
     return "`" * max(3, longest + 1)
 
 
-def _compose(result: Any, patch: str, sha: str) -> str:
-    patch = _sanitize(patch)
+def _fmt_seconds(value: float | None) -> str:
+    return "n/a" if value is None else f"{value:.2f}"
+
+
+def _fmt_usd(value: float | None) -> str:
+    return "n/a" if value is None else f"{value:.4f}"
+
+
+def _benchmark_section(result: Any, auto: Any) -> list[str]:
+    race_seconds = _metric(result, "seconds")
+    race_cost = _metric(result, "usd_total")
+    lines = ["## Benchmark", ""]
+    lines.append("| Mode | Seconds | Modeled USD |")
+    lines.append("| --- | --- | --- |")
+    lines.append(f"| Race | {_fmt_seconds(race_seconds)} | {_fmt_usd(race_cost)} |")
+    if auto is None:
+        lines.append("")
+        lines.append("No comparison.")
+        lines.append("")
+        return lines
+    auto_seconds = _metric(auto, "seconds")
+    auto_cost = _metric(auto, "usd_total")
+    lines.append(f"| Auto | {_fmt_seconds(auto_seconds)} | {_fmt_usd(auto_cost)} |")
+    lines.append("")
+    if _get(result, "fixed") is not True or _get(auto, "fixed") is not True:
+        lines.append("Auto did not verify")
+        lines.append("")
+        return lines
+    if (
+        race_seconds is not None
+        and auto_seconds is not None
+        and race_seconds > 0
+        and auto_seconds > 0
+    ):
+        if race_seconds == auto_seconds:
+            lines.append("Tie: both modes took the same time")
+        elif auto_seconds < race_seconds:
+            lines.append(f"Auto faster: {race_seconds / auto_seconds:.2f}x")
+        else:
+            lines.append(f"{auto_seconds / race_seconds:.2f}× faster than Auto alone")
+        lines.append("")
+    return lines
+
+
+def _verified_section(result: Any) -> list[str]:
+    lines: list[str] = []
+    passed = _get(result, "passed_tests")
+    if isinstance(passed, int) and not isinstance(passed, bool):
+        lines.append(f"Tests passed: {passed}")
+    model = _get(result, "model_sent")
+    if isinstance(model, str) and _MODEL_RE.fullmatch(model):
+        lines.append(f"Model: {model}")
+    if lines:
+        lines.append("")
+    return lines
+
+
+def _patch_section(patch: str, sources: Any) -> list[str]:
+    import difflib
+
+    import sandbox
+
+    lines = ["<details><summary>Verified patch</summary>", ""]
+    try:
+        blocks = sandbox.parse_blocks(patch, set(sources or ()))
+    except ValueError:
+        blocks = None
+    if blocks:
+        chunks: list[str] = []
+        for block in blocks:
+            search = _get(block, "search")
+            replacement = _get(block, "replacement")
+            path = _get(block, "path")
+            diff = difflib.unified_diff(
+                search,
+                replacement,
+                fromfile="a/" + path,
+                tofile="b/" + path,
+                lineterm="",
+            )
+            chunks.append("\n".join(diff))
+        diff_text = "\n".join(chunks)
+        fence = _fence_for(diff_text)
+        lines.append("Hunk line numbers are relative to the displayed search blocks.")
+        lines.append(f"{fence}diff")
+        lines.append(diff_text)
+        lines.append(fence)
+        if len(blocks) == 1 and sum(
+            1 for line in diff_text.splitlines() if line.startswith("@@")
+        ) == 1:
+            suggestion = "\n".join(_get(blocks[0], "replacement"))
+            lines.append("")
+            lines.append(
+                "Note: GitHub applies suggestions only inline; this is informational and is not auto-applied."
+            )
+            sfence = _fence_for(suggestion)
+            lines.append(f"{sfence}suggestion")
+            lines.append(suggestion)
+            lines.append(sfence)
+        lines.append("")
+        lines.append("</details>")
+        return lines
     fence = _fence_for(patch)
-    lines = ["Automated repair verified a fix.", ""]
+    lines.append(f"{fence}text")
+    lines.append(patch.rstrip("\n"))
+    lines.append(fence)
+    lines.append("")
+    lines.append("</details>")
+    return lines
+
+
+def _compose(result: Any, patch: str, sha: str, *, auto: Any = None, sources: Any = None) -> str:
+    patch = _sanitize(patch)
+    lines = ["## 🏁 Photo Finish", "", "Automated repair verified a fix.", ""]
     meta = _meta(result)
     if meta:
         lines.append("; ".join(meta))
         lines.append("")
+    lines.extend(_benchmark_section(result, auto))
+    lines.extend(_verified_section(result))
     lines.append(f"Head commit: {sha}")
     lines.append("")
-    lines.append(f"{fence}text")
-    lines.append(patch.rstrip("\n"))
-    lines.append(fence)
+    lines.extend(_patch_section(patch, sources))
     return "\n".join(lines)
 
 
-def _compose_oversize(result: Any, sha: str) -> str:
+def _compose_oversize(result: Any, sha: str, *, auto: Any = None) -> str:
     lines = ["Automated repair verified a fix, but the patch is too large to include in a comment.", ""]
     meta = _meta(result)
     if meta:
         lines.append("; ".join(meta))
         lines.append("")
+    lines.extend(_benchmark_section(result, auto))
+    lines.extend(_verified_section(result))
     lines.append(f"Head commit: {sha}")
     return "\n".join(lines)
 
 
-def _render_comment(result: Any, patch: str, sha: str) -> str:
-    body = _compose(result, patch, sha)
+def _render_comment(result: Any, patch: str, sha: str, *, auto: Any = None, sources: Any = None) -> str:
+    body = _compose(result, patch, sha, auto=auto, sources=sources)
     if len(body) <= _MAX_BODY:
         return body
-    return _compose_oversize(result, sha)
+    return _compose_oversize(result, sha, auto=auto)
 
 
 def _post_comment(repository: str, number: int, body: str) -> None:
@@ -238,14 +352,34 @@ async def _run_live(args: argparse.Namespace) -> Any:
 
 def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="pr_repair")
-    parser.add_argument("--root", required=True)
-    parser.add_argument("--node", required=True)
+    parser.add_argument("--root", default=None)
+    parser.add_argument("--node", default=None)
     parser.add_argument("--source", action="append", default=[])
-    parser.add_argument("--image", required=True)
-    parser.add_argument("--pythonpath", required=True)
-    parser.add_argument("--min-passed", type=int, required=True)
+    parser.add_argument("--image", default=None)
+    parser.add_argument("--pythonpath", default=None)
+    parser.add_argument("--min-passed", type=int, default=None)
     parser.add_argument("--dry-run-result", default=None)
-    return parser.parse_args(argv)
+    parser.add_argument("--prepare-dir", type=Path, default=None)
+    parser.add_argument("--post-dir", type=Path, default=None)
+    parser.add_argument("--publish-camera", action="store_true")
+    parser.add_argument("--artifact-url", default="")
+    args = parser.parse_args(argv)
+
+    if args.post_dir is not None and (
+        args.prepare_dir is not None or args.dry_run_result is not None
+    ):
+        parser.error("--post-dir is exclusive of --prepare-dir and --dry-run-result")
+    if args.publish_camera and args.prepare_dir is None:
+        parser.error("--publish-camera requires --prepare-dir")
+    if args.artifact_url and args.post_dir is None:
+        parser.error("--artifact-url requires --post-dir")
+
+    if args.post_dir is None:
+        for name in ("root", "node", "image", "pythonpath", "min_passed"):
+            if getattr(args, name) is None:
+                parser.error(f"--{name.replace('_', '-')} is required")
+
+    return args
 
 
 def _valid_metrics(result: Any) -> bool:
@@ -258,6 +392,18 @@ def main(argv: list[str] | None = None) -> int:
     number = _pr_number(event)
     repository, sha = _validate_repository(event)
 
+    if args.post_dir is not None:
+        from ci.prepared_comment import post
+
+        post(args, repository, number)
+        return 0
+
+    if args.prepare_dir is not None:
+        from ci.prepared_comment import prepare
+
+        asyncio.run(prepare(args, event, repository, sha))
+        return 0
+
     if args.dry_run_result:
         result = _load_dry_run(args.dry_run_result)
         patch = _verified_patch(result)
@@ -267,7 +413,7 @@ def main(argv: list[str] | None = None) -> int:
         if not _valid_metrics(result):
             print("pr_repair: dry-run result has invalid metrics", file=sys.stderr)
             return 0
-        print(_render_comment(result, patch, sha))
+        print(_render_comment(result, patch, sha, sources=args.source))
         return 0
 
     result = asyncio.run(_run_live(args))
@@ -276,7 +422,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if not _valid_metrics(result):
         return 0
-    _post_comment(repository, number, _render_comment(result, patch, sha))
+    _post_comment(repository, number, _render_comment(result, patch, sha, sources=args.source))
     return 0
 
 

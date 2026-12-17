@@ -96,3 +96,29 @@ def test_run_once_missing_api_key_reaches_hint(tmp_path, monkeypatch, capsys):
 
     out = capsys.readouterr().out
     assert "FIREWORKS_NEXUS_API_KEY is not set" in out
+
+
+def test_slit_scan_uses_observed_timeline():
+    import io
+
+    t = [0.0]
+
+    def clock():
+        t[0] += 1.0
+        return t[0]
+
+    stream = io.StringIO()
+    r = watch.Renderer(stream, watch.LANES, clock=clock)
+    r.reset()
+    r.update({"type": "lane", "index": 1, "status": "red"})
+    r.update({"type": "lane", "index": 0, "status": "target"})
+    r.update({"type": "lane", "index": 0, "status": "suite"})
+    r.update({"type": "lane", "index": 0, "status": "running"})
+    r.update({"type": "lane", "index": 0, "status": "green"})
+    r.tty = True
+    r.slit_scan()
+    out = stream.getvalue()
+    assert out.count("\n") == watch.LANES
+    assert "*" in out
+    assert "x" in out
+    assert "|" in out
