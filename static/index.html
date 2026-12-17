@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="/static/lane-code.css">
     <link rel="stylesheet" href="/static/broadcast.css">
     <link rel="stylesheet" href="/static/new-race.css">
+    <link rel="stylesheet" href="/static/live-demo.css">
 </head>
 <body>
     <div class="timing-app">
@@ -60,6 +61,8 @@
                         <button id="intro-replay" class="btn btn-primary" type="button">Replay a real race</button>
                         <a class="btn" href="/?demo=streaming">Watch code stream</a>
                         <button id="intro-start" class="btn" type="button">Start race</button>
+                        <button id="breakit-live" class="btn" type="button" hidden>Break it</button>
+                        <button id="stadium-live" class="btn" type="button" hidden>Stadium</button>
                     </div>
                 </div>
                 <div class="intro-art" aria-hidden="true">
@@ -268,6 +271,8 @@
                 <button id="broadcast-play" class="btn" type="button" aria-keyshortcuts="Space">Replay <kbd>Space</kbd></button>
                 <button id="broadcast-prev" class="btn" type="button">Previous stage</button>
                 <button id="broadcast-next" class="btn" type="button">Next stage</button>
+                <button id="broadcast-breakit" class="btn" type="button" hidden>Break it</button>
+                <button id="broadcast-stadium" class="btn" type="button" hidden>Stadium</button>
                 <button id="broadcast-close" class="btn" type="button" aria-keyshortcuts="B">Exit <kbd>B</kbd></button>
             </div>
         </header>
@@ -293,6 +298,20 @@
             </div>
         </footer>
     </section>
+    <dialog id="live-demo" class="live-demo" aria-labelledby="demo-title">
+        <header class="live-demo-head">
+            <span id="demo-kicker" class="live-demo-kicker">LIVE DEMO</span>
+            <h2 id="demo-title">Live demo</h2>
+            <button id="demo-close" class="btn icon-btn" type="button" aria-label="Close live demo">Close</button>
+        </header>
+        <p id="demo-status" class="live-demo-status" role="status" aria-live="polite"></p>
+        <output id="demo-clock" class="live-demo-clock">00.000</output>
+        <div id="demo-meter" role="progressbar" aria-label="Verified heats" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="demo-meter-bar"></span><span id="demo-meter-text">0/0</span></div>
+        <section id="demo-grid" class="live-demo-grid" aria-label="Live demo lanes"></section>
+        <div class="live-demo-actions">
+            <button id="demo-replay" class="btn" type="button" hidden>Replay</button>
+        </div>
+    </dialog>
     <script src="/static/race.js"></script>
     <script src="/static/workspace.js"></script>
     <script src="/static/workspace-commands.js"></script>
@@ -302,6 +321,8 @@
     <script src="/static/slit-scan.js"></script>
     <script src="/static/replay.js"></script>
     <script src="/static/broadcast.js"></script>
+    <script src="/static/live-demo-board.js"></script>
+    <script src="/static/live-demo.js"></script>
     <script src="/static/new-race.js"></script>
     <script src="/static/header-tools.js"></script>
 </body>

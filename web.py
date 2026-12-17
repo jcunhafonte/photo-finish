@@ -34,6 +34,7 @@ class Config:
         self.max_rounds: int = 2
         self.port: int = 8000
         self.workspace: Path | None = None
+        self.live_demos: bool = False
 
 
 config = Config()
@@ -502,6 +503,7 @@ async def _run_mode(
         mode=mode,
         edit_format="blocks",
         stream_code=getattr(settings, "stream_code", False),
+        lane_semaphore=getattr(settings, "lane_semaphore", None),
     )
 
     def emit(event: dict[str, Any]) -> None:
@@ -544,6 +546,7 @@ def create_app() -> FastAPI:
         min_passed=config.min_passed,
         max_rounds=config.max_rounds,
         stream_code=True,
+        live_demos=getattr(config, "live_demos", False),
     )
     workspace = config.workspace
     active_run: asyncio.Task[Any] | None = None
@@ -564,6 +567,8 @@ def create_app() -> FastAPI:
         payload: dict[str, Any] = {"test": safe_test}
         if workspace is not None:
             payload["workspace_enabled"] = True
+        if getattr(config, "live_demos", False):
+            payload["live_demos_enabled"] = True
         return JSONResponse(payload)
 
     @app.middleware("http")
@@ -654,6 +659,59 @@ def create_app() -> FastAPI:
             headers=headers,
         )
 
+    @app.post("/live-demo")
+    async def live_demo(
+        mode: str = "",
+        x_race_request: str | None = Header(None),
+    ) -> StreamingResponse:
+        nonlocal active_run
+        if not getattr(config, "live_demos", False):
+            raise HTTPException(status_code=404, detail="Not found")
+        if x_race_request != "1":
+            raise HTTPException(
+                status_code=403, detail="Missing X-Race-Request header"
+            )
+        if mode not in ("breakit", "stadium"):
+            raise HTTPException(status_code=400, detail="Unknown mode")
+        if not os.environ.get("FIREWORKS_NEXUS_API_KEY"):
+            raise HTTPException(
+                status_code=400,
+                detail="Export FIREWORKS_NEXUS_API_KEY and retry",
+            )
+        if active_run is not None:
+            raise HTTPException(
+                status_code=409, detail="A comparison is already running"
+            )
+        request_task = asyncio.current_task()
+        if request_task is None:
+            raise HTTPException(status_code=500, detail="Run unavailable")
+        active_run = request_task
+        try:
+            import live_demos
+        except BaseException:
+            active_run = None
+            raise
+
+        async def event_stream() -> AsyncGenerator[str, None]:
+            nonlocal active_run
+            stream = live_demos.stream(mode, settings, _run_mode)
+            try:
+                async for event in stream:
+                    yield f"data: {json.dumps(event)}\n\n"
+            finally:
+                try:
+                    with anyio.CancelScope(shield=True):
+                        await stream.aclose()
+                finally:
+                    if active_run is request_task:
+                        active_run = None
+
+        return StreamingResponse(
+            event_stream(),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-store"},
+        )
+
     return app
 
 
@@ -668,6 +726,7 @@ def main() -> None:
     parser.add_argument("--max-rounds", type=int, default=2, choices=[1, 2, 3])
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--workspace", default=None)
+    parser.add_argument("--live-demos", action="store_true")
     args = parser.parse_args()
     workspace: Path | None = None
     if args.workspace is not None:
@@ -686,6 +745,7 @@ def main() -> None:
     config.max_rounds = args.max_rounds
     config.port = args.port
     config.workspace = workspace
+    config.live_demos = args.live_demos
     app = create_app()
     uvicorn.run(app, host="127.0.0.1", port=config.port)
 

@@ -149,6 +149,12 @@ The board shows each lane as a phase track (reproduce, repair, verify) rather th
 
 The Replay button, `?demo=`, and Present with no explicit demo now play a new Boltons capture recorded 2026-12-17 UTC: L1 first verified at 6.843s vs Auto 32.976s (4.82×), +4/-0, 441 passed, three failed and four cancelled, with 22 timestamped snapshots across all eight lanes and a genuine exception excerpt. No held-out checks were run on it. Explicit `?demo=featured` still plays the 13.15× boltons-d0a284f recording; `?demo=boltons` still plays the original Boltons Pearson zero-denominator capture; `?demo=streaming` plays a separate streaming capture of the same fixture, recorded as real bounded SSE snapshots with no synthetic tokens. The streaming capture does not store exception text, so its trace excerpt reads "Exception not recorded."; the featured replay keeps its real captured excerpt. Captions are optional in normal mode and always shown in Present. All preserve recorded event timing, are free (no model or Docker requests), and are illustrative, not benchmarks. See [`docs/demo-replays.md`](docs/demo-replays.md) for the complete selection run distribution and [`docs/design.md`](docs/design.md) for the design.
 
+### Live demos
+
+Add `--live-demos` to the existing server command to enable one-click **Break it** and **Stadium** runs in normal and Present modes. Each uses only the included public race scoring fixture, copied to a throwaway sandbox, and reproduces clean before going real red. Stadium runs four isolated tests on four copies (32 lanes) with at most eight active across the entire stadium and the rest visibly queued. Each heat runs one round, with no Auto and no hidden tests.
+
+The `?demo=breakit` and `?demo=stadium` replay paths are GET-only recordings from 2026-12-17 UTC, separate from the ten-live comparisons. Recorded results: Break it 1/1 at 5.538 s including preflight (3.465 s repair), $0.008274 modeled, 6 failed lanes and 1 cancelled; Stadium 4/4 in 15.665 s including preflight, $0.026791 modeled, 25 failed lanes and 3 cancelled, no failed heats, 5 tests passed per heat. Total measured $0.035065.
+
 For background on the coding approach, see the local [Photo Finish skill](skills/photo-finish/SKILL.md). To load it in Aider, use `/read skills/photo-finish/SKILL.md`. For Claude Code, place the skill at `.claude/skills/photo-finish/SKILL.md`.
 
 ## GitHub Action (optional)

@@ -1,0 +1,2379 @@
+{
+  "recorded_date": "2026-12-17",
+  "frames": [
+    [
+      2,
+      {
+        "type": "demo_start",
+        "mode": "stadium",
+        "count": 4
+      }
+    ],
+    [
+      8313,
+      {
+        "type": "sabotage",
+        "heat": 0,
+        "label": "is_podium",
+        "file": "demo/stadium_fixture.py",
+        "line": 19,
+        "before": "    return place <= 3",
+        "after": "    return place < 3",
+        "test": "tests/test_stadium_fixture.py::test_is_podium"
+      }
+    ],
+    [
+      8313,
+      {
+        "type": "sabotage",
+        "heat": 1,
+        "label": "points_for_place",
+        "file": "demo/stadium_fixture.py",
+        "line": 14,
+        "before": "    return max(0, 11 - place)",
+        "after": "    return max(0, 10 - place)",
+        "test": "tests/test_stadium_fixture.py::test_points_for_place"
+      }
+    ],
+    [
+      8313,
+      {
+        "type": "sabotage",
+        "heat": 2,
+        "label": "is_disqualified",
+        "file": "demo/stadium_fixture.py",
+        "line": 27,
+        "before": "def is_disqualified(penalties, limit=3):",
+        "after": "def is_disqualified(penalties, limit=4):",
+        "test": "tests/test_stadium_fixture.py::test_is_disqualified"
+      }
+    ],
+    [
+      8313,
+      {
+        "type": "sabotage",
+        "heat": 3,
+        "label": "lap_count",
+        "file": "demo/stadium_fixture.py",
+        "line": 24,
+        "before": "    return int(total_km // lap_km)",
+        "after": "    return round(total_km / lap_km)",
+        "test": "tests/test_stadium_fixture.py::test_lap_count"
+      }
+    ],
+    [
+      8319,
+      {
+        "type": "stage",
+        "mode": "race",
+        "stage": "reproduce",
+        "heat": 0
+      }
+    ],
+    [
+      8319,
+      {
+        "type": "stage",
+        "mode": "race",
+        "stage": "reproduce",
+        "heat": 1
+      }
+    ],
+    [
+      8319,
+      {
+        "type": "stage",
+        "mode": "race",
+        "stage": "reproduce",
+        "heat": 2
+      }
+    ],
+    [
+      8319,
+      {
+        "type": "stage",
+        "mode": "race",
+        "stage": "reproduce",
+        "heat": 3
+      }
+    ],
+    [
+      10186,
+      {
+        "type": "stage",
+        "mode": "race",
+        "stage": "ready",
+        "heat": 0
+      }
+    ],
+    [
+      10186,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 0,
+        "status": "running",
+        "seconds": 6.633999873884022e-06,
+        "usd": 0.0,
+        "reason": "running",
+        "heat": 0
+      }
+    ],
+    [
+      10186,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 1,
+        "status": "running",
+        "seconds": 3.774002834688872e-06,
+        "usd": 0.0,
+        "reason": "running",
+        "heat": 0
+      }
+    ],
+    [
+      10186,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 2,
+        "status": "running",
+        "seconds": 3.2360039767809212e-06,
+        "usd": 0.0,
+        "reason": "running",
+        "heat": 0
+      }
+    ],
+    [
+      10187,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 3,
+        "status": "running",
+        "seconds": 2.9370057745836675e-06,
+        "usd": 0.0,
+        "reason": "running",
+        "heat": 0
+      }
+    ],
+    [
+      10187,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 4,
+        "status": "running",
+        "seconds": 2.5600020308047533e-06,
+        "usd": 0.0,
+        "reason": "running",
+        "heat": 0
+      }
+    ],
+    [
+      10187,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 5,
+        "status": "running",
+        "seconds": 2.5699991965666413e-06,
+        "usd": 0.0,
+        "reason": "running",
+        "heat": 0
+      }
+    ],
+    [
+      10187,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 6,
+        "status": "running",
+        "seconds": 2.568995114415884e-06,
+        "usd": 0.0,
+        "reason": "running",
+        "heat": 0
+      }
+    ],
+    [
+      10187,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 7,
+        "status": "running",
+        "seconds": 2.9389993869699538e-06,
+        "usd": 0.0,
+        "reason": "running",
+        "heat": 0
+      }
+    ],
+    [
+      10288,
+      {
+        "type": "stage",
+        "mode": "race",
+        "stage": "ready",
+        "heat": 1
+      }
+    ],
+    [
+      10297,
+      {
+        "type": "stage",
+        "mode": "race",
+        "stage": "ready",
+        "heat": 3
+      }
+    ],
+    [
+      10311,
+      {
+        "type": "stage",
+        "mode": "race",
+        "stage": "ready",
+        "heat": 2
+      }
+    ],
+    [
+      10402,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 2,
+        "seconds": 0.2141514500035555,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\n   ",
+        "heat": 0
+      }
+    ],
+    [
+      10402,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 2,
+        "seconds": 0.21489966800436378,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\n    return place < 3\n=======\n    return place <= 3\n>>>>>>> REPLACE",
+        "hypothesis": "Update stadium_fixture.py",
+        "heat": 0
+      }
+    ],
+    [
+      10402,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 2,
+        "status": "target",
+        "seconds": 0.21792467000341276,
+        "usd": 0.0008003999999999998,
+        "reason": "target",
+        "heat": 0
+      }
+    ],
+    [
+      10441,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 6,
+        "seconds": 0.2565931919962168,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\n    return place",
+        "heat": 0
+      }
+    ],
+    [
+      10454,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 0,
+        "seconds": 0.2716911120005534,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\ndef is_podium(place):\n    \"\"\"",
+        "heat": 0
+      }
+    ],
+    [
+      10462,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 6,
+        "seconds": 0.2729655500006629,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\n    return place < 3\n=======\n    return place <= 3\n>>>>>>> REPLACE",
+        "hypothesis": "Update stadium_fixture.py",
+        "heat": 0
+      }
+    ],
+    [
+      10462,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 6,
+        "status": "red",
+        "seconds": 0.2743300559959607,
+        "usd": 0.000804,
+        "reason": "failed",
+        "diagnostic": "Candidate duplicated an earlier patch",
+        "duplicate_of": 2,
+        "duplicate_round": 1,
+        "failure_class": "bad_edit",
+        "heat": 0
+      }
+    ],
+    [
+      10462,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 0,
+        "status": "running",
+        "seconds": 6.63700484437868e-06,
+        "usd": 0.0,
+        "reason": "running",
+        "heat": 1
+      }
+    ],
+    [
+      10463,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 3,
+        "seconds": 0.27922673799912445,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\n   ",
+        "heat": 0
+      }
+    ],
+    [
+      10488,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 1,
+        "seconds": 0.3051839950057911,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\ndef is_podium(place):\n    \"\"\"Return True",
+        "heat": 0
+      }
+    ],
+    [
+      10496,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 3,
+        "seconds": 0.30597515900444705,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\n    \"\"\"Return True when a finishing place is on the podium (top three).\"\"\"\n    return place < 3\n=======\n    \"\"\"Return True when a finishing place is on the podium (top three).\"\"\"\n    return place <= 3\n>>>>>>> REPLACE",
+        "hypothesis": "Update stadium_fixture.py",
+        "heat": 0
+      }
+    ],
+    [
+      10496,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 3,
+        "status": "red",
+        "seconds": 0.3081132779989275,
+        "usd": 0.0009647999999999999,
+        "reason": "failed",
+        "diagnostic": "Candidate duplicated an earlier patch",
+        "duplicate_of": 2,
+        "duplicate_round": 1,
+        "failure_class": "bad_edit",
+        "heat": 0
+      }
+    ],
+    [
+      10496,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 1,
+        "status": "running",
+        "seconds": 5.699002940673381e-06,
+        "usd": 0.0,
+        "reason": "running",
+        "heat": 1
+      }
+    ],
+    [
+      10520,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 0,
+        "seconds": 0.3341097259981325,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\ndef is_podium(place):\n    \"\"\"Return True when a finishing place is on the podium (top three).\"\"\"\n    return place < 3\n=======\ndef is_podium(place):\n    \"\"\"Return True when a finishing place is on the podium (top three).\"\"\"\n    return place <= 3\n>>>>>>> REPLACE",
+        "hypothesis": "Update stadium_fixture.py",
+        "heat": 0
+      }
+    ],
+    [
+      10522,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 0,
+        "status": "red",
+        "seconds": 0.33565946399903623,
+        "usd": 0.0010332,
+        "reason": "failed",
+        "diagnostic": "Candidate duplicated an earlier patch",
+        "duplicate_of": 2,
+        "duplicate_round": 1,
+        "failure_class": "bad_edit",
+        "heat": 0
+      }
+    ],
+    [
+      10524,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 2,
+        "status": "running",
+        "seconds": 5.285000952426344e-06,
+        "usd": 0.0,
+        "reason": "running",
+        "heat": 1
+      }
+    ],
+    [
+      10524,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 1,
+        "seconds": 0.3371841200059862,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\ndef is_podium(place):\n    \"\"\"Return True when a finishing place is on the podium (top three).\"\"\"\n    return place < 3\n=======\ndef is_podium(place):\n    \"\"\"Return True when a finishing place is on the podium (top three).\"\"\"\n    return place <= 3\n>>>>>>> REPLACE",
+        "hypothesis": "Update stadium_fixture.py",
+        "heat": 0
+      }
+    ],
+    [
+      10525,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 1,
+        "status": "red",
+        "seconds": 0.33861915500165196,
+        "usd": 0.001032,
+        "reason": "failed",
+        "diagnostic": "Candidate duplicated an earlier patch",
+        "duplicate_of": 2,
+        "duplicate_round": 1,
+        "failure_class": "bad_edit",
+        "heat": 0
+      }
+    ],
+    [
+      10525,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 3,
+        "status": "running",
+        "seconds": 5.51799894310534e-06,
+        "usd": 0.0,
+        "reason": "running",
+        "heat": 1
+      }
+    ],
+    [
+      10529,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 4,
+        "seconds": 0.3434426519961562,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\ndef is_podium(place):\n    \"\"\"Return True when a finishing place is on",
+        "heat": 0
+      }
+    ],
+    [
+      10550,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 7,
+        "seconds": 0.36307683699851623,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\n    \"\"\"Return True when a finishing",
+        "heat": 0
+      }
+    ],
+    [
+      10550,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 5,
+        "seconds": 0.36415988999942783,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\n    \"\"\"Return True when a finishing place is on the podium",
+        "heat": 0
+      }
+    ],
+    [
+      10565,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 5,
+        "seconds": 0.3777374069977668,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\n    \"\"\"Return True when a finishing place is on the podium (top three).\"\"\"\n    return place < 3\n=======\n    \"\"\"Return True when a finishing place is on the podium (top three).\"\"\"\n    return place <= 3\n>>>>>>> REPLACE",
+        "hypothesis": "Update stadium_fixture.py",
+        "heat": 0
+      }
+    ],
+    [
+      10565,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 5,
+        "status": "red",
+        "seconds": 0.37922809799783863,
+        "usd": 0.0009672,
+        "reason": "failed",
+        "diagnostic": "Candidate duplicated an earlier patch",
+        "duplicate_of": 2,
+        "duplicate_round": 1,
+        "failure_class": "bad_edit",
+        "heat": 0
+      }
+    ],
+    [
+      10565,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 4,
+        "status": "running",
+        "seconds": 4.49499930255115e-06,
+        "usd": 0.0,
+        "reason": "running",
+        "heat": 1
+      }
+    ],
+    [
+      10573,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 7,
+        "seconds": 0.3851915690029273,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\n    \"\"\"Return True when a finishing place is on the podium (top three).\"\"\"\n    return place < 3\n=======\n    \"\"\"Return True when a finishing place is on the podium (top three).\"\"\"\n    return place <= 3\n>>>>>>> REPLACE",
+        "hypothesis": "Update stadium_fixture.py",
+        "heat": 0
+      }
+    ],
+    [
+      10573,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 7,
+        "status": "red",
+        "seconds": 0.3866590020043077,
+        "usd": 0.0009672,
+        "reason": "failed",
+        "diagnostic": "Candidate duplicated an earlier patch",
+        "duplicate_of": 2,
+        "duplicate_round": 1,
+        "failure_class": "bad_edit",
+        "heat": 0
+      }
+    ],
+    [
+      10573,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 5,
+        "status": "running",
+        "seconds": 7.07699655322358e-06,
+        "usd": 0.0,
+        "reason": "running",
+        "heat": 1
+      }
+    ],
+    [
+      10582,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 4,
+        "seconds": 0.39161495699954685,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\ndef is_podium(place):\n    \"\"\"Return True when a finishing place is on the podium (top three).\"\"\"\n    return place < 3\n=======\ndef is_podium(place):\n    \"\"\"Return True when a finishing place is on the podium (top three).\"\"\"\n    return place <= 3\n>>>>>>> REPLACE",
+        "hypothesis": "Update stadium_fixture.py",
+        "heat": 0
+      }
+    ],
+    [
+      10583,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 4,
+        "status": "red",
+        "seconds": 0.3929911439990974,
+        "usd": 0.0010332,
+        "reason": "failed",
+        "diagnostic": "Candidate duplicated an earlier patch",
+        "duplicate_of": 2,
+        "duplicate_round": 1,
+        "failure_class": "bad_edit",
+        "heat": 0
+      }
+    ],
+    [
+      10584,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 6,
+        "status": "running",
+        "seconds": 5.447000148706138e-06,
+        "usd": 0.0,
+        "reason": "running",
+        "heat": 1
+      }
+    ],
+    [
+      10733,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 1,
+        "seconds": 0.2377996700015501,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\n    return",
+        "heat": 1
+      }
+    ],
+    [
+      10742,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 4,
+        "seconds": 0.17756929499591934,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\n    return max(0, ",
+        "heat": 1
+      }
+    ],
+    [
+      10744,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 0,
+        "seconds": 0.2833720140042715,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\n    return max(0, ",
+        "heat": 1
+      }
+    ],
+    [
+      10761,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 0,
+        "seconds": 0.29518684899812797,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\n    return max(0, 10 - place)\n=======\n    return max(0, 11 - place)\n>>>>>>> REPLACE",
+        "hypothesis": "Update stadium_fixture.py",
+        "heat": 1
+      }
+    ],
+    [
+      10761,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 0,
+        "status": "target",
+        "seconds": 0.29864159200224094,
+        "usd": 0.0008496,
+        "reason": "target",
+        "heat": 1
+      }
+    ],
+    [
+      10768,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 1,
+        "seconds": 0.26869241899839835,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\n    return max(0, 10 - place)\n=======\n    return max(0, 10 - (place - 1))\n>>>>>>> REPLACE",
+        "hypothesis": "Update stadium_fixture.py",
+        "heat": 1
+      }
+    ],
+    [
+      10768,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 1,
+        "status": "target",
+        "seconds": 0.2721755460006534,
+        "usd": 0.0008676,
+        "reason": "target",
+        "heat": 1
+      }
+    ],
+    [
+      10787,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 3,
+        "seconds": 0.25658233300055144,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\n    return max(0, ",
+        "heat": 1
+      }
+    ],
+    [
+      10787,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 3,
+        "seconds": 0.2575467229980859,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\n    return max(0, 10 - place)\n=======\n    return max(0, 11 - place)\n>>>>>>> REPLACE",
+        "hypothesis": "Update stadium_fixture.py",
+        "heat": 1
+      }
+    ],
+    [
+      10787,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 3,
+        "status": "red",
+        "seconds": 0.25893332400301006,
+        "usd": 0.00040152,
+        "reason": "failed",
+        "diagnostic": "Candidate duplicated an earlier patch",
+        "duplicate_of": 0,
+        "duplicate_round": 1,
+        "failure_class": "bad_edit",
+        "heat": 1
+      }
+    ],
+    [
+      10787,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 7,
+        "status": "running",
+        "seconds": 5.765999958384782e-06,
+        "usd": 0.0,
+        "reason": "running",
+        "heat": 1
+      }
+    ],
+    [
+      10801,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 4,
+        "seconds": 0.2323245110019343,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\n    return max(0, 10 - place)\n=======\n    return max(0, 11 - place)\n>>>>>>> REPLACE",
+        "hypothesis": "Update stadium_fixture.py",
+        "heat": 1
+      }
+    ],
+    [
+      10808,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 4,
+        "status": "red",
+        "seconds": 0.2337467609977466,
+        "usd": 0.0008496,
+        "reason": "failed",
+        "diagnostic": "Candidate duplicated an earlier patch",
+        "duplicate_of": 0,
+        "duplicate_round": 1,
+        "failure_class": "bad_edit",
+        "heat": 1
+      }
+    ],
+    [
+      10811,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 0,
+        "status": "running",
+        "seconds": 5.831003363709897e-06,
+        "usd": 0.0,
+        "reason": "running",
+        "heat": 3
+      }
+    ],
+    [
+      10811,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 2,
+        "seconds": 0.2817427920017508,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\n    return max(",
+        "heat": 1
+      }
+    ],
+    [
+      10812,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 2,
+        "seconds": 0.2831066710059531,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\n    return max(0, 10 - place)\n=======\n    return max(0, 11 - place)\n>>>>>>> REPLACE",
+        "hypothesis": "Update stadium_fixture.py",
+        "heat": 1
+      }
+    ],
+    [
+      10812,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 2,
+        "status": "red",
+        "seconds": 0.28514181400532834,
+        "usd": 0.00040032,
+        "reason": "failed",
+        "diagnostic": "Candidate duplicated an earlier patch",
+        "duplicate_of": 0,
+        "duplicate_round": 1,
+        "failure_class": "bad_edit",
+        "heat": 1
+      }
+    ],
+    [
+      10813,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 1,
+        "status": "running",
+        "seconds": 6.61700323689729e-06,
+        "usd": 0.0,
+        "reason": "running",
+        "heat": 3
+      }
+    ],
+    [
+      10861,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 6,
+        "seconds": 0.2826126229992951,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\n    return max(0",
+        "heat": 1
+      }
+    ],
+    [
+      10899,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 5,
+        "seconds": 0.3194604620002792,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\n    return max(0, 10 - place)\n=======\n    return max(0, 11 - place",
+        "heat": 1
+      }
+    ],
+    [
+      10903,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 6,
+        "seconds": 0.31582643299771007,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\n    return max(0, 10 - place)\n=======\n    return max(0, 11 - place)\n>>>>>>> REPLACE",
+        "hypothesis": "Update stadium_fixture.py",
+        "heat": 1
+      }
+    ],
+    [
+      10904,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 6,
+        "status": "red",
+        "seconds": 0.31808732899662573,
+        "usd": 0.00040391999999999994,
+        "reason": "failed",
+        "diagnostic": "Candidate duplicated an earlier patch",
+        "duplicate_of": 0,
+        "duplicate_round": 1,
+        "failure_class": "bad_edit",
+        "heat": 1
+      }
+    ],
+    [
+      10906,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 2,
+        "status": "running",
+        "seconds": 6.6540014813654125e-06,
+        "usd": 0.0,
+        "reason": "running",
+        "heat": 3
+      }
+    ],
+    [
+      10906,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 5,
+        "seconds": 0.32657863699569134,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\n    return max(0, 10 - place)\n=======\n    return max(0, 11 - place)\n>>>>>>> REPLACE",
+        "hypothesis": "Update stadium_fixture.py",
+        "heat": 1
+      }
+    ],
+    [
+      10907,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 5,
+        "status": "red",
+        "seconds": 0.3293202169952565,
+        "usd": 0.00040391999999999994,
+        "reason": "failed",
+        "diagnostic": "Candidate duplicated an earlier patch",
+        "duplicate_of": 0,
+        "duplicate_round": 1,
+        "failure_class": "bad_edit",
+        "heat": 1
+      }
+    ],
+    [
+      10907,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 3,
+        "status": "running",
+        "seconds": 5.636000423692167e-06,
+        "usd": 0.0,
+        "reason": "running",
+        "heat": 3
+      }
+    ],
+    [
+      10995,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 7,
+        "seconds": 0.20926853599667083,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\n    return max",
+        "heat": 1
+      }
+    ],
+    [
+      11005,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 7,
+        "seconds": 0.21677568399900338,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\n    return max(0, 10 - place)\n=======\n    return max(0, 11 - place)\n>>>>>>> REPLACE",
+        "hypothesis": "Update stadium_fixture.py",
+        "heat": 1
+      }
+    ],
+    [
+      11005,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 7,
+        "status": "red",
+        "seconds": 0.21775866000098176,
+        "usd": 0.0008508,
+        "reason": "failed",
+        "diagnostic": "Candidate duplicated an earlier patch",
+        "duplicate_of": 0,
+        "duplicate_round": 1,
+        "failure_class": "bad_edit",
+        "heat": 1
+      }
+    ],
+    [
+      11005,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 4,
+        "status": "running",
+        "seconds": 4.835004801861942e-06,
+        "usd": 0.0,
+        "reason": "running",
+        "heat": 3
+      }
+    ],
+    [
+      11077,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 2,
+        "seconds": 0.18012617400381714,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\n    \"\"\"",
+        "heat": 3
+      }
+    ],
+    [
+      11111,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 2,
+        "seconds": 0.209556021996832,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\n    \"\"\"Return how many complete laps fit into a total distance.\"\"\"\n    return round(total_km / lap_km)\n=======\n    \"\"\"Return how many complete laps fit into a total distance.\"\"\"\n    return int(total_km // lap_km)\n>>>>>>> REPLACE",
+        "hypothesis": "Update stadium_fixture.py",
+        "heat": 3
+      }
+    ],
+    [
+      11111,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 2,
+        "status": "target",
+        "seconds": 0.21253327400336275,
+        "usd": 0.0009948,
+        "reason": "target",
+        "heat": 3
+      }
+    ],
+    [
+      11152,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 1,
+        "seconds": 0.3209975400022813,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\n    return round",
+        "heat": 3
+      }
+    ],
+    [
+      11152,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 0,
+        "seconds": 0.3305187259975355,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\ndef lap_count(total_km, lap_km):\n    \"\"\"Return how many complete laps",
+        "heat": 3
+      }
+    ],
+    [
+      11162,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 1,
+        "seconds": 0.322165744000813,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\n    return round(total_km / lap_km)\n=======\n    return int(total_km / lap_km)\n>>>>>>> REPLACE",
+        "hypothesis": "Update stadium_fixture.py",
+        "heat": 3
+      }
+    ],
+    [
+      11163,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 1,
+        "status": "target",
+        "seconds": 0.3328882350033382,
+        "usd": 0.0008712,
+        "reason": "target",
+        "heat": 3
+      }
+    ],
+    [
+      11179,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 0,
+        "seconds": 0.37704877099895384,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\ndef lap_count(total_km, lap_km):\n    \"\"\"Return how many complete laps fit into a total distance.\"\"\"\n    return round(total_km / lap_km)\n=======\ndef lap_count(total_km, lap_km):\n    \"\"\"Return how many complete laps fit into a total distance.\"\"\"\n    return int(total_km / lap_km)\n>>>>>>> REPLACE",
+        "hypothesis": "Update stadium_fixture.py",
+        "heat": 3
+      }
+    ],
+    [
+      11180,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 0,
+        "status": "red",
+        "seconds": 0.3791109570011031,
+        "usd": 0.0011028,
+        "reason": "failed",
+        "diagnostic": "Candidate duplicated an earlier patch",
+        "duplicate_of": 1,
+        "duplicate_round": 1,
+        "failure_class": "bad_edit",
+        "heat": 3
+      }
+    ],
+    [
+      11181,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 5,
+        "status": "running",
+        "seconds": 3.736997314263135e-06,
+        "usd": 0.0,
+        "reason": "running",
+        "heat": 3
+      }
+    ],
+    [
+      11181,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 4,
+        "seconds": 0.17577374500251608,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\ndef lap_count(total_",
+        "heat": 3
+      }
+    ],
+    [
+      11210,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 4,
+        "seconds": 0.19905745000141906,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\ndef lap_count(total_km, lap_km):\n    \"\"\"Return how many complete laps fit into a total distance.\"\"\"\n    return round(total_km / lap_km)\n=======\ndef lap_count(total_km, lap_km):\n    \"\"\"Return how many complete laps fit into a total distance.\"\"\"\n    return int(total_km // lap_km)\n>>>>>>> REPLACE",
+        "hypothesis": "Update stadium_fixture.py",
+        "heat": 3
+      }
+    ],
+    [
+      11213,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 4,
+        "status": "red",
+        "seconds": 0.2035405230053584,
+        "usd": 0.0006324,
+        "reason": "failed",
+        "diagnostic": "Candidate duplicated an earlier patch",
+        "duplicate_of": 2,
+        "duplicate_round": 1,
+        "failure_class": "bad_edit",
+        "heat": 3
+      }
+    ],
+    [
+      11213,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 6,
+        "status": "running",
+        "seconds": 6.1639948398806155e-06,
+        "usd": 0.0,
+        "reason": "running",
+        "heat": 3
+      }
+    ],
+    [
+      11345,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 5,
+        "seconds": 0.166461281994998,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\ndef lap_count(total_",
+        "heat": 3
+      }
+    ],
+    [
+      11381,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 5,
+        "seconds": 0.19786297099926742,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\ndef lap_count(total_km, lap_km):\n    \"\"\"Return how many complete laps fit into a total distance.\"\"\"\n    return round(total_km / lap_km)\n=======\ndef lap_count(total_km, lap_km):\n    \"\"\"Return how many complete laps fit into a total distance.\"\"\"\n    return int(total_km // lap_km)\n>>>>>>> REPLACE",
+        "hypothesis": "Update stadium_fixture.py",
+        "heat": 3
+      }
+    ],
+    [
+      11381,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 5,
+        "status": "red",
+        "seconds": 0.19996938099939143,
+        "usd": 0.0006336,
+        "reason": "failed",
+        "diagnostic": "Candidate duplicated an earlier patch",
+        "duplicate_of": 2,
+        "duplicate_round": 1,
+        "failure_class": "bad_edit",
+        "heat": 3
+      }
+    ],
+    [
+      11382,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 7,
+        "status": "running",
+        "seconds": 6.199006747920066e-06,
+        "usd": 0.0,
+        "reason": "running",
+        "heat": 3
+      }
+    ],
+    [
+      11394,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 3,
+        "seconds": 0.4895963320013834,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\ndef lap_count(total_km, lap_km):\n    \"\"\"Return how many complete laps fit into a total",
+        "heat": 3
+      }
+    ],
+    [
+      11429,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 6,
+        "seconds": 0.19859816899406724,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\ndef lap_count",
+        "heat": 3
+      }
+    ],
+    [
+      11443,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 6,
+        "seconds": 0.19984069199563237,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\ndef lap_count(total_km, lap_km):\n    \"\"\"Return how many complete laps fit into a total distance.\"\"\"\n    return round(total_km / lap_km)\n=======\ndef lap_count(total_km, lap_km):\n    \"\"\"Return how many complete laps fit into a total distance.\"\"\"\n    return int(total_km // lap_km)\n>>>>>>> REPLACE",
+        "hypothesis": "Update stadium_fixture.py",
+        "heat": 3
+      }
+    ],
+    [
+      11450,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 6,
+        "status": "red",
+        "seconds": 0.21460359999764478,
+        "usd": 0.0006336,
+        "reason": "failed",
+        "diagnostic": "Candidate duplicated an earlier patch",
+        "duplicate_of": 2,
+        "duplicate_round": 1,
+        "failure_class": "bad_edit",
+        "heat": 3
+      }
+    ],
+    [
+      11462,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 0,
+        "status": "running",
+        "seconds": 5.713998689316213e-06,
+        "usd": 0.0,
+        "reason": "running",
+        "heat": 2
+      }
+    ],
+    [
+      11463,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 3,
+        "seconds": 0.5362288620017353,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\ndef lap_count(total_km, lap_km):\n    \"\"\"Return how many complete laps fit into a total distance.\"\"\"\n    return round(total_km / lap_km)\n=======\ndef lap_count(total_km, lap_km):\n    \"\"\"Return how many complete laps fit into a total distance.\"\"\"\n    return int(total_km // lap_km)\n>>>>>>> REPLACE",
+        "hypothesis": "Update stadium_fixture.py",
+        "heat": 3
+      }
+    ],
+    [
+      11468,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 3,
+        "status": "red",
+        "seconds": 0.537648359000741,
+        "usd": 0.0011015999999999999,
+        "reason": "failed",
+        "diagnostic": "Candidate duplicated an earlier patch",
+        "duplicate_of": 2,
+        "duplicate_round": 1,
+        "failure_class": "bad_edit",
+        "heat": 3
+      }
+    ],
+    [
+      11468,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 1,
+        "status": "running",
+        "seconds": 6.966998626012355e-06,
+        "usd": 0.0,
+        "reason": "running",
+        "heat": 2
+      }
+    ],
+    [
+      11700,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 7,
+        "seconds": 0.31871934800437884,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\ndef lap_count(total",
+        "heat": 3
+      }
+    ],
+    [
+      11720,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 7,
+        "seconds": 0.33135191200562986,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\ndef lap_count(total_km, lap_km):\n    \"\"\"Return how many complete laps fit into a total distance.\"\"\"\n    return round(total_km / lap_km)\n=======\ndef lap_count(total_km, lap_km):\n    \"\"\"Return how many complete laps fit into a total distance.\"\"\"\n    return int(total_km / lap_km)\n>>>>>>> REPLACE",
+        "hypothesis": "Update stadium_fixture.py",
+        "heat": 3
+      }
+    ],
+    [
+      11721,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 7,
+        "status": "red",
+        "seconds": 0.3334937860054197,
+        "usd": 0.0006336,
+        "reason": "failed",
+        "diagnostic": "Candidate duplicated an earlier patch",
+        "duplicate_of": 1,
+        "duplicate_round": 1,
+        "failure_class": "bad_edit",
+        "heat": 3
+      }
+    ],
+    [
+      11722,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 2,
+        "status": "running",
+        "seconds": 8.199996955227107e-06,
+        "usd": 0.0,
+        "reason": "running",
+        "heat": 2
+      }
+    ],
+    [
+      11759,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 2,
+        "status": "suite",
+        "seconds": 1.5731204859985155,
+        "usd": 0.0008003999999999998,
+        "reason": "suite",
+        "heat": 0
+      }
+    ],
+    [
+      11795,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 0,
+        "seconds": 0.3669100690021878,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\ndef is",
+        "heat": 2
+      }
+    ],
+    [
+      11831,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 0,
+        "seconds": 0.3983730199979618,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\ndef is_disqualified(penalties, limit=4):\n    \"\"\"Return True when a racer has reached the penalty limit.\"\"\"\n    return penalties >= limit\n=======\ndef is_disqualified(penalties, limit=3):\n    \"\"\"Return True when a racer has reached the penalty limit.\"\"\"\n    return penalties >= limit\n>>>>>>> REPLACE",
+        "hypothesis": "Update stadium_fixture.py",
+        "heat": 2
+      }
+    ],
+    [
+      11831,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 0,
+        "status": "target",
+        "seconds": 0.4042436519957846,
+        "usd": 0.001056,
+        "reason": "target",
+        "heat": 2
+      }
+    ],
+    [
+      11869,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 1,
+        "seconds": 0.4177546450009686,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\ndef is_disqualified(penalties, limit=4):\n    \"\"\"Return True when a racer has reached the penalty limit.\"\"\"\n   ",
+        "heat": 2
+      }
+    ],
+    [
+      11917,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 1,
+        "seconds": 0.4512660039981711,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\ndef is_disqualified(penalties, limit=4):\n    \"\"\"Return True when a racer has reached the penalty limit.\"\"\"\n    return penalties >= limit\n=======\ndef is_disqualified(penalties, limit=3):\n    \"\"\"Return True when a racer has reached the penalty limit.\"\"\"\n    return penalties >= limit\n>>>>>>> REPLACE",
+        "hypothesis": "Update stadium_fixture.py",
+        "heat": 2
+      }
+    ],
+    [
+      11917,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 1,
+        "status": "red",
+        "seconds": 0.4535056849999819,
+        "usd": 0.0010548,
+        "reason": "failed",
+        "diagnostic": "Candidate duplicated an earlier patch",
+        "duplicate_of": 0,
+        "duplicate_round": 1,
+        "failure_class": "bad_edit",
+        "heat": 2
+      }
+    ],
+    [
+      11918,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 3,
+        "status": "running",
+        "seconds": 7.243994332384318e-06,
+        "usd": 0.0,
+        "reason": "running",
+        "heat": 2
+      }
+    ],
+    [
+      11986,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 2,
+        "status": "red",
+        "seconds": 0.2630492980024428,
+        "usd": 0.0010488,
+        "reason": "failed",
+        "diagnostic": "Patch did not apply",
+        "failure_class": "bad_edit",
+        "heat": 2
+      }
+    ],
+    [
+      11986,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 4,
+        "status": "running",
+        "seconds": 7.071997970342636e-06,
+        "usd": 0.0,
+        "reason": "running",
+        "heat": 2
+      }
+    ],
+    [
+      12202,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 3,
+        "seconds": 0.28046702400024515,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\ndef is_disqualified(penalties, limit=4):\n    \"\"\"Return",
+        "heat": 2
+      }
+    ],
+    [
+      12287,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 3,
+        "seconds": 0.313409643000341,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\ndef is_disqualified(penalties, limit=4):\n    \"\"\"Return True when a racer has reached the penalty limit.\"\"\"\n    return penalties >= limit\n=======\ndef is_disqualified(penalties, limit=3):\n    \"\"\"Return True when a racer has reached the penalty limit.\"\"\"\n    return penalties >= limit\n>>>>>>> REPLACE",
+        "hypothesis": "Update stadium_fixture.py",
+        "heat": 2
+      }
+    ],
+    [
+      12287,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 3,
+        "status": "red",
+        "seconds": 0.31509685600030934,
+        "usd": 0.0010548,
+        "reason": "failed",
+        "diagnostic": "Candidate duplicated an earlier patch",
+        "duplicate_of": 0,
+        "duplicate_round": 1,
+        "failure_class": "bad_edit",
+        "heat": 2
+      }
+    ],
+    [
+      12287,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 5,
+        "status": "running",
+        "seconds": 8.046001312322915e-06,
+        "usd": 0.0,
+        "reason": "running",
+        "heat": 2
+      }
+    ],
+    [
+      12312,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 4,
+        "seconds": 0.3297030649991939,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\ndef is_disqualified(penalties, limit=4):\n    \"\"\"Return True",
+        "heat": 2
+      }
+    ],
+    [
+      12384,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 4,
+        "seconds": 0.36932096500095213,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\ndef is_disqualified(penalties, limit=4):\n    \"\"\"Return True when a racer has reached the penalty limit.\"\"\"\n    return penalties >= limit\n=======\ndef is_disqualified(penalties, limit=4):\n    \"\"\"Return True when a racer has reached the penalty limit.\"\"\"\n    return penalties >= limit\n>>>>>>> REPLACE",
+        "hypothesis": "Update stadium_fixture.py",
+        "heat": 2
+      }
+    ],
+    [
+      12384,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 4,
+        "status": "red",
+        "seconds": 0.39513419599825284,
+        "usd": 0.001056,
+        "reason": "failed",
+        "diagnostic": "Patch did not apply",
+        "failure_class": "bad_edit",
+        "heat": 2
+      }
+    ],
+    [
+      12384,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 6,
+        "status": "running",
+        "seconds": 4.7649999032728374e-05,
+        "usd": 0.0,
+        "reason": "running",
+        "heat": 2
+      }
+    ],
+    [
+      12586,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 1,
+        "status": "suite",
+        "seconds": 2.0839151710024453,
+        "usd": 0.0008676,
+        "reason": "suite",
+        "heat": 1
+      }
+    ],
+    [
+      12586,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 6,
+        "seconds": 0.20797766799660167,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\ndef is",
+        "heat": 2
+      }
+    ],
+    [
+      12604,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 0,
+        "status": "suite",
+        "seconds": 2.136739090004994,
+        "usd": 0.0008496,
+        "reason": "suite",
+        "heat": 1
+      }
+    ],
+    [
+      12608,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 5,
+        "seconds": 0.34887717200035695,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\ndef is_disqualified(penalties, limit=4):\n    \"\"\"Return True when a racer has reached the penalty limit.\"\"\"\n    return",
+        "heat": 2
+      }
+    ],
+    [
+      12619,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 5,
+        "seconds": 0.3500306400019326,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\ndef is_disqualified(penalties, limit=4):\n    \"\"\"Return True when a racer has reached the penalty limit.\"\"\"\n    return penalties >= limit\n=======\ndef is_disqualified(penalties, limit=2):\n    \"\"\"Return True when a racer has reached the penalty limit.\"\"\"\n    return penalties >= limit\n>>>>>>> REPLACE",
+        "hypothesis": "Update stadium_fixture.py",
+        "heat": 2
+      }
+    ],
+    [
+      12619,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 5,
+        "status": "target",
+        "seconds": 0.3548613809980452,
+        "usd": 0.0010572000000000001,
+        "reason": "target",
+        "heat": 2
+      }
+    ],
+    [
+      12646,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 6,
+        "seconds": 0.2588744009990478,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\ndef is_disqualified(penalties, limit=4):\n    \"\"\"Return True when a racer has reached the penalty limit.\"\"\"\n    return penalties >= limit\n=======\ndef is_disqualified(penalties, limit=3):\n    \"\"\"Return True when a racer has reached the penalty limit.\"\"\"\n    return penalties >= limit\n>>>>>>> REPLACE",
+        "hypothesis": "Update stadium_fixture.py",
+        "heat": 2
+      }
+    ],
+    [
+      12646,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 6,
+        "status": "red",
+        "seconds": 0.26368478999938816,
+        "usd": 0.000615024,
+        "reason": "failed",
+        "diagnostic": "Candidate duplicated an earlier patch",
+        "duplicate_of": 0,
+        "duplicate_round": 1,
+        "failure_class": "bad_edit",
+        "heat": 2
+      }
+    ],
+    [
+      12649,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 7,
+        "status": "running",
+        "seconds": 6.7689979914575815e-06,
+        "usd": 0.0,
+        "reason": "running",
+        "heat": 2
+      }
+    ],
+    [
+      12980,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 7,
+        "seconds": 0.286295252997661,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\ndef is",
+        "heat": 2
+      }
+    ],
+    [
+      12981,
+      {
+        "type": "lane_code",
+        "mode": "race",
+        "round": 1,
+        "index": 7,
+        "seconds": 0.2977148319987464,
+        "text": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\ndef is_disqualified(penalties, limit=4):\n    \"\"\"Return True when a racer has reached the penalty limit.\"\"\"\n    return penalties >= limit\n=======\ndef is_disqualified(penalties, limit=2):\n    \"\"\"Return True when a racer has exceeded the penalty limit.\"\"\"\n    return penalties > limit\n>>>>>>> REPLACE",
+        "hypothesis": "Update stadium_fixture.py",
+        "heat": 2
+      }
+    ],
+    [
+      12981,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 7,
+        "status": "target",
+        "seconds": 0.3113733459977084,
+        "usd": 0.000615024,
+        "reason": "target",
+        "heat": 2
+      }
+    ],
+    [
+      13077,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 2,
+        "status": "suite",
+        "seconds": 2.1754666319975513,
+        "usd": 0.0009948,
+        "reason": "suite",
+        "heat": 3
+      }
+    ],
+    [
+      13191,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 1,
+        "status": "suite",
+        "seconds": 2.353974625002593,
+        "usd": 0.0008712,
+        "reason": "suite",
+        "heat": 3
+      }
+    ],
+    [
+      13681,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 2,
+        "status": "green",
+        "seconds": 3.4799597460005316,
+        "usd": 0.0008003999999999998,
+        "reason": "passed",
+        "heat": 0
+      }
+    ],
+    [
+      13681,
+      {
+        "type": "result",
+        "mode": "race",
+        "fixed": true,
+        "seconds": 5.349773171001289,
+        "usd_total": 0.007601999999999999,
+        "failure": null,
+        "winner": 2,
+        "winning_round": 1,
+        "model_sent": "deepseek-v4p1-flash-1017-ultrafast",
+        "passed_tests": 5,
+        "heat": 0
+      }
+    ],
+    [
+      13681,
+      {
+        "type": "patch",
+        "mode": "race",
+        "patch": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\n    return place < 3\n=======\n    return place <= 3\n>>>>>>> REPLACE\n",
+        "passed_tests": 5,
+        "lines": [
+          {
+            "type": "file",
+            "text": "demo/stadium_fixture.py"
+          },
+          {
+            "type": "meta",
+            "text": "@@ -1,1 +1,1 @@"
+          },
+          {
+            "type": "remove",
+            "text": "    return place < 3",
+            "oldNumber": 1
+          },
+          {
+            "type": "add",
+            "text": "    return place <= 3",
+            "newNumber": 1,
+            "changed": [
+              [
+                18,
+                19
+              ]
+            ]
+          }
+        ],
+        "heat": 0
+      }
+    ],
+    [
+      14221,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 0,
+        "status": "suite",
+        "seconds": 2.769096192998404,
+        "usd": 0.001056,
+        "reason": "suite",
+        "heat": 2
+      }
+    ],
+    [
+      14750,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 0,
+        "status": "green",
+        "seconds": 4.280870802998834,
+        "usd": 0.0008496,
+        "reason": "passed",
+        "heat": 1
+      }
+    ],
+    [
+      14806,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 7,
+        "status": "suite",
+        "seconds": 2.1602193840008113,
+        "usd": 0.000615024,
+        "reason": "suite",
+        "heat": 2
+      }
+    ],
+    [
+      14847,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 1,
+        "status": "cancelled",
+        "seconds": 4.350107289996231,
+        "usd": 0.0008676,
+        "reason": "cancelled",
+        "heat": 1
+      }
+    ],
+    [
+      14847,
+      {
+        "type": "result",
+        "mode": "race",
+        "fixed": true,
+        "seconds": 6.426316256998689,
+        "usd_total": 0.00502728,
+        "failure": null,
+        "winner": 0,
+        "winning_round": 1,
+        "model_sent": "deepseek-v4p1-flash-1017-ultrafast",
+        "passed_tests": 5,
+        "heat": 1
+      }
+    ],
+    [
+      14847,
+      {
+        "type": "patch",
+        "mode": "race",
+        "patch": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\n    return max(0, 10 - place)\n=======\n    return max(0, 11 - place)\n>>>>>>> REPLACE\n",
+        "passed_tests": 5,
+        "lines": [
+          {
+            "type": "file",
+            "text": "demo/stadium_fixture.py"
+          },
+          {
+            "type": "meta",
+            "text": "@@ -1,1 +1,1 @@"
+          },
+          {
+            "type": "remove",
+            "text": "    return max(0, 10 - place)",
+            "oldNumber": 1,
+            "changed": [
+              [
+                19,
+                20
+              ]
+            ]
+          },
+          {
+            "type": "add",
+            "text": "    return max(0, 11 - place)",
+            "newNumber": 1,
+            "changed": [
+              [
+                19,
+                20
+              ]
+            ]
+          }
+        ],
+        "heat": 1
+      }
+    ],
+    [
+      14869,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 5,
+        "status": "red",
+        "seconds": 2.609672398000839,
+        "usd": 0.0010572000000000001,
+        "reason": "failed",
+        "diagnostic": "Target test still failed",
+        "failure_class": "wrong_fix",
+        "heat": 2
+      }
+    ],
+    [
+      14932,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 2,
+        "status": "green",
+        "seconds": 4.030616745003499,
+        "usd": 0.0009948,
+        "reason": "passed",
+        "heat": 3
+      }
+    ],
+    [
+      15057,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 1,
+        "status": "cancelled",
+        "seconds": 4.248082389996853,
+        "usd": 0.0008712,
+        "reason": "cancelled",
+        "heat": 3
+      }
+    ],
+    [
+      15057,
+      {
+        "type": "result",
+        "mode": "race",
+        "fixed": true,
+        "seconds": 6.610200557995995,
+        "usd_total": 0.006603599999999999,
+        "failure": null,
+        "winner": 2,
+        "winning_round": 1,
+        "model_sent": "deepseek-v4p1-flash-1017-ultrafast",
+        "passed_tests": 5,
+        "heat": 3
+      }
+    ],
+    [
+      15057,
+      {
+        "type": "patch",
+        "mode": "race",
+        "patch": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\n    \"\"\"Return how many complete laps fit into a total distance.\"\"\"\n    return round(total_km / lap_km)\n=======\n    \"\"\"Return how many complete laps fit into a total distance.\"\"\"\n    return int(total_km // lap_km)\n>>>>>>> REPLACE\n",
+        "passed_tests": 5,
+        "lines": [
+          {
+            "type": "file",
+            "text": "demo/stadium_fixture.py"
+          },
+          {
+            "type": "meta",
+            "text": "@@ -1,2 +1,2 @@"
+          },
+          {
+            "type": "context",
+            "text": "    \"\"\"Return how many complete laps fit into a total distance.\"\"\"",
+            "oldNumber": 1,
+            "newNumber": 1
+          },
+          {
+            "type": "remove",
+            "text": "    return round(total_km / lap_km)",
+            "oldNumber": 2,
+            "changed": [
+              [
+                11,
+                14
+              ],
+              [
+                15,
+                16
+              ]
+            ]
+          },
+          {
+            "type": "add",
+            "text": "    return int(total_km // lap_km)",
+            "newNumber": 2,
+            "changed": [
+              [
+                11,
+                12
+              ],
+              [
+                13,
+                14
+              ],
+              [
+                25,
+                26
+              ]
+            ]
+          }
+        ],
+        "heat": 3
+      }
+    ],
+    [
+      15597,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 0,
+        "status": "green",
+        "seconds": 4.172129767997831,
+        "usd": 0.001056,
+        "reason": "passed",
+        "heat": 2
+      }
+    ],
+    [
+      15667,
+      {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 7,
+        "status": "cancelled",
+        "seconds": 3.0210102919954807,
+        "usd": 0.000615024,
+        "reason": "cancelled",
+        "heat": 2
+      }
+    ],
+    [
+      15667,
+      {
+        "type": "result",
+        "mode": "race",
+        "fixed": true,
+        "seconds": 7.280221464003262,
+        "usd_total": 0.007557648,
+        "failure": null,
+        "winner": 0,
+        "winning_round": 1,
+        "model_sent": "deepseek-v4p1-flash-1017-ultrafast",
+        "passed_tests": 5,
+        "heat": 2
+      }
+    ],
+    [
+      15667,
+      {
+        "type": "patch",
+        "mode": "race",
+        "patch": "FILE: demo/stadium_fixture.py\n<<<<<<< SEARCH\ndef is_disqualified(penalties, limit=4):\n    \"\"\"Return True when a racer has reached the penalty limit.\"\"\"\n    return penalties >= limit\n=======\ndef is_disqualified(penalties, limit=3):\n    \"\"\"Return True when a racer has reached the penalty limit.\"\"\"\n    return penalties >= limit\n>>>>>>> REPLACE\n",
+        "passed_tests": 5,
+        "lines": [
+          {
+            "type": "file",
+            "text": "demo/stadium_fixture.py"
+          },
+          {
+            "type": "meta",
+            "text": "@@ -1,3 +1,3 @@"
+          },
+          {
+            "type": "remove",
+            "text": "def is_disqualified(penalties, limit=4):",
+            "oldNumber": 1,
+            "changed": [
+              [
+                37,
+                38
+              ]
+            ]
+          },
+          {
+            "type": "add",
+            "text": "def is_disqualified(penalties, limit=3):",
+            "newNumber": 1,
+            "changed": [
+              [
+                37,
+                38
+              ]
+            ]
+          },
+          {
+            "type": "context",
+            "text": "    \"\"\"Return True when a racer has reached the penalty limit.\"\"\"",
+            "oldNumber": 2,
+            "newNumber": 2
+          },
+          {
+            "type": "context",
+            "text": "    return penalties >= limit",
+            "oldNumber": 3,
+            "newNumber": 3
+          }
+        ],
+        "heat": 2
+      }
+    ],
+    [
+      15668,
+      {
+        "type": "demo_end",
+        "count": 4,
+        "prepared": 4,
+        "verified": 4,
+        "seconds": 15.665307669994945,
+        "usd_total": 0.026790528
+      }
+    ]
+  ]
+}

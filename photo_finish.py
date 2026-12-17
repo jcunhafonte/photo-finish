@@ -396,7 +396,15 @@ async def race(client, root, args, ctx, sources, emit=None):
             rctx = ctx[:room] + "\n\nPRIOR ATTEMPT FAILED: " + prior
         round_recs = [{"index": i, "round": rnd, "reason": "pending", "usd": 0.0} for i in range(attempts)]
         recs.extend(round_recs)
-        tasks = [asyncio.create_task(lane(client, i, root, rargs, rctx, sources, seen, lock, round_recs[i], rnd, emit)) for i in range(attempts)]
+        round_start = time.monotonic()
+        sem = getattr(args, "lane_semaphore", None)
+        if sem is not None:
+            async def queued(i, rec, sem=sem, rargs=rargs, rctx=rctx, rnd=rnd):
+                async with sem:
+                    return await lane(client, i, root, rargs, rctx, sources, seen, lock, rec, rnd, emit)
+            tasks = [asyncio.create_task(queued(i, round_recs[i])) for i in range(attempts)]
+        else:
+            tasks = [asyncio.create_task(lane(client, i, root, rargs, rctx, sources, seen, lock, round_recs[i], rnd, emit)) for i in range(attempts)]
         task_index = {t: i for i, t in enumerate(tasks)}
         pending = set(tasks)
         try:
@@ -411,7 +419,14 @@ async def race(client, root, args, ctx, sources, emit=None):
             for t in pending: t.cancel()
             await asyncio.gather(*pending, return_exceptions=True)
         for r in round_recs:
-            if r.get("reason") == "pending": r["reason"] = "cancelled"
+            if r.get("reason") == "pending":
+                r["reason"] = "cancelled"
+                if sem is not None:
+                    r["status"] = "cancelled"
+                    if emit:
+                        emit({"type": "lane", "mode": args.mode, "round": rnd, "index": r["index"],
+                              "status": "cancelled", "seconds": time.monotonic() - round_start,
+                              "usd": float(r.get("usd", 0) or 0)})
         if winner is not None:
             break
         c = closest(round_recs)

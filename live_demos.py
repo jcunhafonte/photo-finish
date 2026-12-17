@@ -1,0 +1,100 @@
+import asyncio
+import random
+import time
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import anyio
+
+from live_demo_fixture import MUTATIONS, prepare_heat
+
+
+async def stream(mode, settings, run_mode):
+    start = time.monotonic()
+    count = 4 if mode == "stadium" else 1
+
+    candidates = random.sample(MUTATIONS, len(MUTATIONS))
+
+    yield {"type": "demo_start", "mode": mode, "count": count}
+
+    with TemporaryDirectory() as tempdir:
+        lane_semaphore = asyncio.Semaphore(8)
+
+        heats = []
+        attempt = 0
+        for mutation in candidates:
+            if len(heats) >= count:
+                break
+            prepared = await prepare_heat(
+                Path(tempdir) / str(attempt), mutation, settings
+            )
+            attempt += 1
+            if prepared is None:
+                continue
+            namespace, red_event = prepared
+            namespace.lane_semaphore = lane_semaphore
+            heats.append((namespace, red_event))
+
+        n = len(heats)
+
+        for i, (_namespace, red_event) in enumerate(heats):
+            yield {"type": "sabotage", "heat": i, **red_event}
+
+        queue = asyncio.Queue()
+        tasks = [
+            asyncio.create_task(_run_heat(i, namespace, run_mode, queue))
+            for i, (namespace, _red_event) in enumerate(heats)
+        ]
+
+        results = []
+        try:
+            remaining = len(tasks)
+            while remaining > 0:
+                event = await queue.get()
+                if event.get("type") == "_heat_done":
+                    remaining -= 1
+                    results.append(event.get("result"))
+                    continue
+                yield event
+
+            verified = sum(
+                1 for r in results if r is not None and r.get("fixed")
+            )
+            usd_total = sum((r or {}).get("usd_total", 0) for r in results)
+            seconds = time.monotonic() - start
+            yield {
+                "type": "demo_end",
+                "count": count,
+                "prepared": n,
+                "verified": verified,
+                "seconds": seconds,
+                "usd_total": usd_total,
+            }
+        finally:
+            with anyio.CancelScope(shield=True):
+                for task in tasks:
+                    if not task.done():
+                        task.cancel()
+                await asyncio.gather(*tasks, return_exceptions=True)
+
+
+async def _run_heat(heat_index, namespace, run_mode, queue):
+    result = None
+    local_queue = asyncio.Queue()
+    task = asyncio.create_task(run_mode("race", namespace, local_queue))
+    try:
+        while True:
+            event = await local_queue.get()
+            if event is None:
+                break
+            event = dict(event)
+            event["heat"] = heat_index
+            await queue.put(event)
+            if event.get("type") == "result":
+                result = event
+    finally:
+        with anyio.CancelScope(shield=True):
+            if not task.done():
+                task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+        await queue.put({"type": "_heat_done", "result": result})
