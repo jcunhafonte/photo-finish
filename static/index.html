@@ -5,42 +5,38 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Photo Finish — Repair Race</title>
     <link rel="stylesheet" href="/static/race.css">
+    <link rel="stylesheet" href="/static/workspace.css">
 </head>
 <body>
-    <div class="app">
-        <header class="header">
-            <div class="header-left">
-                <h1>Photo Finish</h1>
-                <span class="subtitle">Eight parallel lanes</span>
-                <span class="badge" id="stage-badge">Idle</span>
-            </div>
-            <div class="header-right">
+    <div class="workspace">
+        <header class="workspace-header">
+            <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>Photo Finish</span></div>
+            <div class="header-actions">
+                <button id="command-btn" class="btn" type="button">Actions <kbd>Ctrl+K</kbd></button>
+                <button id="theme-btn" class="btn" type="button" aria-label="Toggle theme">Theme</button>
                 <button id="start-btn" class="btn btn-primary" aria-label="Start race">Start race</button>
                 <button id="cancel-btn" class="btn btn-danger" disabled>Cancel</button>
             </div>
         </header>
-        <main class="main">
-            <section class="lanes" id="lanes" aria-label="Race lanes"></section>
-            <aside class="side" aria-label="Comparison and diff">
-                <section class="auto-panel" id="auto-panel">
+        <main class="workspace-grid">
+            <aside class="history-panel" aria-label="Run history">
+                <div class="panel-heading"><h2>History</h2></div>
+                <ol id="run-history"></ol>
+                <p id="history-empty">No runs yet. Start a race to see it here.</p>
+            </aside>
+            <section class="run-panel">
+                <div class="run-heading">
+                    <div><span class="eyebrow">RUN WORKSPACE</span><h1>Time to verified fix</h1></div>
+                    <span class="badge" id="stage-badge">Idle</span>
+                </div>
+                <section class="hero" id="auto-panel" aria-label="Auto-alone comparison">
                     <h2>Auto-alone</h2>
+                    <p class="hero-copy">Eight parallel lanes race against Auto alone — both verified with pytest.</p>
                     <div class="auto-stats">
-                        <div class="stat">
-                            <span class="stat-label">Attempt</span>
-                            <span class="stat-value" id="auto-round">-</span>
-                        </div>
-                        <div class="stat">
-                            <span class="stat-label">Time</span>
-                            <span class="stat-value" id="auto-time">-</span>
-                        </div>
-                        <div class="stat">
-                            <span class="stat-label">Spend</span>
-                            <span class="stat-value" id="auto-spend">$0.0000</span>
-                        </div>
-                        <div class="stat">
-                            <span class="stat-label">Status</span>
-                            <span class="stat-value" id="auto-status">Idle</span>
-                        </div>
+                        <div class="stat"><span class="stat-label">Attempt</span><span class="stat-value" id="auto-round">-</span></div>
+                        <div class="stat"><span class="stat-label">Time</span><span class="stat-value" id="auto-time">-</span></div>
+                        <div class="stat"><span class="stat-label">Spend</span><span class="stat-value" id="auto-spend">$0.0000</span></div>
+                        <div class="stat"><span class="stat-label">Status</span><span class="stat-value" id="auto-status">Idle</span></div>
                     </div>
                     <div class="comparison" id="comparison-bars" aria-label="Time comparison">
                         <div class="bar-row">
@@ -56,20 +52,50 @@
                         <div class="speedup" id="speedup">Awaiting results</div>
                     </div>
                 </section>
-                <section class="diff-panel" aria-label="Patch diff">
-                    <div class="diff-header">
-                        <h2>Diff</h2>
-                        <span class="patch-state" id="patch-state">No patch</span>
-                    </div>
+                <section class="timeline" aria-label="Run timeline">
+                    <ol id="run-timeline"></ol>
+                </section>
+                <section class="lane-section">
+                    <div class="panel-heading"><h2>Lanes</h2><span class="subtitle">Eight parallel lanes</span></div>
+                    <section class="lanes" id="lanes" aria-label="Race lanes"></section>
+                </section>
+            </section>
+            <aside class="inspector" aria-label="Run inspector">
+                <div class="panel-heading"><h2>Inspector</h2><span class="patch-state" id="patch-state">No patch</span></div>
+                <div class="inspector-tabs" role="group" aria-label="Inspector view">
+                    <button id="changes-tab" type="button" aria-pressed="true">Changes</button>
+                    <button id="activity-tab" type="button" aria-pressed="false">Activity</button>
+                </div>
+                <section id="changes-view" class="diff-panel" aria-label="Patch diff">
                     <pre class="patch" id="patch">No patch yet — run the race to see the winning diff.</pre>
+                    <div class="patch-actions">
+                        <button id="copy-patch" class="btn" type="button" disabled>Copy patch</button>
+                        <button id="apply-patch" class="btn btn-primary" type="button" disabled>Review apply</button>
+                    </div>
+                </section>
+                <section id="activity-view" hidden>
+                    <select id="lane-filter" aria-label="Filter lane activity"><option value="all">All lanes</option></select>
+                    <pre id="lane-activity"></pre>
                 </section>
             </aside>
         </main>
-        <footer class="footer">
+        <footer class="workspace-footer">
             <div class="note" id="note">Sandboxed</div>
             <div class="winner" id="winner"></div>
         </footer>
     </div>
+    <dialog id="command-dialog" aria-label="Actions">
+        <input id="command-search" type="search" placeholder="Search actions" aria-label="Search actions">
+        <ul id="command-list"></ul>
+    </dialog>
+    <dialog id="apply-dialog" aria-label="Review apply">
+        <div class="panel-heading"><h2>Review apply</h2><button id="apply-close" class="btn" type="button">Close</button></div>
+        <p>The browser does not write files. Copy this verified patch for manual review. For a repair you can confirm in the terminal, run watch; it verifies a new patch before asking to apply.</p>
+        <button id="apply-copy" class="btn btn-primary" type="button">Copy patch</button>
+    </dialog>
+    <div id="toast" role="status" aria-live="polite"></div>
     <script src="/static/race.js"></script>
+    <script src="/static/workspace.js"></script>
+    <script src="/static/workspace-commands.js"></script>
 </body>
 </html>

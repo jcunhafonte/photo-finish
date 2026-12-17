@@ -261,3 +261,61 @@ def test_only_one_active_run(
             assert third.status_code == 200
 
     asyncio.run(scenario())
+
+
+def test_sanitize_lane_red_guard_rejected() -> None:
+    event = web.sanitize_event(
+        {
+            "type": "lane",
+            "round": 1,
+            "index": 0,
+            "status": "red",
+            "seconds": 0.5,
+            "usd": 0.01,
+            "reason": "/tmp/root/secret.py",
+            "diagnostic": "guard_rejected",
+            "failure_class": "bad_edit",
+        },
+        "race",
+    )
+    assert event == {
+        "type": "lane",
+        "mode": "race",
+        "round": 1,
+        "index": 0,
+        "status": "red",
+        "seconds": 0.5,
+        "usd": 0.01,
+        "reason": "failed",
+        "diagnostic": "Candidate blocked by the edit guard",
+        "failure_class": "bad_edit",
+    }
+    assert "/tmp/root" not in json.dumps(event)
+    forged = web.sanitize_event(
+        {"type": "lane", "status": "red", "diagnostic": "attacker"}, "race"
+    )
+    assert "diagnostic" not in forged
+
+
+def test_sanitize_result_winner_metadata() -> None:
+    event = web.sanitize_event(
+        {
+            "type": "result",
+            "fixed": True,
+            "seconds": 1.0,
+            "usd_total": 0.01,
+            "winner": 3,
+            "winning_round": 2,
+        },
+        "race",
+    )
+    assert event == {
+        "type": "result",
+        "mode": "race",
+        "fixed": True,
+        "seconds": 1.0,
+        "usd_total": 0.01,
+        "failure": None,
+        "winner": 3,
+        "winning_round": 2,
+    }

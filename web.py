@@ -62,6 +62,21 @@ _REASONS = {
     "suite": "suite",
     "cancel": "cancelled",
 }
+_DIAGNOSTICS = {
+    "guard_rejected": "Candidate blocked by the edit guard",
+    "target_failed": "Target test still failed",
+    "suite_failed": "Full suite did not pass",
+}
+_FAILURE_CLASSES = {"infra", "timeout", "wrong_fix", "bad_edit", "exhausted"}
+_REPRO_FAILURE_PREFIXES = (
+    ("repro: expected rc=1, got 0", "Reproduction already passes"),
+    ("repro: collection error", "Test collection failed"),
+    ("repro: missing named failed", "Named test not found"),
+    (
+        "setup: fireworks_nexus_api_key not set",
+        "Export FIREWORKS_NEXUS_API_KEY and retry",
+    ),
+)
 
 
 def _safe_number(value: Any) -> float | None:
@@ -80,11 +95,24 @@ def _safe_index(value: Any) -> int:
     return max(0, value)
 
 
+def _failure_diagnostic(result: dict[str, Any]) -> str | None:
+    summary = result.get("failure")
+    if not isinstance(summary, str):
+        return None
+    summary = summary.lower()
+    for prefix, message in _REPRO_FAILURE_PREFIXES:
+        if summary.startswith(prefix):
+            return message
+    if summary.startswith("setup:") and "docker" in summary:
+        return "Docker unavailable"
+    return None
+
+
 def _result_event(result: Any, mode: str) -> dict[str, Any]:
     if not isinstance(result, dict):
         result = {}
     fixed = result.get("fixed") is True
-    return {
+    event: dict[str, Any] = {
         "type": "result",
         "mode": mode,
         "fixed": fixed,
@@ -92,6 +120,18 @@ def _result_event(result: Any, mode: str) -> dict[str, Any]:
         "usd_total": _safe_number(result.get("usd_total")),
         "failure": None if fixed else "Repair failed",
     }
+    if fixed:
+        winner = result.get("winner")
+        if type(winner) is int and 0 <= winner <= 7:
+            event["winner"] = winner
+        winning_round = result.get("winning_round")
+        if type(winning_round) is int and 1 <= winning_round <= 3:
+            event["winning_round"] = winning_round
+    else:
+        diagnostic = _failure_diagnostic(result)
+        if diagnostic is not None:
+            event["diagnostic"] = diagnostic
+    return event
 
 
 def _safe_text(value: str) -> bool:
@@ -154,7 +194,7 @@ def sanitize_event(event: dict[str, Any], mode: str) -> dict[str, Any] | None:
             if isinstance(raw_status, str) and raw_status in _STATUSES
             else "unknown"
         )
-        return {
+        lane_event: dict[str, Any] = {
             "type": "lane",
             "mode": mode,
             "round": _safe_index(event.get("round")),
@@ -164,6 +204,13 @@ def sanitize_event(event: dict[str, Any], mode: str) -> dict[str, Any] | None:
             "usd": _safe_number(event.get("usd")),
             "reason": _REASONS.get(status, "update"),
         }
+        diagnostic = event.get("diagnostic")
+        if isinstance(diagnostic, str) and diagnostic in _DIAGNOSTICS:
+            lane_event["diagnostic"] = _DIAGNOSTICS[diagnostic]
+        failure_class = event.get("failure_class")
+        if isinstance(failure_class, str) and failure_class in _FAILURE_CLASSES:
+            lane_event["failure_class"] = failure_class
+        return lane_event
     if event_type == "result":
         return _result_event(event, mode)
     if event_type == "error":

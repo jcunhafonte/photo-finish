@@ -136,12 +136,19 @@ async def lane(client, idx, root, args, ctx, sources, seen, lock, rec, rnd=1, em
         rec["status"] = st
         rec["progress"] = max(rec.get("progress", 0), {"target": 1, "suite": 2, "green": 3}.get(st, 0))
         if emit:
-            emit({"type": "lane", "mode": args.mode, "round": rnd, "index": idx,
-                  "status": st, "seconds": time.monotonic() - t0,
-                  "usd": float(rec.get("usd", 0) or 0), "reason": cap(rec.get("reason"), 160)})
+            payload = {"type": "lane", "mode": args.mode, "round": rnd, "index": idx,
+                       "status": st, "seconds": time.monotonic() - t0,
+                       "usd": float(rec.get("usd", 0) or 0), "reason": cap(rec.get("reason"), 160)}
+            if rec.get("failure_class"):
+                payload["failure_class"] = rec["failure_class"]
+            if rec.get("diagnostic"):
+                payload["diagnostic"] = rec["diagnostic"]
+            emit(payload)
 
-    def fail(kind, reason):
+    def fail(kind, reason, diagnostic=None):
         fail_lane(rec, kind, reason)
+        if diagnostic:
+            rec["diagnostic"] = diagnostic
         emit_lane("red")
 
     emit_lane("running")
@@ -195,18 +202,18 @@ async def lane(client, idx, root, args, ctx, sources, seen, lock, rec, rnd=1, em
             try:
                 validate_candidate(root, cand, sources)
             except ValueError as e:
-                return fail("bad_edit", f"error: {type(e).__name__}: {e}")
+                return fail("bad_edit", f"error: {type(e).__name__}: {e}", "guard_rejected")
             emit_lane("target")
             rc, out = await pytest_run(cand, args.image, args.pythonpath, args.test)
             if rc != 0:
-                return fail(test_failure_class(rc), f"target: rc={rc}\n{out}")
+                return fail(test_failure_class(rc), f"target: rc={rc}\n{out}", "target_failed")
             emit_lane("suite")
             rc, out = await pytest_run(cand, args.image, args.pythonpath, None)
             if rc != 0:
-                return fail(test_failure_class(rc), f"full: rc={rc}\n{out}")
+                return fail(test_failure_class(rc), f"full: rc={rc}\n{out}", "suite_failed")
             n = passed_count(out)
             if n < args.min_passed:
-                return fail("wrong_fix", f"full: passed={n} < min={args.min_passed}\n{out}")
+                return fail("wrong_fix", f"full: passed={n} < min={args.min_passed}\n{out}", "suite_failed")
             rec["passed_tests"] = n
         rec["reason"] = "green"; rec["green_at"] = time.monotonic()
         emit_lane("green")

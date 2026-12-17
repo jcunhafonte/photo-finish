@@ -114,6 +114,8 @@ The watch implementation was authored by Aider on Nexus and measured by Devin.
 
 It binds to `127.0.0.1` and streams sanitized events; open `http://127.0.0.1:8000/` (or the port uvicorn reports). The race UI was newly written for Photo Finish and is not copied from Instant Help.
 
+The workspace is a three-pane layout with local, tab-only history, a changes/activity view, Ctrl+K actions, and a light/dark theme. The browser never writes: Review apply shows the safe workflow, copy patch, and the existing watch offers explicit confirmation. The inspector summarizes allowlisted pytest and guard diagnostics without raw logs.
+
 For background on the coding approach, see the local [Photo Finish skill](skills/photo-finish/SKILL.md). To load it in Aider, use `/read skills/photo-finish/SKILL.md`. For Claude Code, place the skill at `.claude/skills/photo-finish/SKILL.md`.
 
 ## GitHub Action (optional)

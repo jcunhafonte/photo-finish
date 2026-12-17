@@ -41,6 +41,14 @@ function applyMotion(el) {
     el.style.transition = prefersReducedMotion ? 'none' : '';
 }
 
+function dispatchPhotoFinish(name, detail) {
+    try {
+        document.dispatchEvent(new CustomEvent(name, { detail: detail }));
+    } catch (e) {
+        // ignore dispatch errors
+    }
+}
+
 function createDetail(labelText, valueClass) {
     const detail = document.createElement('div');
     detail.className = 'lane-detail';
@@ -229,8 +237,8 @@ function resetUI() {
     if (autoBarTimeEl) autoBarTimeEl.textContent = '-';
     if (raceBar) raceBar.style.width = '0%';
     if (autoBar) autoBar.style.width = '0%';
-    if (patchEl) patchEl.textContent = '';
-    if (patchStateEl) patchStateEl.textContent = 'Idle';
+    if (patchEl) patchEl.textContent = 'Start a race to see the verified patch here.';
+    if (patchStateEl) patchStateEl.textContent = 'No patch';
     raceResult = null;
     autoResult = null;
 }
@@ -458,19 +466,54 @@ function handleEvent(event) {
     }
 }
 
+function markActiveLanesCancelled() {
+    lanes.forEach((lane, index) => {
+        if (lane.element.classList.contains('terminal')) return;
+        if (lane.status.textContent === 'Idle') return;
+        updateLane(index, { status: 'cancelled', reason: 'cancelled' });
+    });
+}
+
+function finalizePatchState(aborted, errored) {
+    if (!patchStateEl) return;
+    if (patchStateEl.textContent !== 'Loading…') return;
+    if (patchEl && patchEl.querySelector('.patch-line')) return;
+    let message;
+    if (aborted) {
+        message = 'Cancelled — no verified patch (retry to run again)';
+    } else if (errored) {
+        message = 'Error — no verified patch (retry to run again)';
+    } else {
+        message = 'No verified patch (retry to run again)';
+    }
+    patchStateEl.textContent = 'No patch';
+    if (patchEl) {
+        patchEl.textContent = '';
+        const empty = document.createElement('div');
+        empty.className = 'patch-empty';
+        empty.textContent = message;
+        patchEl.appendChild(empty);
+    }
+}
+
 async function startRun() {
+    if (abortController) return;
     resetUI();
     setRunning(true);
+    dispatchPhotoFinish('photo-finish:start', {});
     stageBadge.textContent = 'Starting';
     stageBadge.classList.add('active');
     if (patchStateEl) patchStateEl.textContent = 'Loading…';
     if (patchEl) {
+        patchEl.textContent = '';
         const loading = document.createElement('div');
         loading.className = 'patch-empty';
         loading.textContent = 'Waiting for patch…';
         patchEl.appendChild(loading);
     }
     abortController = new AbortController();
+    let aborted = false;
+    let errored = false;
 
     try {
         const response = await fetch('/run', {
@@ -498,22 +541,30 @@ async function startRun() {
             for (const part of parts) {
                 if (part.startsWith('data: ')) {
                     const jsonStr = part.slice(6);
+                    let event;
                     try {
-                        const event = JSON.parse(jsonStr);
-                        handleEvent(event);
+                        event = JSON.parse(jsonStr);
                     } catch (e) {
-                        // ignore parse errors
+                        continue;
                     }
+                    handleEvent(event);
+                    dispatchPhotoFinish('photo-finish:event', event);
                 }
             }
         }
+        if (!raceResult && !autoResult) {
+            throw new Error('Race stream ended early');
+        }
     } catch (err) {
         if (err.name === 'AbortError') {
+            aborted = true;
             note.textContent = 'Cancelled';
             stageBadge.textContent = 'Cancelled';
             winner.textContent = 'Cancelled';
             winner.className = 'winner cancelled';
+            markActiveLanesCancelled();
         } else {
+            errored = true;
             note.textContent = 'Error — check the server and retry';
             stageBadge.textContent = 'Error';
             winner.textContent = 'Error — retry';
@@ -521,6 +572,8 @@ async function startRun() {
         }
     } finally {
         setRunning(false);
+        finalizePatchState(aborted, errored);
+        dispatchPhotoFinish('photo-finish:end', { status: stageBadge.textContent });
         abortController = null;
     }
 }

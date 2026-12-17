@@ -260,10 +260,11 @@ class Renderer:
         stage = (ev.get("stage") or status or "idle") if ev else "idle"
         secs = ev.get("seconds") if ev else None
         t = f"{secs:6.2f}s" if isinstance(secs, (int, float)) else "     -"
-        head = self._color(color, f"{i} {glyph}")
-        body = self._color(color, f"{stage:<10}")
+        head = self._color(color, f"  {glyph}")
+        idx = self._color("dim", f"{i}")
+        body = self._color("dim", f"{stage:<10}")
         tail = self._color("gray", t)
-        return f"{head} {body} {tail}"
+        return f"{head} {idx} {body} {tail}"
 
     def _width(self):
         try:
@@ -296,8 +297,9 @@ class Renderer:
         if not self.tty:
             return
         self.stream.write(
-            self._color("bold", "Photo Finish") + " "
-            + self._color("gray", "watch") + "\n"
+            self._color("bold", "Photo Finish")
+            + self._color("dim", " · ")
+            + self._color("magenta", "Watch") + "\n"
         )
         self.stream.write(self._color("dim", sanitize(node)) + "\n")
         self.stream.flush()
@@ -305,7 +307,8 @@ class Renderer:
     def ready(self, count, node):
         if self.tty:
             self.stream.write(
-                self._color("green", "● Ready") + f" · watching {count} files\n"
+                self._color("green", "● Ready")
+                + self._color("dim", f" · watching {count} files") + "\n"
             )
             self.stream.flush()
         else:
@@ -313,10 +316,15 @@ class Renderer:
 
     def fixed(self, secs, usd, passed, node):
         if self.tty:
-            verified = "verified" if passed is None else f"verified by {passed} tests"
+            verified = "verified" if passed is None else f"{passed} tests passed"
             line = (
-                self._color("green", "● Fixed")
-                + f" in {secs:.2f}s · USD {usd:.4f} modeled · {verified}"
+                self._color("green", "● Verified")
+                + self._color("dim", " · ")
+                + f"{secs:.2f}s"
+                + self._color("dim", " · ")
+                + f"USD {usd:.4f} modeled"
+                + self._color("dim", " · ")
+                + verified
             )
             self.stream.write(line + "\n")
             self.stream.flush()
@@ -327,7 +335,11 @@ class Renderer:
         if self.tty:
             line = (
                 self._color("green", "● Pass")
-                + f" in {secs:.2f}s · USD {usd:.4f} modeled · already green"
+                + self._color("dim", " · ")
+                + f"{secs:.2f}s"
+                + self._color("dim", " · ")
+                + f"USD {usd:.4f} modeled"
+                + self._color("dim", " · already green")
             )
             self.stream.write(line + "\n")
             self.stream.flush()
@@ -338,7 +350,12 @@ class Renderer:
         if self.tty:
             line = (
                 self._color("red", "○ Red")
-                + f" in {secs:.2f}s · USD {usd:.4f} modeled · {cls or 'no fix'}"
+                + self._color("dim", " · ")
+                + f"{secs:.2f}s"
+                + self._color("dim", " · ")
+                + f"USD {usd:.4f} modeled"
+                + self._color("dim", " · ")
+                + (cls or "no fix")
             )
             self.stream.write(line + "\n")
             self.stream.flush()
