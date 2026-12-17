@@ -137,6 +137,9 @@ def _apply_mutation(target: Path, mutation: Mutation) -> int | None:
     line_no = matches[0] + 1
     lines[matches[0]] = mutation.after + "\n"
     target.write_text("".join(lines), encoding="utf-8")
+    # same-size edit in the same second would reuse the clean run's bytecode
+    for pyc in (target.parent / "__pycache__").glob(f"{target.stem}.*.pyc"):
+        pyc.unlink()
     return line_no
 
 
@@ -262,7 +265,7 @@ async def _prepare_boltons_heat(
     heat.test = node
     heat.source = (mutation.source,)
     heat.min_passed = mutation.min_passed or 441
-    heat.max_rounds = 1
+    heat.max_rounds = max(1, int(getattr(settings, "max_rounds", 2)))
 
     return heat, {
         "label": mutation.label,

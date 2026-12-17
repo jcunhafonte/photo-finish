@@ -73,7 +73,7 @@
     autoClock.nodeValue = '00.000';
     ghostTime.textContent = '00.000 s';
     document.querySelectorAll('.lane[data-focus], .lane[data-winner]').forEach(lane => { delete lane.dataset.focus; delete lane.dataset.winner; });
-    text('test-name', detail.test || test);
+    text('test-name', String(detail.test || test).replace(/(::|\/)/g, '$1\u200b'));
     text('trace-excerpt', 'Waiting for reproduction');
     text('proof-eyebrow', replay ? 'RECORDED REPLAY / ' + (detail.recordingLabel || 'BOLTONS') + (detail.recordedOn ? ' / ' + detail.recordedOn : '') : 'LIVE / FINISH CAMERA');
     text('proof-title', 'Live activity');

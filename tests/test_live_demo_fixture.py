@@ -131,7 +131,7 @@ def test_boltons_heat_success(tmp_path, monkeypatch, mutation):
     heat, info = asyncio.run(ldf.prepare_heat(str(heat_root), mutation, _settings(str(src))))
     assert heat.test == f"tests/test_setutils.py::{mutation.test}"
     assert heat.source == ("boltons/setutils.py",)
-    assert heat.min_passed == 441 and heat.max_rounds == 1
+    assert heat.min_passed == 441 and heat.max_rounds == 2
     assert info["fixture"] == "boltons"
     assert info["assertion"] == "AssertionError: assert 3 == 2"  # path-leaking line skipped
     assert mutation.after in (heat_root / "boltons" / "setutils.py").read_text()

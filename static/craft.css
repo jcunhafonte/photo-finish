@@ -61,9 +61,9 @@
 @keyframes scan-develop{from{clip-path:inset(0 100% 0 0);opacity:.45}to{clip-path:inset(0);opacity:1}}
 @media(prefers-reduced-motion:reduce){.slit-scan:not([hidden]){animation:none}}
 .diff-panel .patch{min-width:0;overflow-x:hidden}
-.patch .patch-line{display:grid;grid-template-columns:3ch 3ch 1.5ch minmax(0,1fr);min-width:0;white-space:normal}
+.patch .patch-line{display:grid;grid-template-columns:4.5ch 4.5ch 1.5ch minmax(0,1fr);min-width:0;white-space:normal}
 .patch .patch-file{display:block}
-.patch-number{padding:0 3px 0 0}
+.patch-number{padding:0 .8ch 0 0;text-align:right}
 .patch-sign{text-align:center}
 .patch .patch-code{grid-column:4;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:850px){.race-intro{grid-template-columns:1fr;align-content:center;overflow:visible}.intro-art{min-height:230px}.intro-tracks{gap:16px}}
@@ -98,7 +98,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   .clock-secondary{padding-left:0;border-left:0}
   .lane{grid-template-columns:36px minmax(0,1fr) 82px;gap:6px}
   .race-board :is(h1,h2,h3),.proof-card :is(h1,h2,h3){overflow-wrap:anywhere;hyphens:auto}
-  .patch .patch-line{grid-template-columns:2ch 2ch 1ch minmax(0,1fr)}
+  .patch .patch-line{grid-template-columns:3.5ch 3.5ch 1ch minmax(0,1fr)}
   .patch-number{padding:0 1px 0 0}
   .patch .patch-code{grid-column:4}
   :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--radius-control)}

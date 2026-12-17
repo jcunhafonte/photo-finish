@@ -1,6 +1,6 @@
 {
   "recorded_on": "2026-12-17",
-  "label": "boltons-d0a284f",
+  "label": "boltons-d0a284f · streaming",
   "test": "tests/test_setutils.py::test_iset_scalar_index_bounds",
   "frames": [
     [
@@ -743,7 +743,7 @@
           },
           {
             "type": "meta",
-            "text": "@@ -1,5 +1,3 @@"
+            "text": "@@"
           },
           {
             "type": "context",
@@ -779,7 +779,7 @@
           },
           {
             "type": "meta",
-            "text": "@@ -1,4 +1,6 @@"
+            "text": "@@"
           },
           {
             "type": "context",
@@ -817,7 +817,7 @@
           },
           {
             "type": "meta",
-            "text": "@@ -6,3 +8,5 @@"
+            "text": "@@"
           },
           {
             "type": "context",
@@ -853,92 +853,92 @@
           },
           {
             "type": "meta",
-            "text": "@@ -3,6 +3,15 @@"
+            "text": "@@ -467,6 +467,15 @@"
           },
           {
             "type": "context",
             "text": "            del item_index_map[ret]",
-            "oldNumber": 3,
-            "newNumber": 3
+            "oldNumber": 467,
+            "newNumber": 467
           },
           {
             "type": "context",
             "text": "        else:",
-            "oldNumber": 4,
-            "newNumber": 4
+            "oldNumber": 468,
+            "newNumber": 468
           },
           {
             "type": "add",
             "text": "            if index < 0:",
-            "newNumber": 5
+            "newNumber": 469
           },
           {
             "type": "add",
             "text": "                index += len_self",
-            "newNumber": 6
+            "newNumber": 470
           },
           {
             "type": "add",
             "text": "                if index < 0:",
-            "newNumber": 7
+            "newNumber": 471
           },
           {
             "type": "add",
             "text": "                    raise IndexError('IndexedSet index out of range')",
-            "newNumber": 8
+            "newNumber": 472
           },
           {
             "type": "context",
             "text": "            real_index = self._get_real_index(index)",
-            "oldNumber": 5,
-            "newNumber": 9
+            "oldNumber": 469,
+            "newNumber": 473
           },
           {
             "type": "remove",
             "text": "            ret = self.item_list[real_index]",
-            "oldNumber": 6
+            "oldNumber": 470
           },
           {
             "type": "add",
             "text": "            try:",
-            "newNumber": 10
+            "newNumber": 474
           },
           {
             "type": "add",
             "text": "                ret = self.item_list[real_index]",
-            "newNumber": 11
+            "newNumber": 475
           },
           {
             "type": "add",
             "text": "            except IndexError:",
-            "newNumber": 12
+            "newNumber": 476
           },
           {
             "type": "add",
             "text": "                raise IndexError('IndexedSet index out of range')",
-            "newNumber": 13
+            "newNumber": 477
           },
           {
             "type": "add",
             "text": "            if ret is _MISSING:",
-            "newNumber": 14
+            "newNumber": 478
           },
           {
             "type": "add",
             "text": "                raise IndexError('IndexedSet index out of range')",
-            "newNumber": 15
+            "newNumber": 479
           },
           {
             "type": "context",
             "text": "            self.item_list[real_index] = _MISSING",
-            "oldNumber": 7,
-            "newNumber": 16
+            "oldNumber": 471,
+            "newNumber": 480
           },
           {
             "type": "context",
             "text": "            del item_index_map[ret]",
-            "oldNumber": 8,
-            "newNumber": 17
+            "oldNumber": 472,
+            "newNumber": 481
           }
         ]
       }
