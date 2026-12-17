@@ -58,7 +58,7 @@ Inside this repo you can skip that step: `.mcp.json` registers the server for th
 
 Then, when a test fails, ask the agent to use `race_fix` with the repo root, the failing node and the source file. Optional arguments: `min_passed`, `max_rounds` and `first_wave`. Docker and the `photo-finish-pytest:local` image must be available, as for the CLI (override the image with `PHOTO_FINISH_IMAGE`).
 
-In a real call on a broken Boltons copy (Dec 17), `race_fix` returned a fix verified against 621 tests in 6.5 s for $0.0085 modeled, and the copy on disk was unchanged.
+End to end: Claude Code running on Nexus Auto handed a failing Boltons test to `race_fix`, got a fix verified against 621 tests in 5.5 s, applied it and re-ran the tests, in 20 s total ([transcript](eval/agent-on-nexus.md)). In an earlier direct call on a broken Boltons copy (Dec 17), `race_fix` returned a fix verified against 621 tests in 6.5 s for $0.0085 modeled, and the copy on disk was unchanged.
 
 ## Quickstart
 
