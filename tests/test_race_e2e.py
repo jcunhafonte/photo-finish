@@ -168,7 +168,9 @@ def test_race_retries_with_kimi_and_prior_failure(broken, env, monkeypatch):
     assert result["fixed"] and result["winner"] == 3 and result["winning_round"] == 2
     round2 = [c for c in calls if c["round"] == 2]
     assert round2 and all(c["kw"]["model_override"] == models.KIMI_MODEL for c in round2)
-    assert all("PRIOR ATTEMPT FAILED: lane 0 [wrong_fix]" in c["ctx"] for c in round2)
+    assert all("PRIOR ATTEMPT FAILED: These edits were already tried" in c["ctx"] for c in round2)
+    assert all("Attempt 1 [wrong_fix]" in c["ctx"] and WRONG.strip() in c["ctx"] for c in round2)
+    assert all("edit" not in r for r in result["lanes"])
     assert all("PRIOR ATTEMPT" not in c["ctx"] for c in calls if c["round"] == 1)
     # dedupe memory spans rounds: round 2 still sees round 1 attempts
     assert len([r for r in result["lanes"] if r["round"] == 1]) == 8
@@ -427,3 +429,43 @@ def test_hypothesis_special_case():
     assert photo_finish._hypothesis(plain, {"rates.py"}) == "Update rates.py"
     assert photo_finish._hypothesis(plain, set()) == "Update source"
     assert os.path.basename(SAMPLE) == "watch_sample"
+
+
+def test_retry_note_lists_distinct_failed_edits_best_first():
+    recs = [
+        {"index": 0, "progress": 1, "failure_class": "wrong_fix", "reason": "target: rc=1 assert 9 == 8"},
+        {"index": 1, "progress": 2, "failure_class": "wrong_fix", "reason": "full: rc=1"},
+        {"index": 2, "progress": 2, "failure_class": "bad_edit", "reason": "duplicate patch", "diagnostic": "duplicate_patch"},
+        {"index": 3, "progress": 0, "failure_class": "bad_edit", "reason": "no match"},
+    ]
+    note = photo_finish.retry_note(recs, {0: "EDIT A", 1: "EDIT B", 2: "EDIT B", 3: "EDIT A"})
+    assert note.index("EDIT B") < note.index("EDIT A")
+    assert note.count("EDIT A") == 1 and note.count("Attempt ") == 2
+
+
+def test_retry_note_falls_back_to_closest_without_edits():
+    recs = [{"index": 4, "progress": 1, "failure_class": "timeout", "reason": "model timeout"}]
+    assert photo_finish.retry_note(recs, {}) == "lane 4 [timeout]: model timeout"
+
+
+def test_first_wave_skips_later_lanes_when_an_early_lane_wins(broken, env, monkeypatch):
+    calls = script(monkeypatch, lambda rnd, idx, ctx, kw: FIX if idx == 0 else WRONG)
+    result = repair(args(broken, first_wave=2))
+    assert result["fixed"] and result["winner"] == 0
+    assert sorted(c["index"] for c in calls) == [0, 1]
+    assert result["usd_total"] == pytest.approx(0.002)
+
+
+def test_first_wave_starts_the_rest_once_every_early_lane_fails(broken, env, monkeypatch):
+    calls = script(monkeypatch, lambda rnd, idx, ctx, kw: FIX if idx == 5 else "")
+    result = repair(args(broken, first_wave=2, max_rounds=1))
+    assert result["fixed"] and result["winner"] == 5
+    assert {c["index"] for c in calls} == set(range(8))
+
+
+def test_first_wave_starts_the_rest_after_the_grace_period(broken, env, monkeypatch):
+    monkeypatch.setattr(photo_finish, "WAVE_GRACE", 0.05)
+    calls = script(monkeypatch, lambda rnd, idx, ctx, kw: FIX if idx == 3 else WRONG, delays={(1, 0): 30, (1, 1): 30})
+    result = repair(args(broken, first_wave=2, max_rounds=1))
+    assert result["fixed"] and result["winner"] == 3
+    assert {c["index"] for c in calls} >= {2, 3}
