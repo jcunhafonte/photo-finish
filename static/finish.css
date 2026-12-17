@@ -106,3 +106,8 @@ body{background:var(--bg);color:var(--ink);font-family:var(--sans);overflow:hidd
 @media(max-width:460px){.stage-markers{margin-inline:0;font-size:9px}.proof-card{padding:16px}}
 .ghost-lane .track[data-status="green"] #ghost-runner::before{border-color:var(--green);background:var(--green)}
 .ghost-status{justify-self:start}
+
+/* Duplicates agreed with an earlier lane; show them neutral, not as failures. */
+.lane.status-red.duplicate .lane-reason{color:var(--muted,#9aa1ab)}
+.lane.status-red.duplicate .lane-fill::before{background:var(--muted,#9aa1ab);opacity:.45}
+.lane.status-red.duplicate{--trail:var(--muted,#9aa1ab)}
