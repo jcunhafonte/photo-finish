@@ -265,7 +265,7 @@ async def _prepare_boltons_heat(
     heat.test = node
     heat.source = (mutation.source,)
     heat.min_passed = mutation.min_passed or 441
-    heat.max_rounds = 1
+    heat.max_rounds = max(1, int(getattr(settings, "max_rounds", 2)))
 
     return heat, {
         "label": mutation.label,
