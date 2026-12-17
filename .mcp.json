@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "photo-finish": {
+      "command": ".venv/bin/python",
+      "args": ["mcp_server.py"],
+      "env": {"FIREWORKS_NEXUS_API_KEY": "${FIREWORKS_NEXUS_API_KEY}"}
+    }
+  }
+}

@@ -54,6 +54,8 @@ Add it to Claude Code (including when you start it with `nexus claude`):
 
     claude mcp add photo-finish -e FIREWORKS_NEXUS_API_KEY="$FIREWORKS_NEXUS_API_KEY" -- /path/to/photo-finish/.venv/bin/python /path/to/photo-finish/mcp_server.py
 
+Inside this repo you can skip that step: `.mcp.json` registers the server for the project, and Claude Code asks you to approve it the first time it starts here.
+
 Then, when a test fails, ask the agent to use `race_fix` with the repo root, the failing node and the source file. Optional arguments: `min_passed`, `max_rounds` and `first_wave`. Docker and the `photo-finish-pytest:local` image must be available, as for the CLI (override the image with `PHOTO_FINISH_IMAGE`).
 
 In a real call on a broken Boltons copy (Dec 17), `race_fix` returned a fix verified against 621 tests in 6.5 s for $0.0085 modeled, and the copy on disk was unchanged.
