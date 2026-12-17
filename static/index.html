@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="/static/finish.css">
     <link rel="stylesheet" href="/static/timing-detail.css">
     <link rel="stylesheet" href="/static/craft.css">
+    <link rel="stylesheet" href="/static/lane-code.css">
     <link rel="stylesheet" href="/static/broadcast.css">
     <link rel="stylesheet" href="/static/new-race.css">
 </head>
@@ -21,6 +22,7 @@
             </div>
             <div class="header-actions">
                 <div class="header-group header-tools">
+                    <a class="btn" href="/standings">Standings</a>
                     <button id="replay-btn" class="btn" type="button" aria-label="Replay race">Replay</button>
                     <button id="command-btn" class="btn" type="button">Actions <kbd>Ctrl+K</kbd></button>
                     <button id="broadcast-toggle" class="btn" type="button" title="Present the replay (B)" aria-keyshortcuts="B">Present</button>
@@ -44,8 +46,18 @@
                         <span class="intro-line intro-accent">Your tests pick the winner.</span>
                     </h1>
                     <p class="intro-lede">Candidate fixes race in isolated sandboxes. Watch a recorded race without making a model request.</p>
+                    <figure class="intro-ci" aria-label="Recorded CI check">
+                        <div class="intro-ci-head">
+                            <span class="ci-fail" aria-hidden="true"></span>
+                            <span class="intro-ci-title">pytest failed</span>
+                            <span class="intro-ci-tag">RECORDED</span>
+                        </div>
+                        <code class="intro-ci-node">tests/test_setutils.py::test_iset_scalar_index_bounds</code>
+                        <figcaption>Featured recording · not your current local test</figcaption>
+                    </figure>
                     <div class="intro-actions">
                         <button id="intro-replay" class="btn btn-primary" type="button">Replay a real race</button>
+                        <a class="btn" href="/?demo=streaming">Watch code stream</a>
                         <button id="intro-start" class="btn" type="button">Start race</button>
                     </div>
                 </div>
@@ -69,8 +81,13 @@
                     <span class="kicker">STARTING GUN</span>
                     <h1 id="test-name">Time to verified fix</h1>
                     <p id="trace-excerpt">Awaiting run</p>
+                    <p class="clock-fail" id="clock-fail"><span class="ci-fail" aria-hidden="true"></span>pytest failed</p>
                     <div class="clock-row">
                         <div id="race-clock" class="race-clock"><span id="race-clock-digits">00.000</span><span class="clock-unit">s</span></div>
+                        <div class="clock-secondary" aria-label="Auto alone clock">
+                            <span class="clock-secondary-label">Auto alone</span>
+                            <span class="clock-secondary-digits" id="auto-clock-digits">00.000</span><span class="clock-unit">s</span>
+                        </div>
                         <span class="badge" id="stage-badge">Idle</span>
                     </div>
                 </div>
@@ -275,6 +292,7 @@
     <script src="/static/workspace.js"></script>
     <script src="/static/workspace-commands.js"></script>
     <script src="/static/finish.js"></script>
+    <script src="/static/lane-code.js"></script>
     <script src="/static/slit-scan.js"></script>
     <script src="/static/replay.js"></script>
     <script src="/static/broadcast.js"></script>

@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Standings — Photo Finish</title>
+  <meta name="description" content="Read-only Photo Finish scoreboard: 10 demo replays, the 30-case benchmark, and the hard benchmark, reported as separate experiments.">
+  <link rel="preload" href="/static/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/standings.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="page-header">
+    <div class="page-header__inner">
+      <a class="back-link" href="/">
+        <span aria-hidden="true">←</span> Back to race
+      </a>
+      <p class="eyebrow">Photo Finish</p>
+      <h1>Standings</h1>
+      <p class="lede">
+        Read-only scoreboard. The three experiments below are reported separately and are
+        never combined into a single ranking. All costs are modeled, not invoiced.
+      </p>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <!-- ============================ Demo replays ============================ -->
+    <section class="panel" aria-labelledby="demo-heading">
+      <div class="panel__head">
+        <h2 id="demo-heading">Demo replays</h2>
+        <p class="panel__meta">10 public-fixture attempts · recorded 2026-12-17 UTC · one per fixture</p>
+      </div>
+      <p class="panel__note">
+        Eight lanes ran DeepSeek V4.1 Flash Ultra-fast, with a Kimi Ultra-fast retry if needed,
+        in parallel against a sequential Fireworks Nexus Auto comparison. Race time is the first
+        verified candidate, not comparison completion. Speedup is Auto seconds divided by race
+        seconds, only when both verify. No held-out checks were run on these recordings.
+      </p>
+
+      <div class="table-wrap" role="region" aria-labelledby="demo-caption" tabindex="0">
+        <table>
+          <caption id="demo-caption">Demo replays: race versus Auto per fixture</caption>
+          <thead>
+            <tr>
+              <th scope="col">Fixture</th>
+              <th scope="col" class="num">Race (s)</th>
+              <th scope="col" class="num">Auto (s)</th>
+              <th scope="col" class="num">Speedup</th>
+              <th scope="col" class="num">Combined modeled USD</th>
+              <th scope="col">Auto verification</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row" class="fixture">boltons-73e22c9</th>
+              <td class="num">5.862</td>
+              <td class="num">12.638</td>
+              <td class="num">2.16×</td>
+              <td class="num">$0.10984</td>
+              <td><span class="badge badge--ok">Verified</span></td>
+            </tr>
+            <tr>
+              <th scope="row" class="fixture">boltons-a180020</th>
+              <td class="num">5.950</td>
+              <td class="num">10.744</td>
+              <td class="num">1.81×</td>
+              <td class="num">$0.11356</td>
+              <td><span class="badge badge--ok">Verified</span></td>
+            </tr>
+            <tr>
+              <th scope="row" class="fixture">boltons-d0a284f</th>
+              <td class="num">6.116</td>
+              <td class="num">80.432</td>
+              <td class="num">13.15×</td>
+              <td class="num">$0.15459</td>
+              <td><span class="badge badge--ok">Verified</span></td>
+            </tr>
+            <tr>
+              <th scope="row" class="fixture">boltons-609cabe</th>
+              <td class="num">14.842</td>
+              <td class="num num--na">Did not verify</td>
+              <td class="num num--na">n/a</td>
+              <td class="num">$0.45080</td>
+              <td><span class="badge badge--fail">Did not verify</span></td>
+            </tr>
+            <tr>
+              <th scope="row" class="fixture">semver-011d37a</th>
+              <td class="num">6.344</td>
+              <td class="num">10.509</td>
+              <td class="num">1.66×</td>
+              <td class="num">$0.12480</td>
+              <td><span class="badge badge--ok">Verified</span></td>
+            </tr>
+            <tr>
+              <th scope="row" class="fixture">semver-a4b7d33</th>
+              <td class="num">15.386</td>
+              <td class="num num--na">Did not verify</td>
+              <td class="num num--na">n/a</td>
+              <td class="num">$0.51599</td>
+              <td><span class="badge badge--fail">Did not verify</span></td>
+            </tr>
+            <tr>
+              <th scope="row" class="fixture">semver-bcd151f</th>
+              <td class="num">10.285</td>
+              <td class="num">15.295</td>
+              <td class="num">1.49×</td>
+              <td class="num">$0.08898</td>
+              <td><span class="badge badge--ok">Verified</span></td>
+            </tr>
+            <tr>
+              <th scope="row" class="fixture">packaging-markers-evaluate-any-all</th>
+              <td class="num">3.456</td>
+              <td class="num">55.703</td>
+              <td class="num">16.12×</td>
+              <td class="num">$0.09394</td>
+              <td><span class="badge badge--ok">Verified</span></td>
+            </tr>
+            <tr>
+              <th scope="row" class="fixture">packaging-utils-canonicalize-version-trim</th>
+              <td class="num">3.484</td>
+              <td class="num">4.530</td>
+              <td class="num">1.30×</td>
+              <td class="num">$0.02861</td>
+              <td><span class="badge badge--ok">Verified</span></td>
+            </tr>
+            <tr>
+              <th scope="row" class="fixture">packaging-utils-canonicalize-name-condense</th>
+              <td class="num">3.305</td>
+              <td class="num">6.062</td>
+              <td class="num">1.83×</td>
+              <td class="num">$0.03694</td>
+              <td><span class="badge badge--ok">Verified</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <ul class="stats" aria-label="Demo replay summary">
+        <li><span class="stats__label">Race verified</span><span class="stats__value">10/10</span></li>
+        <li><span class="stats__label">Auto verified</span><span class="stats__value">8/10</span></li>
+        <li><span class="stats__label">Median paired speedup</span><span class="stats__value">1.82×</span></li>
+        <li><span class="stats__label">Minimum paired</span><span class="stats__value">1.30×</span></li>
+        <li><span class="stats__label">Best</span><span class="stats__value">16.12×</span></li>
+        <li><span class="stats__label">Total modeled cost</span><span class="stats__value">$1.718054</span></li>
+      </ul>
+
+      <p class="panel__note">
+        Auto verification failures: <code>boltons-609cabe</code> and <code>semver-a4b7d33</code>
+        did not verify. The featured replay is <code>boltons-d0a284f</code> at 13.15×.
+      </p>
+    </section>
+
+    <!-- ========================= 30-case benchmark ========================= -->
+    <section class="panel" aria-labelledby="bench30-heading">
+      <div class="panel__head">
+        <h2 id="bench30-heading">30-case benchmark</h2>
+        <p class="panel__meta">30 planted bugs · 4 arms × 30 fixtures · 120 scored pairs</p>
+      </div>
+      <p class="panel__note">
+        Boltons 10, Packaging 9, python-semver 11. For every fixture the visible and held-out
+        reference suites passed and both mutated tests failed in Docker before scoring. The
+        held-out test ran only after a visible winner was selected; it did not trigger reranking
+        or retries. Median and p90 seconds are measured on confirmed winners only, as time to a
+        green visible suite including reproduction; p90 uses the nearest-rank method.
+      </p>
+
+      <div class="table-wrap" role="region" aria-labelledby="bench30-caption" tabindex="0">
+        <table>
+          <caption id="bench30-caption">30-case benchmark: per-arm results</caption>
+          <thead>
+            <tr>
+              <th scope="col">Arm</th>
+              <th scope="col" class="num">Visible fixed</th>
+              <th scope="col" class="num">Confirmed hidden</th>
+              <th scope="col" class="num">Hidden failures</th>
+              <th scope="col" class="num">Median (s)</th>
+              <th scope="col" class="num">p90 (s)</th>
+              <th scope="col" class="num">Cost per confirmed fix</th>
+              <th scope="col" class="num">Accounting total</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row" class="fixture">auto-alone</th>
+              <td class="num">30/30</td>
+              <td class="num">29/30</td>
+              <td class="num">1</td>
+              <td class="num">7.01</td>
+              <td class="num">12.23</td>
+              <td class="num">$0.00529</td>
+              <td class="num">$0.15345</td>
+            </tr>
+            <tr>
+              <th scope="row" class="fixture">auto-photo-finish</th>
+              <td class="num">30/30</td>
+              <td class="num">29/30</td>
+              <td class="num">1</td>
+              <td class="num">3.58</td>
+              <td class="num">4.26</td>
+              <td class="num">$0.04578</td>
+              <td class="num">$1.32763</td>
+            </tr>
+            <tr>
+              <th scope="row" class="fixture">ultrafast-one</th>
+              <td class="num">28/30</td>
+              <td class="num">27/30</td>
+              <td class="num">1</td>
+              <td class="num">3.52</td>
+              <td class="num">3.83</td>
+              <td class="num">$0.00314</td>
+              <td class="num">$0.08486</td>
+            </tr>
+            <tr>
+              <th scope="row" class="fixture">standard-eight</th>
+              <td class="num">30/30</td>
+              <td class="num">29/30</td>
+              <td class="num">1</td>
+              <td class="num">4.20</td>
+              <td class="num">4.90</td>
+              <td class="num">$0.04051</td>
+              <td class="num">$1.17477</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="notes">
+        <h3>Losses</h3>
+        <ul>
+          <li>All four arms failed the held-out test <code>packaging-markers-operator-le</code> despite passing the visible contract.</li>
+          <li>Ultra-fast also produced one wrong fix on <code>packaging-markers-evaluate-any-all</code> and one bad edit on <code>packaging-utils-canonicalize-name-lower</code>.</li>
+        </ul>
+        <h3>Cost</h3>
+        <p>
+          Per-arm accounting totals sum to <strong>$2.74071</strong> =
+          $0.24316 reported + $1.74756 estimated + $0.75000 reserved (Standard Flash).
+          These are modeled costs, not an invoice.
+        </p>
+        <h3>Limitations</h3>
+        <p>
+          This is a single run. Visible and held-out inputs are independent, but the planted
+          mutants are narrow and baseline saturation is high, so the results do not support
+          broad generalization.
+        </p>
+      </div>
+    </section>
+
+    <!-- ========================== Hard benchmark ========================== -->
+    <section class="panel" aria-labelledby="hard-heading">
+      <div class="panel__head">
+        <h2 id="hard-heading">Hard benchmark</h2>
+        <p class="panel__meta">7 of 8 cases qualified · one VM trial · 5 arms</p>
+      </div>
+      <p class="panel__note">
+        Seven planted cases in existing pinned BSD-3-Clause Semver/Boltons.
+        <code>hard-semver-is-compatible</code> was excluded because its mutant passed the hidden
+        preflight. Reference passed both visible and hidden checks; retained mutants failed both.
+        Hidden checks were not available to the model. No case met the requested criterion: only
+        <code>bump-prerelease</code> failed Auto, and that was a holdout failure (not a failure to
+        produce a visible patch). No scored infrastructure failures.
+      </p>
+
+      <p class="legend" aria-hidden="true">
+        <span class="badge badge--ok">confirmed</span>
+        <span class="badge badge--warn">wrong fix</span>
+        <span class="badge badge--fail">holdout fail</span>
+      </p>
+
+      <div class="table-wrap" role="region" aria-labelledby="hard-cases-caption" tabindex="0">
+        <table class="table--wide">
+          <caption id="hard-cases-caption">Hard benchmark: per-case outcome by arm</caption>
+          <thead>
+            <tr>
+              <th scope="col">Case</th>
+              <th scope="col">Auto</th>
+              <th scope="col">Hybrid</th>
+              <th scope="col">1 Ultra-fast</th>
+              <th scope="col">8 Standard</th>
+              <th scope="col">race-eight</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row" class="fixture">chunk-ranges-step</th>
+              <td><span class="badge badge--ok">confirmed</span></td>
+              <td><span class="badge badge--ok">confirmed</span></td>
+              <td><span class="badge badge--ok">confirmed</span></td>
+              <td><span class="badge badge--ok">confirmed</span></td>
+              <td><span class="badge badge--ok">confirmed</span></td>
+            </tr>
+            <tr>
+              <th scope="row" class="fixture">chunked-fill</th>
+              <td><span class="badge badge--ok">confirmed</span></td>
+              <td><span class="badge badge--ok">confirmed</span></td>
+              <td><span class="badge badge--ok">confirmed</span></td>
+              <td><span class="badge badge--ok">confirmed</span></td>
+              <td><span class="badge badge--ok">confirmed</span></td>
+            </tr>
+            <tr>
+              <th scope="row" class="fixture">split-maxsplit</th>
+              <td><span class="badge badge--ok">confirmed</span></td>
+              <td><span class="badge badge--fail">holdout fail</span></td>
+              <td><span class="badge badge--warn">wrong fix</span></td>
+              <td><span class="badge badge--ok">confirmed</span></td>
+              <td><span class="badge badge--ok">confirmed</span></td>
+            </tr>
+            <tr>
+              <th scope="row" class="fixture">windowed-tees</th>
+              <td><span class="badge badge--ok">confirmed</span></td>
+              <td><span class="badge badge--ok">confirmed</span></td>
+              <td><span class="badge badge--warn">wrong fix</span></td>
+              <td><span class="badge badge--warn">wrong fix</span></td>
+              <td><span class="badge badge--ok">confirmed</span></td>
+            </tr>
+            <tr>
+              <th scope="row" class="fixture">bump-prerelease</th>
+              <td><span class="badge badge--fail">holdout fail</span></td>
+              <td><span class="badge badge--fail">holdout fail</span></td>
+              <td><span class="badge badge--fail">holdout fail</span></td>
+              <td><span class="badge badge--fail">holdout fail</span></td>
+              <td><span class="badge badge--fail">holdout fail</span></td>
+            </tr>
+            <tr>
+              <th scope="row" class="fixture">compare</th>
+              <td><span class="badge badge--ok">confirmed</span></td>
+              <td><span class="badge badge--ok">confirmed</span></td>
+              <td><span class="badge badge--ok">confirmed</span></td>
+              <td><span class="badge badge--ok">confirmed</span></td>
+              <td><span class="badge badge--ok">confirmed</span></td>
+            </tr>
+            <tr>
+              <th scope="row" class="fixture">next-version</th>
+              <td><span class="badge badge--ok">confirmed</span></td>
+              <td><span class="badge badge--ok">confirmed</span></td>
+              <td><span class="badge badge--fail">holdout fail</span></td>
+              <td><span class="badge badge--ok">confirmed</span></td>
+              <td><span class="badge badge--ok">confirmed</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap" role="region" aria-labelledby="hard-agg-caption" tabindex="0">
+        <table>
+          <caption id="hard-agg-caption">Hard benchmark: aggregate by arm</caption>
+          <thead>
+            <tr>
+              <th scope="col">Arm</th>
+              <th scope="col" class="num">Visible / Confirmed</th>
+              <th scope="col" class="num">p50 / p90 (s)</th>
+              <th scope="col" class="num">Modeled USD total</th>
+              <th scope="col" class="num">Modeled USD per confirmed</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row" class="fixture">Auto</th>
+              <td class="num">7/6</td>
+              <td class="num">9.21 / 18.89</td>
+              <td class="num">$0.09651</td>
+              <td class="num">$0.01609</td>
+            </tr>
+            <tr>
+              <th scope="row" class="fixture">Hybrid</th>
+              <td class="num">7/5</td>
+              <td class="num">3.50 / 8.99</td>
+              <td class="num">$0.39108</td>
+              <td class="num">$0.07822</td>
+            </tr>
+            <tr>
+              <th scope="row" class="fixture">1 Ultra-fast</th>
+              <td class="num">5/3</td>
+              <td class="num">3.62 / 4.14</td>
+              <td class="num">$0.02186</td>
+              <td class="num">$0.00729</td>
+            </tr>
+            <tr>
+              <th scope="row" class="fixture">8 Standard</th>
+              <td class="num">6/5</td>
+              <td class="num">4.26 / 5.76</td>
+              <td class="num">$0.43864</td>
+              <td class="num">$0.08773</td>
+            </tr>
+            <tr>
+              <th scope="row" class="fixture">race-eight</th>
+              <td class="num">7/6</td>
+              <td class="num">3.54 / 3.67</td>
+              <td class="num">$0.33538</td>
+              <td class="num">$0.05590</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="notes">
+        <h3>Cost</h3>
+        <p>
+          Total modeled cost: <strong>$1.28347</strong>, comprising $0.152932668 reported +
+          $0.880534368 estimated + $0.25 reserved.
+        </p>
+        <h3>Scope</h3>
+        <p>
+          This report covers a narrow, benchmark-specific evaluation. It does not establish
+          general speed or accuracy claims. Results apply only to the pinned cases and
+          configurations described here.
+        </p>
+      </div>
+    </section>
+
+    <!-- ========================= Head-to-head vs Auto ======================== -->
+    <section class="panel" aria-labelledby="h2h-heading">
+      <div class="panel__head">
+        <h2 id="h2h-heading">Head-to-head vs Auto</h2>
+        <p class="panel__meta">Per experiment — not combined</p>
+      </div>
+
+      <div class="table-wrap" role="region" aria-labelledby="h2h-caption" tabindex="0">
+        <table>
+          <caption id="h2h-caption">Wins versus Auto, reported per experiment</caption>
+          <thead>
+            <tr>
+              <th scope="col">Experiment</th>
+              <th scope="col">Comparison</th>
+              <th scope="col" class="num">Wins vs Auto</th>
+              <th scope="col">Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row" class="fixture">30-case benchmark</th>
+              <td>Auto + race vs Auto alone</td>
+              <td class="num">30/30 chosen<br>29/29 matched</td>
+              <td>
+                Equal confirmed rate (29/30 each). Auto with Photo Finish reached the green
+                visible suite ~1.96× faster at the median and was ~8.65× the per-fix cost, and
+                won 29/29 matched confirmed fixes.
+              </td>
+            </tr>
+            <tr>
+              <th scope="row" class="fixture">Hard benchmark</th>
+              <td>race-eight vs Auto</td>
+              <td class="num">6 vs 6 confirmed</td>
+              <td>
+                race-eight p50 3.54 s vs Auto 9.21 s on confirmed winners.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="page-footer">
+    <p>
+      Read-only scoreboard. Modeled costs, not invoices. Single runs; not a general benchmark
+      claim. No external requests are made by this page.
+    </p>
+  </footer>
+</body>
+</html>

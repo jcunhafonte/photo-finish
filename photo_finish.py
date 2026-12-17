@@ -8,6 +8,7 @@ import re
 import sys
 import tempfile
 import time
+import unicodedata
 from pathlib import Path
 
 import httpx
@@ -16,6 +17,7 @@ import models
 from sandbox import (
     apply_blocks,
     apply_patch,
+    parse_blocks,
     patch_text,
     pytest_run,
     safe_source,
@@ -25,6 +27,106 @@ from sandbox import (
 
 BUDGET, MODEL_TIMEOUT, DIAG, TB = 45000, 120.0, 2000, 12000
 FAILURE_PRIORITY = ("infra", "timeout", "wrong_fix", "bad_edit")
+
+CODE_SNIPPET_MAX, CODE_BUFFER_MAX, CODE_EVENT_MAX, CODE_THROTTLE = 480, 2048, 40, 0.1
+
+
+def _clean_code(text):
+    return "".join(
+        ch for ch in text if ch in "\n\t" or unicodedata.category(ch)[0] != "C"
+    )
+
+
+def _code_start(text, sources):
+    for m in re.finditer(r"(?m)^FILE:[ \t]*(\S+)[ \t]*$", text):
+        if m.group(1) not in sources:
+            continue
+        rest = text[m.end():]
+        if not rest.startswith("\n"):
+            continue
+        rest = rest[1:]
+        for line in rest.split("\n")[:-1]:
+            stripped = line.rstrip("\r")
+            if stripped == "<<<<<<< SEARCH":
+                return m.start()
+            if stripped.strip():
+                break
+    return -1
+
+
+def _block_text(text):
+    out = []
+    for i, line in enumerate(text.split("\n")):
+        if i > 0 and line.startswith("FILE:"):
+            break
+        out.append(line)
+        if line.rstrip() == ">>>>>>> REPLACE":
+            break
+    return "\n".join(out)
+
+
+def _hypothesis(blocks, sources):
+    added = []
+    for b in blocks:
+        added.extend(b.replacement)
+    text = "\n".join(added)
+    if "IndexError" in text and "< 0" in text:
+        return "Guard negative index"
+    for b in blocks:
+        if b.path in sources:
+            return f"Update {Path(b.path).name}"
+    return "Update source"
+
+
+class _CodeStream:
+    def __init__(self, sources, emit_code):
+        self.sources = sources
+        self.emit_code = emit_code
+        self.buf = ""
+        self.started = False
+        self.last_emit = 0.0
+        self.last_text = None
+        self.count = 0
+
+    def feed(self, chunk, now):
+        if not chunk:
+            return
+        self.buf += chunk
+        if len(self.buf) > CODE_BUFFER_MAX:
+            self.buf = self.buf[:CODE_BUFFER_MAX]
+        if not self.started:
+            start = _code_start(self.buf, self.sources)
+            if start < 0:
+                return
+            self.started = True
+            self.buf = self.buf[start:]
+        self._emit(now, final=False, hypothesis=None)
+
+    def finish(self, now, hypothesis):
+        self._emit(now, final=True, hypothesis=hypothesis)
+
+    def _emit(self, now, final, hypothesis):
+        if not self.started:
+            return
+        if final:
+            if self.count >= CODE_EVENT_MAX:
+                return
+        else:
+            if self.count >= CODE_EVENT_MAX - 1:
+                return
+            if (now - self.last_emit) < CODE_THROTTLE:
+                return
+        text = _clean_code(_block_text(self.buf))
+        if len(text) > CODE_SNIPPET_MAX:
+            text = text[:CODE_SNIPPET_MAX]
+        if not text:
+            return
+        if text == self.last_text and not (final and hypothesis):
+            return
+        self.last_text = text
+        self.last_emit = now
+        self.count += 1
+        self.emit_code(text, now, final, hypothesis)
 
 def cap(s, n=DIAG): s = str(s); return s if len(s) <= n else s[:n] + "\n...[truncated]"
 
@@ -151,8 +253,18 @@ async def lane(client, idx, root, args, ctx, sources, seen, lock, rec, rnd=1, em
             rec["diagnostic"] = diagnostic
         emit_lane("red")
 
+    def emit_code(text, now, final, hypothesis):
+        if not emit:
+            return
+        payload = {"type": "lane_code", "mode": args.mode, "round": rnd, "index": idx,
+                   "seconds": now - t0, "text": text}
+        if final and hypothesis:
+            payload["hypothesis"] = hypothesis
+        emit(payload)
+
     emit_lane("running")
     blocks = getattr(args, "edit_format", "unified") == "blocks"
+    stream = None
     try:
         kw = {}
         if blocks:
@@ -160,8 +272,22 @@ async def lane(client, idx, root, args, ctx, sources, seen, lock, rec, rnd=1, em
         mo = getattr(args, "model_override", None)
         if mo:
             kw["model_override"] = mo
+        if getattr(args, "stream_code", False) and emit and blocks and args.mode == "race":
+            stream = _CodeStream(sources, emit_code)
+            kw["on_content"] = lambda chunk: stream.feed(chunk, time.monotonic())
         suggestion = models.suggest(client, args.mode, ctx, idx, rec, **kw)
         raw = await asyncio.wait_for(suggestion, MODEL_TIMEOUT)
+        if stream is not None:
+            hyp = None
+            if raw:
+                try:
+                    parsed = parse_blocks(raw, sources)
+                except Exception:  # noqa: BLE001
+                    parsed = None
+                if parsed:
+                    hyp = _hypothesis(parsed, sources)
+            stream.finish(time.monotonic(), hyp)
+            stream = None
         if float(rec.get("usd", 0) or 0) > models.MAX_REQUEST_USD:
             return fail("infra", "model cost exceeded MAX_REQUEST_USD")
         if not raw:
@@ -225,6 +351,8 @@ async def lane(client, idx, root, args, ctx, sources, seen, lock, rec, rnd=1, em
     except Exception as e:  # noqa: BLE001
         return fail("infra", f"error: {type(e).__name__}: {e}")
     finally:
+        if stream is not None:
+            stream.finish(time.monotonic(), None)
         if status not in ("green", "red", "cancelled"):
             emit_lane("red")
 

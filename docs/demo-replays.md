@@ -25,6 +25,16 @@ The Packaging max (16.12x) was not picked because it had no cancellations and on
 
 The model sent was `deepseek-v4p1-flash-1017-ultrafast` (router); the date is visible in the replay. The legacy `?demo=boltons` route remains available. No synthetic event timings are used.
 
+## Streaming replay
+
+`?demo=streaming` is a separate capture, not part of the ten attempts above. It replays the same fixture (boltons-d0a284f) recorded 2026-12-17 UTC via the actual server `/run` SSE, with timestamps taken from real bounded SSE snapshots rather than synthetic tokens. No held-out checks were run on this recording; it is illustrative, not a benchmark.
+
+| fixture | race seconds | Auto seconds | speedup | combined modeled USD |
+| --- | --- | --- | --- | --- |
+| boltons-d0a284f (streaming) | 8.469 | 36.542 | 4.31 | 0.134920 |
+
+Race verified at L3 with 441 tests passed, +14/-3, 1 failed and 6 cancelled. The model sent was `deepseek-v4p1-flash-1017-ultrafast` (router).
+
 ## Links
 
 - Boltons upstream fix: https://github.com/mahmoud/boltons/commit/d0a284f

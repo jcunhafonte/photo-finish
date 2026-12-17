@@ -29,6 +29,8 @@ Prefer no model calls? Use the offline replay in the [Web UI](#web-ui-optional) 
 
 These are single-run, narrow-fixture results and do not support broad generalization.
 
+The local Web UI also serves a [standings board](static/standings.html) at `/standings` in the running local Web UI that ranks the ten live runs and two separate benchmarks; it is illustrative, not a benchmark.
+
 ![Broadcast camera view of a recorded race](docs/broadcast-camera.jpg)
 
 ![PR comment screenshot](docs/pr-comment.jpg)
@@ -145,7 +147,7 @@ Pass `--workspace /absolute/path/to/public-fixtures` to opt in to a workspace of
 
 The board shows each lane as a phase track (reproduce, repair, verify) rather than a percent-complete bar, and a verified photo marks the winning candidate. The verified photo shows a contextual unified diff of the search/replace with block-relative line numbers; Copy patch still copies the original usable blocks. Auto runs the sequential mode alongside the race. History is local and tab-only, Ctrl+K opens the command palette, and a light/dark theme toggle is available; the shutter is muted so it does not distract. The browser never writes: it only copies the patch, and applying stays a manual step in the terminal behind the explicit `y/N` prompt.
 
-The Replay button, `?demo=`, or `?demo=featured` plays the featured dated recording from a real public-fixture run by default. `?demo=boltons` still plays the original Boltons Pearson zero-denominator capture. Both preserve recorded event timing, are free (no model or Docker requests), and are illustrative, not benchmarks. See [`docs/demo-replays.md`](docs/demo-replays.md) for the complete selection run distribution and [`docs/design.md`](docs/design.md) for the design.
+The Replay button, `?demo=`, or `?demo=featured` plays the featured dated recording from a real public-fixture run by default. `?demo=boltons` still plays the original Boltons Pearson zero-denominator capture. `?demo=streaming` plays a separate streaming capture of the same fixture, recorded as real bounded SSE snapshots with no synthetic tokens. All preserve recorded event timing, are free (no model or Docker requests), and are illustrative, not benchmarks. See [`docs/demo-replays.md`](docs/demo-replays.md) for the complete selection run distribution and [`docs/design.md`](docs/design.md) for the design.
 
 For background on the coding approach, see the local [Photo Finish skill](skills/photo-finish/SKILL.md). To load it in Aider, use `/read skills/photo-finish/SKILL.md`. For Claude Code, place the skill at `.claude/skills/photo-finish/SKILL.md`.
 

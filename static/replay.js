@@ -4,10 +4,11 @@
   const RECORDINGS = {
     featured: { path: '/static/demo-featured.json' },
     boltons: { path: '/static/demo-boltons.json', label: 'BOLTONS' },
+    streaming: { path: '/static/demo-streaming.json' },
   };
   const demo = new URLSearchParams(location.search).get('demo');
-  const autoplay = demo === '' || demo === 'featured' || demo === 'boltons';
-  const selected = demo === 'boltons' ? 'boltons' : 'featured';
+  const autoplay = demo === '' || demo === 'featured' || demo === 'boltons' || demo === 'streaming';
+  const selected = demo === 'boltons' ? 'boltons' : demo === 'streaming' ? 'streaming' : 'featured';
   let controller;
   function wait(ms, signal) {
     return new Promise((resolve, reject) => {

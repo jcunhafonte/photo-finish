@@ -186,6 +186,29 @@ def _safe_text(value: str) -> bool:
     return True
 
 
+_BIDI_CONTROLS = frozenset(
+    "\u061c\u200e\u200f\u202a\u202b\u202c\u202d\u202e"
+    "\u2066\u2067\u2068\u2069"
+)
+
+
+def _sanitize_code_text(value: str) -> str:
+    out: list[str] = []
+    for ch in value:
+        if ch in "\n\t":
+            out.append(ch)
+            continue
+        code = ord(ch)
+        if code <= 0x1F or code == 0x7F:
+            continue
+        if 0x80 <= code <= 0x9F:
+            continue
+        if ch in _BIDI_CONTROLS:
+            continue
+        out.append(ch)
+    return "".join(out)
+
+
 def _valid_passed_tests(value: Any) -> bool:
     return type(value) is int and value >= 0
 
@@ -404,6 +427,35 @@ def sanitize_event(event: dict[str, Any], mode: str) -> dict[str, Any] | None:
         if isinstance(failure_class, str) and failure_class in _FAILURE_CLASSES:
             lane_event["failure_class"] = failure_class
         return lane_event
+    if event_type == "lane_code":
+        if mode != "race":
+            return None
+        index = event.get("index")
+        if type(index) is not int or not (0 <= index <= 7):
+            return None
+        rnd = event.get("round")
+        if type(rnd) is not int or not (1 <= rnd <= 3):
+            return None
+        text = event.get("text")
+        if not isinstance(text, str):
+            return None
+        text = _sanitize_code_text(text[:480])
+        if not text:
+            return None
+        code_event: dict[str, Any] = {
+            "type": "lane_code",
+            "mode": "race",
+            "round": rnd,
+            "index": index,
+            "seconds": _safe_number(event.get("seconds")),
+            "text": text,
+        }
+        hypothesis = event.get("hypothesis")
+        if isinstance(hypothesis, str):
+            hypothesis = hypothesis[:120]
+            if hypothesis and _safe_text(hypothesis):
+                code_event["hypothesis"] = hypothesis
+        return code_event
     if event_type == "result":
         return _result_event(event, mode)
     if event_type == "error":
@@ -428,6 +480,7 @@ async def _run_mode(
         max_rounds=settings.max_rounds,
         mode=mode,
         edit_format="blocks",
+        stream_code=getattr(settings, "stream_code", False),
     )
 
     def emit(event: dict[str, Any]) -> None:
@@ -469,6 +522,7 @@ def create_app() -> FastAPI:
         image=config.image or "photo-finish-pytest:local",
         min_passed=config.min_passed,
         max_rounds=config.max_rounds,
+        stream_code=True,
     )
     workspace = config.workspace
     active_run: asyncio.Task[Any] | None = None
@@ -477,6 +531,10 @@ def create_app() -> FastAPI:
     @app.get("/")
     async def index() -> FileResponse:
         return FileResponse(static_dir / "index.html")
+
+    @app.get("/standings")
+    async def standings() -> FileResponse:
+        return FileResponse(static_dir / "standings.html")
 
     safe_test = _safe_test_node_id(config.test, config.root)
 
@@ -535,10 +593,14 @@ def create_app() -> FastAPI:
             workers: list[asyncio.Task[None]] = []
             try:
                 workers.append(
-                    asyncio.create_task(_run_mode("race", run_settings, queue))
+                    asyncio.create_task(
+                        _run_mode("race", run_settings, queue)
+                    )
                 )
                 workers.append(
-                    asyncio.create_task(_run_mode("auto", run_settings, queue))
+                    asyncio.create_task(
+                        _run_mode("auto", run_settings, queue)
+                    )
                 )
                 finished = 0
                 while finished < len(workers):

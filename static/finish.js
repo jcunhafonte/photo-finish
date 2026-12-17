@@ -1,6 +1,6 @@
 (() => {
   const $ = id => document.getElementById(id);
-  const clock = $('race-clock-digits').firstChild, board = document.querySelector('.race-board');
+  const clock = $('race-clock-digits').firstChild, autoClock = $('auto-clock-digits').firstChild, board = document.querySelector('.race-board');
   const card = $('proof-card'), speed = $('speedup'), ghost = $('ghost-runner').parentElement;
   const ghostTime = document.querySelector('.ghost-time'), sound = $('sound-btn');
   const summary = $('proof-summary');
@@ -12,7 +12,11 @@
   const text = (id, value) => { $(id).textContent = value; };
   function tick(now) {
     if (begun !== undefined) clock.nodeValue = time((now - begun) / 1000);
-    if (autoBegun !== undefined) ghostTime.textContent = time((now - autoBegun) / 1000) + ' s';
+    if (autoBegun !== undefined) {
+      const elapsed = time((now - autoBegun) / 1000);
+      ghostTime.textContent = elapsed + ' s';
+      autoClock.nodeValue = elapsed;
+    }
     raf = begun !== undefined || autoBegun !== undefined ? requestAnimationFrame(tick) : undefined;
   }
   function startTicker() {
@@ -57,6 +61,7 @@
     raf = begun = autoBegun = result = autoResult = count = undefined;
     replay = detail.replay === true;
     clock.nodeValue = '00.000';
+    autoClock.nodeValue = '00.000';
     ghostTime.textContent = '00.000 s';
     document.querySelectorAll('.lane[data-focus], .lane[data-winner]').forEach(lane => { delete lane.dataset.focus; delete lane.dataset.winner; });
     text('test-name', detail.test || test);
@@ -146,7 +151,10 @@
       autoResult = event;
       ghost.dataset.status = event.fixed ? 'green' : 'red';
       if (event.fixed) ghost.style.setProperty('--position', '100%');
-      if (typeof event.seconds === 'number') ghostTime.textContent = time(event.seconds) + ' s';
+      if (typeof event.seconds === 'number') {
+        ghostTime.textContent = time(event.seconds) + ' s';
+        autoClock.nodeValue = time(event.seconds);
+      }
       autoBegun = undefined;
       if (result?.fixed) photo();
     }

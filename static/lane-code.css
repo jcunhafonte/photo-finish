@@ -1,0 +1,97 @@
+.lane-code {
+    display: none;
+    margin: 2px 0 0;
+    padding: 1px 4px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    font-size: 11px;
+    line-height: 1.35;
+    color: inherit;
+    opacity: 0.72;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    border-left: 2px solid currentColor;
+    border-radius: 2px;
+}
+
+.lane-code.has-code {
+    display: block;
+}
+
+.lane-code-ticker {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.lane-code.has-code .lane-code-ticker::before {
+    content: "\203A  ";
+    opacity: 0.6;
+}
+
+.lane-code-peek {
+    position: fixed;
+    z-index: 9999;
+    box-sizing: border-box;
+    max-width: min(440px, calc(100vw - 16px));
+    max-height: min(60vh, 440px);
+    overflow: auto;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #0f1720;
+    color: #e6edf3;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+    font-size: 12px;
+    line-height: 1.45;
+    text-align: left;
+}
+
+.lane-code-peek[hidden] {
+    display: none;
+}
+
+.lane-code-peek-head {
+    margin-bottom: 6px;
+    font-weight: 600;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #8fb3d9;
+}
+
+.lane-code-peek-text {
+    margin: 0 0 8px;
+    padding: 8px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.06);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    font-size: 11.5px;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    max-height: 240px;
+    overflow: auto;
+}
+
+.lane-code-peek-hypothesis {
+    margin: 0 0 6px;
+    color: #c9d7e6;
+    font-style: italic;
+}
+
+.lane-code-peek-hypothesis[hidden] {
+    display: none;
+}
+
+.lane-code-peek-explain {
+    color: #f0b429;
+    font-weight: 500;
+}
+
+.lane:focus-visible {
+    outline: 2px solid #f0b429;
+    outline-offset: 2px;
+}

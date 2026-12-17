@@ -36,6 +36,13 @@
     const ready = frames.find(([ms, e]) => ms <= t && e.type === 'stage' && e.mode === 'race' && e.stage === 'ready');
     const seconds = instant || t >= cut ? winner.seconds : ready ? Math.min(winner.seconds, (t - ready[0]) / 1000) : 0;
     $('clock').textContent = seconds.toFixed(3).padStart(6, '0');
+    autoValue.textContent = autoSeconds(t, instant).toFixed(3).padStart(6, '0');
+  }
+  function autoSeconds(t, instant) {
+    const limit = typeof auto?.seconds === 'number' ? auto.seconds : (frames.filter(([, e]) => e.mode === 'auto').at(-1)?.[0] ?? 0) / 1000;
+    if (instant) return limit;
+    const ready = frames.find(([ms, e]) => ms <= t && e.type === 'stage' && e.mode === 'auto' && e.stage === 'ready');
+    return ready ? Math.min(limit, (t - ready[0]) / 1000) : 0;
   }
   function camera() {
     const svg = $('scan');
@@ -91,7 +98,9 @@
     }
     const speed = auto?.fixed && auto.seconds > winner.seconds ? (auto.seconds / winner.seconds).toFixed(2) + '× faster than Auto alone'
       : auto?.fixed && auto.seconds < winner.seconds ? 'Auto alone was ' + (winner.seconds / auto.seconds).toFixed(2) + '× faster'
-      : auto?.fixed ? 'Tied with Auto alone' : 'Auto did not verify';
+      : auto?.fixed ? 'Tied with Auto alone'
+      : typeof auto?.seconds === 'number' ? 'Auto · not verified · ' + auto.seconds.toFixed(3) + ' s'
+      : 'Auto · not verified';
     for (const [label, value] of [
       ['Recorded comparison', speed], ['Tests passed', winner.passed_tests ?? patch.passed_tests ?? 'Not recorded'],
       ['Race cost · modeled', typeof winner.usd_total === 'number' ? '$' + winner.usd_total.toFixed(4) : 'Not recorded'],
@@ -112,9 +121,29 @@
     $('next').disabled = index === 4;
     $('phase').textContent = ['On the grid', 'Race in progress', 'Instant replay · ¼ speed', 'Verified finish', 'Final results'][index];
     $('overline').textContent = ['Recorded race', 'Eight candidate fixes', 'Instant replay / 0.25×', 'Finish camera / elapsed time', 'Verification record'][index];
-    $('title').textContent = ['The repair race', 'Race to green', 'PHOTO FINISH', 'L' + (winner.winner + 1) + ' wins in ' + winner.seconds.toFixed(3) + ' s', 'The winning fix'][index];
+    $('title').textContent = ['pytest failed · ' + recording.test.split('::').at(-1), 'Race to green', 'PHOTO FINISH', 'L' + (winner.winner + 1) + ' wins in ' + winner.seconds.toFixed(3) + ' s', 'The winning fix'][index];
     $('note').textContent = [recording.excerpt || 'A failing test starts the race.', 'First verified candidate wins.', 'The last 0.8 seconds before verification.', 'One row per lane. The cut marks measured time to green.', auto?.fixed ? 'Recorded Auto finish: ' + auto.seconds.toFixed(3) + ' s. The broadcast skips the wait after the photo.' : 'Recorded Auto comparison.'][index];
     board(index === 0 ? 0 : index === 2 ? Math.max(0, cut - 800) : index >= 3 ? cut : 0, index >= 3);
+    autoLabel.textContent = index === 3 ? 'Auto · compressed replay'
+      : index === 4 && !auto?.fixed ? 'Auto · not verified' : 'Auto';
+    if (index === 3) animateAutoClock(generation);
+  }
+  function animateAutoClock(token) {
+    const from = autoSeconds(cut, false);
+    const to = typeof auto?.seconds === 'number' ? auto.seconds : from;
+    autoValue.textContent = from.toFixed(3).padStart(6, '0');
+    if (motion.matches || from === to) {
+      autoValue.textContent = to.toFixed(3).padStart(6, '0');
+      return;
+    }
+    const origin = performance.now();
+    function tick(now) {
+      if (token !== generation) return;
+      const p = Math.min(1, (now - origin) / 1300);
+      autoValue.textContent = (from + (to - from) * p).toFixed(3).padStart(6, '0');
+      if (p < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
   }
   function animate(index, token) {
     show(index);
@@ -154,7 +183,7 @@
     panel.focus();
     const controller = request = new AbortController();
     try {
-      const name = params.get('demo') === 'boltons' ? 'boltons' : 'featured';
+      const name = params.get('demo') === 'boltons' ? 'boltons' : params.get('demo') === 'streaming' ? 'streaming' : 'featured';
       loading = true;
       const response = await fetch('/static/demo-' + name + '.json', { signal: controller.signal });
       if (!response.ok) throw new Error('Replay unavailable');
@@ -191,7 +220,22 @@
     add(rail, 'span', '', 'broadcast-streak');
     add(row, 'span', '', 'broadcast-state');
   }
-  const replay = () => { if (recording && !loading) animate(1, ++generation); };
+  const autoWrap = document.createElement('span');
+  autoWrap.id = 'broadcast-auto-clock';
+  const autoLabel = document.createElement('span');
+  autoLabel.className = 'broadcast-clock-label';
+  autoLabel.textContent = 'Auto';
+  const autoValue = document.createElement('span');
+  autoValue.className = 'broadcast-clock';
+  autoValue.textContent = '00.000';
+  autoWrap.append(autoLabel, autoValue);
+  $('clock').after(autoWrap);
+  const replay = () => {
+    if (!recording || loading) return;
+    const token = ++generation;
+    show(0);
+    setTimeout(() => { if (token === generation) animate(1, token); }, 1100);
+  };
   $('toggle').onclick = enter;
   $('play').onclick = replay;
   $('prev').onclick = () => step(-1);

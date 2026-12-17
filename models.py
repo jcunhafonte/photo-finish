@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import math
 import time
+from collections.abc import Callable
 from typing import Any
 
 import httpx
@@ -163,6 +164,7 @@ async def suggest(
     record: dict,
     edit_format: str = "unified",
     model_override: str | None = None,
+    on_content: Callable[[str], None] | None = None,
 ) -> str:
     start = time.monotonic()
     requested = (model_override or RACE_MODEL) if mode == "race" else AUTO_MODEL
@@ -256,6 +258,8 @@ async def suggest(
                         and (mode != "auto" or _is_known_auto_model(served))
                     ):
                         out.append(content)
+                        if on_content is not None:
+                            on_content(content)
 
         rate_key = requested if mode == "race" else served
         _apply_usage(record, rate_key, usage, finish_reason)
