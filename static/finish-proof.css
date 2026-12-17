@@ -77,5 +77,6 @@ dialog::backdrop{background:#0009}
 #patch:focus-visible{outline-offset:-2px}
 .command-row:disabled{opacity:.5;cursor:not-allowed}
 .diff-panel{min-height:0}
-.diff-panel .patch{flex:1;max-height:min(36vh,320px)}
+.diff-panel .patch{flex:1;max-height:none}
+@media(max-width:850px),(max-height:810px){.diff-panel .patch{max-height:min(48vh,420px)}}
 .patch-code{white-space:pre}

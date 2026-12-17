@@ -10,8 +10,8 @@
 .lane.status-running .lane-fill::before,.lane.status-target .lane-fill::before,.lane.status-suite .lane-fill::before,
 .track[data-status="running"] #ghost-runner::before,.track[data-status="target"] #ghost-runner::before,.track[data-status="suite"] #ghost-runner::before{animation:runner-stride .92s ease-in-out infinite}
 @keyframes runner-stride{0%,100%{transform:translateX(0) scale(1)}50%{transform:translateX(5px) scale(1.32,.8);box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 20%,transparent)}}
-.lane[data-focus="true"]{animation:finish-camera .58s cubic-bezier(.2,.7,.25,1) both;z-index:1}
-@keyframes finish-camera{0%,100%{transform:scale(1)}40%{transform:scale(1.035);background:color-mix(in srgb,var(--green) 14%,var(--panel))}}
+.lane[data-focus="true"]{animation:finish-camera .58s cubic-bezier(.2,.7,.25,1) both;z-index:1;transform-origin:left center}
+@keyframes finish-camera{0%,100%{transform:scale(1)}40%{transform:scale(1.02,1.035);background:color-mix(in srgb,var(--green) 14%,var(--panel))}}
 .lane[data-focus="true"] .lane-track::after{animation:finish-exposure .55s ease-out both}
 @keyframes finish-exposure{0%{box-shadow:0 0 24px 8px var(--accent)}100%{box-shadow:none}}
 .lane.status-red .lane-fill::before{animation:runner-stumble .35s ease-out}

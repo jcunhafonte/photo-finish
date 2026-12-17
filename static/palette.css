@@ -56,6 +56,21 @@
   --success: oklch(85% .113 162);
 }
 
+:root[data-palette="yellow"] {
+  --bg: oklch(13.5% .004 265);
+  --surface: oklch(17.8% .005 265);
+  --surface-raised: oklch(22% .006 265);
+  --border: oklch(30% .008 265);
+  --control-border: oklch(52% .008 265);
+  --text-primary: oklch(97% .004 265);
+  --text-secondary: oklch(82% .007 265);
+  --text-tertiary: oklch(71% .009 265);
+  --accent: #fff878;
+  --accent-fill: #fff878;
+  --on-accent: oklch(17% .007 265);
+  --warning: oklch(81% .100 310);
+}
+
 :root[data-theme="light"] {
   color-scheme: light;
   --bg: oklch(96% .008 75);
@@ -75,4 +90,18 @@
   --diff-del-bg: oklch(95% .028 17);
   --diff-add-inline: oklch(86% .079 156);
   --diff-del-inline: oklch(86% .070 18);
+}
+
+:root[data-palette="yellow"][data-theme="light"] {
+  --bg: oklch(96.5% .004 265);
+  --surface: oklch(99% .002 265);
+  --surface-raised: oklch(94.5% .005 265);
+  --border: oklch(86% .009 265);
+  --control-border: oklch(59% .009 265);
+  --text-primary: oklch(21% .009 265);
+  --text-secondary: oklch(37% .012 265);
+  --text-tertiary: oklch(46% .014 265);
+  --accent: #725800;
+  --on-accent-fill: oklch(17% .007 265);
+  --warning: oklch(43% .129 310);
 }

@@ -2,7 +2,7 @@
   "use strict";
   var root = document.documentElement, KEY = "photo-finish-theme";
   var palette = new URLSearchParams(location.search).get("palette");
-  root.dataset.palette = palette === "mono" || palette === "track" ? palette : "darkroom";
+  root.dataset.palette = ["darkroom", "mono", "track", "yellow"].indexOf(palette) !== -1 ? palette : "yellow";
   var mq = matchMedia("(prefers-color-scheme: dark)");
   var $ = function (id) { return document.getElementById(id); };
   function stored() {
