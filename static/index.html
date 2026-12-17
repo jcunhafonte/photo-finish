@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="/static/finish-proof.css">
     <link rel="stylesheet" href="/static/finish.css">
     <link rel="stylesheet" href="/static/timing-detail.css">
+    <link rel="stylesheet" href="/static/craft.css">
 </head>
 <body>
     <div class="timing-app">
@@ -30,6 +31,35 @@
             </div>
         </header>
         <main class="timing-layout">
+            <section class="race-intro" id="race-intro" aria-labelledby="intro-title">
+                <div class="intro-copy">
+                    <span class="intro-kicker">PHOTO FINISH / VERIFIED REPAIR</span>
+                    <h1 id="intro-title">
+                        <span class="intro-line">CI goes red.</span>
+                        <span class="intro-line">Eight fixes race.</span>
+                        <span class="intro-line intro-accent">Your tests pick the winner.</span>
+                    </h1>
+                    <p class="intro-lede">Candidate fixes race in isolated sandboxes. Watch a recorded race without making a model request.</p>
+                    <div class="intro-actions">
+                        <button id="intro-replay" class="btn btn-primary" type="button">Replay a real race</button>
+                        <button id="intro-start" class="btn" type="button">Start race</button>
+                    </div>
+                </div>
+                <div class="intro-art" aria-hidden="true">
+                    <div class="intro-tracks">
+                        <span class="intro-track"></span>
+                        <span class="intro-track"></span>
+                        <span class="intro-track"></span>
+                        <span class="intro-track"></span>
+                        <span class="intro-track"></span>
+                        <span class="intro-track"></span>
+                        <span class="intro-track"></span>
+                        <span class="intro-track"></span>
+                    </div>
+                    <div class="intro-finish-rule"></div>
+                    <span class="intro-art-caption">01 / THE FINISH CAMERA</span>
+                </div>
+            </section>
             <section class="race-board" aria-label="Race board">
                 <div class="clock-header">
                     <span class="kicker">STARTING GUN</span>
@@ -42,13 +72,7 @@
                 </div>
                 <div class="track-board">
                     <section class="lanes" id="lanes" aria-label="Race lanes"></section>
-                    <div class="stage-markers" aria-label="Stage markers">
-                        <span class="stage-marker" data-stage="grid">Grid</span>
-                        <span class="stage-marker" data-stage="generate">Generate</span>
-                        <span class="stage-marker" data-stage="apply">Apply</span>
-                        <span class="stage-marker" data-stage="verify">Verify</span>
-                        <span class="stage-marker" data-stage="finish">Finish</span>
-                    </div>
+                    <p class="sr-only" id="phase-legend">Race phases: Grid, Generate, Apply, Verify, Finish.</p>
                     <div class="ghost-lane" aria-label="Auto alone benchmark">
                         <div class="ghost-head">
                             <span class="ghost-label">Auto alone</span>
@@ -67,6 +91,13 @@
                     <span class="patch-state" id="patch-state">No patch</span>
                 </div>
                 <h2 id="proof-title">Race telemetry</h2>
+                <figure id="slit-scan" class="slit-scan" aria-label="Photo finish scan" hidden>
+                    <figcaption>
+                        <span class="scan-label">FINISH CAMERA</span>
+                        <span id="scan-caption"></span>
+                    </figcaption>
+                    <svg id="scan-image" viewBox="0 0 480 114" role="img" aria-label="Timed streaks for eight lanes and Auto"></svg>
+                </figure>
                 <div class="inspector-tabs" role="group" aria-label="Inspector view">
                     <button id="changes-tab" type="button" aria-pressed="true">Changes</button>
                     <button id="activity-tab" type="button" aria-pressed="false">Activity</button>
@@ -164,6 +195,7 @@
     <script src="/static/workspace.js"></script>
     <script src="/static/workspace-commands.js"></script>
     <script src="/static/finish.js"></script>
+    <script src="/static/slit-scan.js"></script>
     <script src="/static/replay.js"></script>
 </body>
 </html>

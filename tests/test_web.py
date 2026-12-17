@@ -420,6 +420,7 @@ def test_demo_featured_fixture() -> None:
     assert datetime.date.fromisoformat(recorded_on).isoformat() == recorded_on
     assert isinstance(data["label"], str) and data["label"].strip()
     assert isinstance(data["test"], str) and data["test"].strip()
+    assert data["excerpt"] == "Failed: DID NOT RAISE <class 'IndexError'>"
 
     frames = data["frames"]
     timestamps = [ms for ms, _ in frames]

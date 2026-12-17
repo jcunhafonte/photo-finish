@@ -36,10 +36,23 @@
     sound.setAttribute('aria-pressed', String(on));
     sound.title = on ? 'Sound on' : 'Sound off';
   });
+  const forward = (intro, target) => intro?.addEventListener('click', () => {
+    if (intro.disabled || target.disabled) return;
+    target.click();
+  });
+  forward($('intro-replay'), $('replay-btn'));
+  forward($('intro-start'), $('start-btn'));
   fetch('/race-info').then(r => r.ok ? r.json() : null).then(info => {
     if (info?.test) test = info.test;
   }).catch(() => {});
-  function reset(detail) {
+  function reset(detail, restore = false) {
+    if (!restore) {
+      const active = document.activeElement;
+      if (active?.id === 'intro-replay' || active?.id === 'intro-start') {
+        const cancel = $('cancel-btn');
+        if (cancel && !cancel.disabled) cancel.focus();
+      }
+    }
     cancelAnimationFrame(raf);
     raf = begun = autoBegun = result = autoResult = count = undefined;
     replay = detail.replay === true;
@@ -160,7 +173,7 @@
   });
   document.addEventListener('photo-finish:restore', e => {
     detail = e.detail;
-    reset(detail);
+    reset(detail, true);
     detail.events.forEach(event => frame(event, detail, true));
     finished = true;
     if (!result?.fixed) {

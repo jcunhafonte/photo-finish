@@ -1,5 +1,6 @@
 {
   "recorded_on": "2026-12-17",
+  "excerpt": "Failed: DID NOT RAISE <class 'IndexError'>",
   "label": "boltons-d0a284f",
   "test": "tests/test_setutils.py::test_iset_scalar_index_bounds",
   "frames": [

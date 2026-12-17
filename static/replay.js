@@ -46,7 +46,7 @@
       for (const [ms, event] of frames) {
         await wait(Math.max(0, ms - (performance.now() - origin)), signal);
         handleEvent(event);
-        dispatchPhotoFinish('photo-finish:event', event);
+        dispatchPhotoFinish('photo-finish:event', { ...event, timeline_seconds: ms / 1000 });
       }
     } catch {
       $('stage-badge').textContent = signal.aborted ? 'Cancelled' : 'Replay unavailable';

@@ -102,6 +102,7 @@ function createLanes() {
         const lane = document.createElement('div');
         lane.className = 'lane';
         lane.dataset.index = i;
+        lane.style.setProperty('--lane-delay', (i * 22) + 'ms');
 
         const header = document.createElement('div');
         header.className = 'lane-header';
@@ -170,6 +171,11 @@ function updateLane(index, data) {
     if (data.status) {
         lane.element.className = `lane status-${data.status}`;
         lane.status.textContent = formatStatus(data.status);
+        if (data.status === 'cancelled') {
+            lane.status.title = 'Cancelled';
+        } else {
+            lane.status.removeAttribute('title');
+        }
     }
     if (data.round !== undefined) {
         lane.round.textContent = data.round;
@@ -244,6 +250,7 @@ function resetUI() {
     lanes.forEach((lane) => {
         lane.element.className = 'lane';
         lane.status.textContent = 'Idle';
+        lane.status.removeAttribute('title');
         lane.round.textContent = '-';
         lane.time.textContent = '-';
         lane.cost.textContent = '-';
@@ -386,55 +393,83 @@ function renderPatch(event) {
         context: 'patch-context',
         file: 'patch-file',
     };
+    const markerRegex = /^(?:<{7}|={7}|>{7})/;
+    const groups = [];
+    const groupByFile = new Map();
+    let current = null;
     lines.forEach((line) => {
         const type = line && line.type ? line.type : 'context';
-        if (type === 'meta' && line.text && /^(<<<<<<< SEARCH|=======|>>>>>>> REPLACE)/.test(line.text)) {
+        if (type === 'file') {
+            const fileKey = line.text !== undefined ? String(line.text) : '';
+            let group = groupByFile.get(fileKey);
+            if (!group) {
+                group = { file: line, rows: [] };
+                groupByFile.set(fileKey, group);
+                groups.push(group);
+            }
+            current = group;
             return;
         }
-        if (type === 'file') {
+        if (type === 'meta') {
+            const metaText = line.text !== undefined ? String(line.text) : '';
+            if (markerRegex.test(metaText)) return;
+        }
+        if (!current) {
+            current = { file: null, rows: [] };
+            groups.push(current);
+        }
+        current.rows.push(line);
+    });
+    groups.forEach((group) => {
+        if (group.file) {
             const divider = document.createElement('div');
             divider.className = 'patch-line patch-meta patch-file';
-            divider.textContent = line.text !== undefined ? String(line.text) : '';
-            if (line.raw) divider.dataset.raw = line.raw;
+            divider.textContent = group.file.text !== undefined ? String(group.file.text) : '';
+            if (group.file.raw) divider.dataset.raw = group.file.raw;
             patchEl.appendChild(divider);
-            return;
         }
-        const row = document.createElement('div');
-        row.className = 'patch-line ' + (classMap[type] || 'patch-context');
-        if (line.raw) row.dataset.raw = line.raw;
+        group.rows.forEach((line) => {
+            const type = line && line.type ? line.type : 'context';
+            const row = document.createElement('div');
+            row.className = 'patch-line ' + (classMap[type] || 'patch-context');
+            if (line.raw) row.dataset.raw = line.raw;
 
-        const oldNum = document.createElement('span');
-        oldNum.className = 'patch-number patch-number-old';
-        oldNum.setAttribute('aria-hidden', 'true');
-        oldNum.textContent = line.oldNumber !== undefined ? String(line.oldNumber) : '';
+            const oldNum = document.createElement('span');
+            oldNum.className = 'patch-number patch-number-old';
+            oldNum.setAttribute('aria-hidden', 'true');
+            oldNum.textContent = line.oldNumber !== undefined ? String(line.oldNumber) : '';
 
-        const newNum = document.createElement('span');
-        newNum.className = 'patch-number patch-number-new';
-        newNum.setAttribute('aria-hidden', 'true');
-        newNum.textContent = line.newNumber !== undefined ? String(line.newNumber) : '';
+            const newNum = document.createElement('span');
+            newNum.className = 'patch-number patch-number-new';
+            newNum.setAttribute('aria-hidden', 'true');
+            newNum.textContent = line.newNumber !== undefined ? String(line.newNumber) : '';
 
-        const code = document.createElement('span');
-        code.className = 'patch-code';
-        if (type === 'meta') {
-            code.textContent = line.text !== undefined ? String(line.text) : '';
-        } else {
-            let sign = ' ';
-            if (type === 'add') sign = '+';
-            else if (type === 'remove') sign = '-';
-            code.appendChild(document.createTextNode(sign));
-            const text = line.text !== undefined ? String(line.text) : '';
-            const changed = Array.isArray(line.changed) ? line.changed : null;
-            if (changed && changed.length) {
-                appendChangedSpans(code, text, changed);
+            const code = document.createElement('span');
+            code.className = 'patch-code';
+            if (type === 'meta') {
+                code.textContent = line.text !== undefined ? String(line.text) : '';
             } else {
-                createSyntaxSpans(text).forEach((node) => code.appendChild(node));
+                const text = line.text !== undefined ? String(line.text) : '';
+                const changed = Array.isArray(line.changed) ? line.changed : null;
+                if (changed && changed.length) {
+                    appendChangedSpans(code, text, changed);
+                } else {
+                    createSyntaxSpans(text).forEach((node) => code.appendChild(node));
+                }
             }
-        }
 
-        row.appendChild(oldNum);
-        row.appendChild(newNum);
-        row.appendChild(code);
-        patchEl.appendChild(row);
+            row.appendChild(oldNum);
+            row.appendChild(newNum);
+            if (type !== 'meta') {
+                const sign = document.createElement('span');
+                sign.className = 'patch-sign';
+                sign.setAttribute('aria-hidden', 'true');
+                sign.textContent = type === 'add' ? '+' : type === 'remove' ? '-' : ' ';
+                row.appendChild(sign);
+            }
+            row.appendChild(code);
+            patchEl.appendChild(row);
+        });
     });
 }
 
@@ -636,6 +671,7 @@ async function startRun() {
     abortController = new AbortController();
     let aborted = false;
     let errored = false;
+    const origin = performance.now();
 
     try {
         const response = await fetch('/run', {
@@ -670,7 +706,7 @@ async function startRun() {
                         continue;
                     }
                     handleEvent(event);
-                    dispatchPhotoFinish('photo-finish:event', event);
+                    dispatchPhotoFinish('photo-finish:event', { ...event, timeline_seconds: (performance.now() - origin) / 1000 });
                 }
             }
         }
