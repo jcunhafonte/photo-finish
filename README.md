@@ -55,7 +55,12 @@ An optional GitHub Action posts a verified patch as a PR comment. It is **experi
 
 3. In the disposable sample, change the line marked `-` to the line marked `+` and save. The watcher reproduces the target and prints a candidate patch. It watches only the copy, so your own tree is untouched.
 
-No key? Start the [Web UI](#web-ui-optional) and open `?demo=breakit&broadcast=1` to play a recorded run for free.
+**No key and no Docker?** You can still watch recorded runs. They're real captured races, played back with no model calls:
+
+    uv venv --python 3.12 && uv pip install -r requirements.txt
+    .venv/bin/python web.py --root demo/watch_sample --test tests/test_rates.py::test_discount --source rates.py
+
+Then open <http://127.0.0.1:8000/?demo=breakit&broadcast=1> and press Space. `/standings` shows the benchmark numbers.
 
 ## Safety and scope
 
@@ -251,10 +256,10 @@ These cover the ten-fixture boltons and python-semver runs.
 
 ## How this was built (AI assistance disclosure)
 
-- **José Fonte** chose the idea and the scope, set the rules for evaluation and claims, and reviewed the results. José made no commits directly.
-- **Devin** (an AI coding agent) authored every commit in this repository, under José's direction. It ran the tests and benchmarks and wrote most of the reports. Every commit's author is `Devin AI`, with José as co-author.
+- **José Fonte** chose the idea and the scope, set the rules for evaluation and claims, and reviewed and approved every change. <!-- TODO(José): confirm you wrote no code by hand, then say so here. -->
+- **Devin** (an AI coding agent) built the first version from Dec 16 to Dec 17, 13:08 UTC: 37 commits authored as `Devin AI`, with José as co-author. It ran the tests and benchmarks and wrote most of the reports.
 - **Aider, running on Fireworks Nexus,** wrote the product edits that Devin committed. These include `2a19140` (integrated manually), `64fed4c`, `c1d77a9`, `e44c296`, `9dc8e8d`, `abeb884`, the benchmark harness in `0d0e735`, and the watch mode. <!-- TODO(José): confirm this usage shows in Nexus Analytics and Savings before submitting, then delete this comment. -->
-- **Claude Code** (Anthropic) edited the README and wrote `docs/video-script.md` and `NOTICE.md` on Dec 17.
+- **Claude Code** (Anthropic) took over from Dec 17. Its commits are under José's git identity, each with a `Co-Authored-By: Claude` trailer, and went in through pull requests from #1 on, each merged after José approved it. It rewrote this README, enlarged the race and Present-mode UI, added most of the tests (153 to over 800), fixed the bugs those tests and live runs found, closed four gaps in the static guard, and refreshed the hero GIF.
 - **No prior work.** The first commit is 2026-12-16 17:55 UTC, during the build window. The race UI was written new for this project and is not copied from the earlier Instant Help prototype.
 
 See [`NOTICE.md`](NOTICE.md) for third-party code, fonts and fixtures.
