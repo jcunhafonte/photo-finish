@@ -1,0 +1,372 @@
+{
+ "date": "2026-12-18T09:43:54+00:00",
+ "model": "accounts/fireworks/routers/deepseek-v4p1-flash-1017-ultrafast",
+ "bursts": [
+  {
+   "parallel": 8,
+   "http_200": 8,
+   "http_429": 0,
+   "p50_ttft_s": 0.795,
+   "p95_ttft_s": 0.872,
+   "usd_modeled": 0.000182,
+   "requests": [
+    {
+     "status": 200,
+     "ttft_s": 0.795,
+     "total_s": 0.795,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.76,
+     "total_s": 0.76,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.776,
+     "total_s": 0.827,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.828,
+     "total_s": 0.828,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.846,
+     "total_s": 0.846,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.759,
+     "total_s": 0.76,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.872,
+     "total_s": 0.873,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.759,
+     "total_s": 0.76,
+     "usd": 2.28e-05
+    }
+   ]
+  },
+  {
+   "parallel": 16,
+   "http_200": 16,
+   "http_429": 0,
+   "p50_ttft_s": 0.494,
+   "p95_ttft_s": 0.77,
+   "usd_modeled": 0.000365,
+   "requests": [
+    {
+     "status": 200,
+     "ttft_s": 0.495,
+     "total_s": 0.498,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.418,
+     "total_s": 0.421,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.492,
+     "total_s": 0.498,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.468,
+     "total_s": 0.473,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.474,
+     "total_s": 0.481,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.624,
+     "total_s": 0.625,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.474,
+     "total_s": 0.481,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.341,
+     "total_s": 0.343,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.622,
+     "total_s": 0.624,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.77,
+     "total_s": 0.77,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.643,
+     "total_s": 0.646,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.48,
+     "total_s": 0.485,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.494,
+     "total_s": 0.494,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.471,
+     "total_s": 0.478,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.501,
+     "total_s": 0.504,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.763,
+     "total_s": 0.767,
+     "usd": 2.28e-05
+    }
+   ]
+  },
+  {
+   "parallel": 32,
+   "http_200": 32,
+   "http_429": 0,
+   "p50_ttft_s": 0.583,
+   "p95_ttft_s": 0.727,
+   "usd_modeled": 0.00073,
+   "requests": [
+    {
+     "status": 200,
+     "ttft_s": 0.318,
+     "total_s": 0.324,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.43,
+     "total_s": 0.43,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.588,
+     "total_s": 0.592,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.583,
+     "total_s": 0.589,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.433,
+     "total_s": 0.433,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.66,
+     "total_s": 0.663,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.47,
+     "total_s": 0.471,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.365,
+     "total_s": 0.373,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.587,
+     "total_s": 0.589,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.716,
+     "total_s": 0.719,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.584,
+     "total_s": 0.585,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.701,
+     "total_s": 0.703,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.577,
+     "total_s": 0.578,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.388,
+     "total_s": 0.389,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.727,
+     "total_s": 0.765,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.582,
+     "total_s": 0.584,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.58,
+     "total_s": 0.582,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.572,
+     "total_s": 0.572,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.579,
+     "total_s": 0.581,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.579,
+     "total_s": 0.581,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.653,
+     "total_s": 0.655,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.698,
+     "total_s": 0.702,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.659,
+     "total_s": 0.66,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.579,
+     "total_s": 0.585,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.567,
+     "total_s": 0.57,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.606,
+     "total_s": 0.607,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.58,
+     "total_s": 0.581,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.652,
+     "total_s": 0.696,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.697,
+     "total_s": 0.699,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.651,
+     "total_s": 0.652,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.787,
+     "total_s": 0.789,
+     "usd": 2.28e-05
+    },
+    {
+     "status": 200,
+     "ttft_s": 0.563,
+     "total_s": 0.564,
+     "usd": 2.28e-05
+    }
+   ]
+  }
+ ]
+}

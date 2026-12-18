@@ -495,3 +495,19 @@ def test_bad_count_reads_failed_and_error_counts():
     assert photo_finish.bad_count("3 passed in 0.1s") == 0
     assert photo_finish.bad_count("1 failed, 2 passed, 1 error in 0.1s") == 2
     assert photo_finish.bad_count("2 errors in 0.1s") == 2
+
+
+def test_spend_cap_stops_before_the_retry_round(broken, env, monkeypatch):
+    calls = script(monkeypatch, lambda rnd, idx, ctx, kw: WRONG, cost=0.05)
+    result = repair(args(broken, max_usd=0.25))
+    assert result["fixed"] is False
+    assert {c["round"] for c in calls} == {1}
+    assert "spend cap $0.25 reached" in result["failure"]
+
+
+def test_retry_round_runs_while_under_the_spend_cap(broken, env, monkeypatch):
+    calls = script(monkeypatch, lambda rnd, idx, ctx, kw: FIX if rnd == 2 else WRONG, cost=0.001)
+    result = repair(args(broken, max_usd=0.25))
+    assert result["fixed"] is True
+    assert result["winning_round"] == 2
+    assert 2 in {c["round"] for c in calls}

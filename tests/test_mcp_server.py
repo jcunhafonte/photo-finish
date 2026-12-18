@@ -47,6 +47,7 @@ def test_race_fix_returns_patch_without_touching_repo(tmp_path, monkeypatch):
     assert data["lanes_started"] == 2 and data["seconds_to_green"] == 3.21
     a = seen["args"]
     assert (a.mode, a.edit_format, a.first_wave, a.source) == ("race", "blocks", 4, ["a.py"])
+    assert a.max_usd == 0.25  # default spend cap for agent calls
 
 
 def test_race_fix_rejects_bad_arguments(tmp_path):
