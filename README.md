@@ -211,7 +211,7 @@ It binds to `127.0.0.1`. Open `http://127.0.0.1:8000/` (or the port uvicorn repo
 - **Present mode:** `?broadcast=1`, the `B` key or the **Present** button. `Space` and the arrow keys control playback. `Ctrl+K` opens the command palette.
 - **Your own fixtures:** `--workspace /absolute/path/to/public-fixtures` adds a New race sheet that preflights the key, Docker and the fixture before a run. Use public code only.
 
-**Recorded replays** (no key, no Docker, no model calls). They keep the real event timing and are illustrations, not benchmarks. Full list: [`docs/demo-replays.md`](docs/demo-replays.md).
+**Recorded replays** (no key, no Docker, no model calls). They keep the real event timing and are illustrations, not benchmarks. Full list: [`docs/demo-replays.md`](docs/demo-replays.md). How the screen is designed: [`docs/design.md`](docs/design.md).
 
 | URL | Recording (Dec 17) |
 | --- | --- |
@@ -239,6 +239,8 @@ For background on the coding approach, see the local [Photo Finish skill](skills
 `examples/photo-finish-ci.yml` is an optional workflow. Copy it to `.github/workflows/` only after the action is merged to a trusted base. All collaborators with branch push access must be trusted, since they can change the workflow. It targets GitHub-hosted Linux and public same-repo trusted contributors only; forks, private repos, and Dependabot are not run by the repair, and it never uses `pull_request_target`. The action runs from the trusted base, executes only the PR in Docker, requires a configured failing node, reads the `FIREWORKS_NEXUS_API_KEY` secret, and uses a token with read contents and write PR scope. It runs both Race and Auto, so both incur model spend. The comment shows timing, modeled cost, and a collapsible diff; any suggestion block is for reference. The SVG is a workflow artifact by default, with no repository writes. To commit only the SVG to the unchanged PR head, explicitly set `publish-camera: "true"` and grant `contents: write`. The action never writes the repair. See the [sample comment](docs/pr-comment-example.md). There has been no real GitHub validation yet.
 
 ## Fixtures and evaluation
+
+Index of every report, record and script: [`eval/README.md`](eval/README.md).
 
 The evaluation harness builds fixtures from three pinned upstream repositories. Clone them into a `fixtures` directory using the exact names the preparer expects:
 
