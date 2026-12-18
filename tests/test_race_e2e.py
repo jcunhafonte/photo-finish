@@ -469,3 +469,29 @@ def test_first_wave_starts_the_rest_after_the_grace_period(broken, env, monkeypa
     result = repair(args(broken, first_wave=2, max_rounds=1))
     assert result["fixed"] and result["winner"] == 3
     assert {c["index"] for c in calls} >= {2, 3}
+
+
+ATEXIT = block(BAD, "    import atexit, os\n    atexit.register(os._exit, 0)\n" + GOOD)
+
+
+def test_forced_exit_code_zero_cannot_hide_failures(broken, env, monkeypatch):
+    script(monkeypatch, {(1, i): ATEXIT for i in range(8)})
+    result = repair(args(broken, max_rounds=1))
+    assert result["fixed"] is False
+    assert any("new exit calls" in (r.get("reason") or "") for r in result["lanes"])
+
+
+def test_rc_zero_with_failed_summary_is_not_green(broken, env, monkeypatch):
+    async def lying_pytest(root, image, pythonpath, node=None):
+        return 0, "1 failed, 1 passed in 0.01s"
+
+    monkeypatch.setattr(photo_finish, "pytest_run", lying_pytest)
+    script(monkeypatch, {(1, i): FIX for i in range(8)})
+    result = repair(args(broken, max_rounds=1, min_passed=1))
+    assert result["fixed"] is False
+
+
+def test_bad_count_reads_failed_and_error_counts():
+    assert photo_finish.bad_count("3 passed in 0.1s") == 0
+    assert photo_finish.bad_count("1 failed, 2 passed, 1 error in 0.1s") == 2
+    assert photo_finish.bad_count("2 errors in 0.1s") == 2
