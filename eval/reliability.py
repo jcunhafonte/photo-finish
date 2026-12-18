@@ -1,6 +1,6 @@
 """Round-1 reliability on the live Boltons mutations: uniform lanes vs per-lane approaches.
 
-Usage: python eval/reliability.py --fixture ~/Projects/photo-finish-fixtures/boltons-clean --runs 5 --output out.json
+Usage: python eval/reliability.py --fixture /path/to/boltons-clean --runs 5 --output out.json
 """
 import argparse
 import asyncio

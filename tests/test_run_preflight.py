@@ -1,9 +1,15 @@
 """/run must say why a race can't start instead of streaming "Repair failed"."""
 from __future__ import annotations
 
+import warnings
+
 import pytest
 from fastapi import HTTPException
-from fastapi.testclient import TestClient
+
+with warnings.catch_warnings():
+    # fastapi's TestClient warns about httpx on import; nothing to fix in this repo.
+    warnings.simplefilter("ignore")
+    from fastapi.testclient import TestClient
 
 import web
 

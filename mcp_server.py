@@ -39,6 +39,8 @@ TOOL = {
             "max_rounds": {"type": "integer", "enum": [1, 2, 3], "default": 2},
             "first_wave": {"type": "integer", "minimum": 1, "maximum": 8,
                            "description": "Start this many lanes first to save cost on easy bugs."},
+            "max_usd": {"type": "number", "exclusiveMinimum": 0, "default": 0.25,
+                        "description": "No retry round starts once modeled spend reaches this many USD."},
         },
         "required": ["root", "test", "source"],
         "additionalProperties": False,
@@ -62,6 +64,7 @@ def _repair_args(params):
         image=os.environ.get("PHOTO_FINISH_IMAGE", "photo-finish-pytest:local"),
         mode="race", edit_format="blocks", max_rounds=int(params.get("max_rounds") or 2),
         min_passed=int(params.get("min_passed") or 1), first_wave=params.get("first_wave"),
+        max_usd=float(params.get("max_usd") or 0.25),
     )
 
 

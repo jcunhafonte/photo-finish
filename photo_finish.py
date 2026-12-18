@@ -450,6 +450,11 @@ async def race(client, root, args, ctx, sources, emit=None):
         edits = {r["index"]: r.pop("edit", None) for r in round_recs}
         if winner is not None:
             break
+        cap_usd = getattr(args, "max_usd", None)
+        if cap_usd is not None and rnd < max_rounds and sum(float(r.get("usd", 0) or 0) for r in recs) >= cap_usd:
+            for r in round_recs:
+                r["budget_stop"] = True
+            break
         prior = retry_note(round_recs, edits)
     return winner, patch, recs
 
@@ -524,6 +529,8 @@ async def run_repair(args, emit=None):
                                 f"{cap(r.get('reason'), 160)}" for r in lanes
                             )
                             failure = cap("no green candidate; " + summary)
+                            if any(r.get("budget_stop") for r in lanes):
+                                failure = cap(failure + f"; no retry round: spend cap ${args.max_usd:.2f} reached")
                             classes = {r.get("failure_class") for r in lanes}
                             failure_class = next((c for c in FAILURE_PRIORITY if c in classes), "infra")
                             c = closest(lanes)
@@ -590,6 +597,8 @@ async def main():
     ap.add_argument("--output", required=True, help="path to write the JSON result")
     ap.add_argument("--first-wave", type=int, choices=range(1, 9), metavar="N", default=None,
                     help="start N lanes; add the rest only if all of them fail or after 5 s (cheaper on easy bugs)")
+    ap.add_argument("--max-usd", type=float, default=None,
+                    help="do not start a retry round once modeled spend reaches this (USD)")
     ap.add_argument("--min-passed", type=int, default=1, help="minimum passing tests required in the full suite")
     args = ap.parse_args()
     result = await run_repair(args)

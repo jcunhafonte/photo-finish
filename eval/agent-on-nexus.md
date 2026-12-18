@@ -44,5 +44,5 @@ Prompt: "The test tests/test_setutils.py::test_iset_scalar_index_multiple_dead_i
 Agent's closing message:
 
 > Applied the patch and tests pass (28 passed).
-> 
+>
 > The race_fix patch removed the `+ 1` from `real_index += d_stop - d_start + 1` in `_get_real_index` (`boltons/setutils.py:171`). It's correct: dead intervals are half-open, as the inverse mapping `_get_apparent_index` already uses `d_stop - d_start` (`setutils.py:183`). The candidate passed 621 tests in the sandbox.
