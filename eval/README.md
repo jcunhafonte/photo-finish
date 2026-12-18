@@ -1,6 +1,6 @@
 # Evaluation
 
-Every number in the main README comes from a file here. Reports explain a run; records are the raw results; scripts reproduce them.
+Most numbers in the main README come from a file here; the 10 recorded live races are in [`docs/demo-replays.md`](../docs/demo-replays.md). Reports explain a run; records are the raw results; scripts reproduce them.
 
 ## Reports
 

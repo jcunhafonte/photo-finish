@@ -511,3 +511,17 @@ def test_retry_round_runs_while_under_the_spend_cap(broken, env, monkeypatch):
     assert result["fixed"] is True
     assert result["winning_round"] == 2
     assert 2 in {c["round"] for c in calls}
+
+
+def test_fix_that_skips_tests_is_rejected_against_the_reference(broken, env, monkeypatch):
+    async def runner(root, image, pythonpath, node=None):
+        fixed = GOOD in (Path(root) / "rates.py").read_text()
+        if node:
+            return await asyncio.to_thread(_host_pytest, root, node)
+        return (0, "1 passed, 1 skipped in 0.01s") if fixed else (1, "1 failed, 1 passed in 0.01s")
+
+    monkeypatch.setattr(photo_finish, "pytest_run", runner)
+    script(monkeypatch, {(1, i): FIX for i in range(8)})
+    result = repair(args(broken, max_rounds=1, min_passed=1))
+    assert result["fixed"] is False
+    assert any("more tests skipped" in (r.get("reason") or "") for r in result["lanes"]), [r.get("reason") for r in result["lanes"]]
