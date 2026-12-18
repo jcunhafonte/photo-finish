@@ -22,7 +22,7 @@ Photo Finish deals with the slow case. It takes one failing pytest test and asks
 
 Measured on 30 planted bugs in three public Python libraries, with a held-out test to catch fixes that only fool the visible test ([full report](eval/benchmark-30.md)). Measured at commit `5ff5160` (Dec 16), before per-lane approaches and the failed-edit retry were added:
 
-| | Nexus Auto alone | Auto + Photo Finish |
+| | Nexus Auto alone | Auto + Photo Finish (both run; first fix wins) |
 | --- | --- | --- |
 | Bugs fixed (held-out check) | 29/30 | 29/30 |
 | Median time to a green suite | 7.01 s | **3.58 s** |
@@ -32,10 +32,10 @@ Measured on 30 planted bugs in three public Python libraries, with a held-out te
 - **Same accuracy, much shorter waits.** The median is about 2× faster. The slowest cases are about 3× faster.
 - **Why eight lanes and not one?** A single Ultra-fast lane is just as quick (3.52 s median) but fixed only 27/30. The extra lanes recover the misses and still finish first.
 - **The cost is higher.** Racing costs about 9× more per fix, around 5 cents. Most of the race cost is a list-price estimate, because Nexus did not report usage for every lane. That's less than a few seconds of an engineer's time, but it is spent on every red test.
-- **Is this just best-of-N?** Mostly, yes, and on purpose. Eight lanes on a standard model already reach a 4.20 s median. Ultra-fast adds a shorter tail (p90 4.26 s vs 4.90 s) and kept 8 to 32 concurrent requests at HTTP 200 with no 429s. What Photo Finish adds on top is the sealed sandbox, the full-suite check and the guard, so the first green is a real green.
+- **Is this just best-of-N?** Mostly, yes, and on purpose. Eight lanes on a standard model already reach a 4.20 s median. Ultra-fast adds a shorter tail (p90 4.26 s vs 4.90 s) and kept 8 to 32 concurrent requests at HTTP 200 with no 429s. What Photo Finish adds on top is the sealed sandbox, the full-suite check, a reference run of the broken suite and the guard, which together make a fake green much harder. They can't make one impossible, because the candidate runs inside the same process as pytest.
 - **Harder cases.** On 7 harder planted bugs, the current race confirmed 6/7, the same as Auto, with a p50 of 3.54 s against 9.21 s. An older hybrid setup confirmed only 5/7: in one case the first fix to go green failed the held-out test ([report](eval/benchmark-hard.md)). **First green can overfit a weak test.** Your own test suite is the judge, so a thin suite can be fooled.
-- **Real regressions.** An early version (unified diffs, Dec 16) fixed 3/10 real upstream regressions against Auto's 1/10, and our own go/no-go said stop ([report](eval/go-no-go.md)). Switching to search/replace edits is what changed that.
-- **In 10 live races**, Photo Finish verified 10/10 and Auto verified 8/10. The median speedup was 1.82×, and the best was 16× ([all ten runs](docs/demo-replays.md)).
+- **Real regressions.** On 10 real upstream regressions, an early version (unified diffs) fixed 3/10 against Auto's 1/10, and our own go/no-go said stop ([report](eval/go-no-go.md)). After the switch to search/replace edits, both fixed 7/10, the same seven, and the race was faster on all seven: median 7.02 s against 12.42 s ([report](eval/search-replace-retry.md)). The race speeds up fixes; it doesn't fix more of them.
+- **10 recorded live races** (7 upstream regressions and 3 planted Packaging bugs, no held-out checks): Photo Finish verified 10/10 and Auto 8/10. The median speedup was 1.82×, and the best was 16× ([all ten runs](docs/demo-replays.md)).
 
 These are single runs on planted bugs. They show the shape of the effect, not a general guarantee.
 
@@ -45,14 +45,15 @@ These are single runs on planted bugs. They show the shape of the effect, not a 
 - **Watch mode:** save a file that breaks a test, and a verified fix appears in about 3.6 s (median of 10 saves on a 2-test toy sample, [details](eval/watch-demo.md)). It asks `y/N` before writing.
 - **Race screen:** a local web UI that shows all eight lanes live, then the winning diff and its test proof. Add `?broadcast=1` for presentation mode. The replays (`?demo=breakit`, `?demo=stadium`) make no model calls.
 
-- **From your coding agent:** `mcp_server.py` exposes a `race_fix` tool over MCP, so an agent running on Nexus (for example `nexus claude`) can hand off a failing test and get back a verified patch to review ([details](#use-it-from-a-coding-agent-mcp)).
+- **From your coding agent:** `mcp_server.py` exposes a `race_fix` tool over MCP, so a coding agent on Nexus can hand off a failing test and get back a verified patch to review ([details](#use-it-from-a-coding-agent-mcp)).
 
-An optional GitHub Action posts a verified patch as a PR comment. It is **experimental and hasn't been run on real GitHub yet** ([details](#github-action-experimental)).
+An optional [GitHub Action](#github-action-experimental) posts a verified patch as a PR comment.
 
 ## Built on Fireworks Nexus
 
 - Round 1: eight concurrent lanes on `accounts/fireworks/routers/deepseek-v4p1-flash-1017-ultrafast`.
 - Retry rounds: `accounts/fireworks/routers/kimi-k3p1-pro-ultrafast`.
+- Lane records report the served model as `accounts/fireworks/models/deepseek-v4p1-flash-1017`, the same model ID the standard arm uses. What differs is the router the request goes to.
 - Baseline: Nexus `auto`, so the comparison is against what you'd get with no extra work.
 - Concurrency probe (Dec 18): 8, 16 and 32 parallel Ultra-fast requests all returned HTTP 200 with no 429s, and p95 time to first token was 0.73 s at 32 parallel ([record](eval/probe.json), [script](eval/probe.py)). One run, not an SLA.
 - Each round 1 lane gets its own approach and temperature. On the live Boltons bugs this halved wrong-fix lanes (41 to 20 in 18 races each) and cut modeled cost by about 40% ([details](eval/lane-strategies.md)).
@@ -61,7 +62,7 @@ An optional GitHub Action posts a verified patch as a PR comment. It is **experi
 
 `mcp_server.py` is a small MCP server (stdio, no extra dependencies) with one tool, `race_fix(root, test, source, ...)`. It runs the same race and returns the verified search/replace patch, the time to green and the passed test count. It never writes to the repo: the agent reviews the patch and applies it.
 
-Add it to Claude Code (including when you start it with `nexus claude`):
+Add it to Claude Code:
 
     claude mcp add photo-finish -e FIREWORKS_NEXUS_API_KEY="$FIREWORKS_NEXUS_API_KEY" -- /path/to/photo-finish/.venv/bin/python /path/to/photo-finish/mcp_server.py
 
@@ -69,7 +70,7 @@ Inside this repo you can skip that step: `.mcp.json` registers the server for th
 
 Then, when a test fails, ask the agent to use `race_fix` with the repo root, the failing node and the source file. Optional arguments: `min_passed`, `max_rounds`, `first_wave` and `max_usd` (default $0.25: no retry round starts after that). Docker and the `photo-finish-pytest:local` image must be available, as for the CLI (override the image with `PHOTO_FINISH_IMAGE`).
 
-End to end: Claude Code running on Nexus Auto handed a failing Boltons test to `race_fix`, got a fix verified against 621 tests in 5.5 s, applied it and re-ran the tests, in 20 s total ([transcript](eval/agent-on-nexus.md)). A fresh live race on the same bug (Dec 18) went green in 6.12 s against Auto's 10.86 s, both on 621 tests ([record](eval/live-boltons-vs-auto.json)). In an earlier direct call on a broken Boltons copy (Dec 17), `race_fix` returned a fix verified against 621 tests in 6.5 s for $0.0085 modeled, and the copy on disk was unchanged.
+End to end: Claude Code running on Nexus Auto handed a failing Boltons test to `race_fix`, got a fix verified against 621 tests in 5.5 s, applied it and re-ran the tests, in 20 s total ([transcript](eval/agent-on-nexus.md)). A fresh live race on the same bug (Dec 18) went green in 6.12 s against Auto's 10.86 s, both on 621 tests ([record](eval/live-boltons-vs-auto.json)).
 
 ## Quickstart
 
@@ -93,8 +94,9 @@ Then open <http://127.0.0.1:8000/?demo=breakit&broadcast=1> and press Space. `/s
 ## Safety and scope
 
 - Every candidate runs in a network-disabled Docker container, on a copy of the repo.
-- A static guard rejects fixes that edit tests, skip them, exit early (including through `atexit`) or delete assertions. It is a heuristic, not a proof.
+- A static guard rejects fixes that edit tests, skip them, exit early, delete assertions, reach into pytest or the process (`sys.modules`, `_pytest`, `gc`, `exec`, `subprocess`, `atexit` and similar), or define an `__eq__` that always returns the same value. It is a heuristic, not a proof.
 - A run only counts as green if pytest exits 0 **and** its summary reports no failed tests and no errors, so code that forces exit code 0 cannot fake a pass.
+- The broken repo's full suite runs once beside the models. A fix that passes fewer tests or skips more tests than that reference run is rejected.
 - Patches are never applied without a `y/N` prompt, and the browser never writes files.
 - Use it only on public or non-sensitive code. It sends source to the model provider and does not scrub secrets. Don't point it at private repositories or production data.
 
@@ -235,7 +237,6 @@ For background on the coding approach, see the local [Photo Finish skill](skills
 
 **Experimental:** this hasn't been run on real GitHub yet. The sample comment below is a local Markdown preview.
 
-
 `examples/photo-finish-ci.yml` is an optional workflow. Copy it to `.github/workflows/` only after the action is merged to a trusted base. All collaborators with branch push access must be trusted, since they can change the workflow. It targets GitHub-hosted Linux and public same-repo trusted contributors only; forks, private repos, and Dependabot are not run by the repair, and it never uses `pull_request_target`. The action runs from the trusted base, executes only the PR in Docker, requires a configured failing node, reads the `FIREWORKS_NEXUS_API_KEY` secret, and uses a token with read contents and write PR scope. It runs both Race and Auto, so both incur model spend. The comment shows timing, modeled cost, and a collapsible diff; any suggestion block is for reference. The SVG is a workflow artifact by default, with no repository writes. To commit only the SVG to the unchanged PR head, explicitly set `publish-camera: "true"` and grant `contents: write`. The action never writes the repair. See the [sample comment](docs/pr-comment-example.md). There has been no real GitHub validation yet.
 
 ## Fixtures and evaluation
@@ -308,7 +309,7 @@ These cover the ten-fixture boltons and python-semver runs.
 
 - **José Fonte** chose the idea and the scope, set the rules for evaluation and claims, and reviewed and approved every change. He wrote no code by hand: every commit is authored by Devin or carries a Claude Code co-author trailer, apart from GitHub merge commits.
 - **Devin** (an AI coding agent) built the first version from Dec 16 to Dec 17, 13:08 UTC: 37 commits authored as `Devin AI`, with José as co-author. It ran the tests and benchmarks and wrote most of the reports.
-- **Aider, running on Fireworks Nexus,** wrote the product edits that Devin committed. These include `2a19140` (integrated manually), `64fed4c`, `c1d77a9`, `e44c296`, `9dc8e8d`, `abeb884`, the benchmark harness in `0d0e735`, and the watch mode. Nexus Analytics reports usage by model and API key, not by tool, so Aider's calls are counted with the project's other Nexus usage from Dec 16.
+- **Aider, pointed at Fireworks Nexus,** was used inside Devin's sessions for product edits that Devin then committed. Aider's own logs were not kept, and the commits show only Devin as author, so this rests on the session notes. These include `2a19140` (integrated manually), `64fed4c`, `c1d77a9`, `e44c296`, `9dc8e8d`, `abeb884`, the benchmark harness in `0d0e735`, and the watch mode. Nexus Analytics reports usage by model and API key, not by tool, so Aider's calls are counted with the project's other Nexus usage from Dec 16.
 - **Claude Code** took over from Dec 17. It ran on Anthropic's API directly, not through Nexus, apart from the recorded session in [`eval/agent-on-nexus.md`](eval/agent-on-nexus.md), where Claude Code on Nexus Auto used Photo Finish as a tool. Its commits are under José's git identity, each with a `Co-Authored-By: Claude` trailer, and went in through pull requests from #1 on, each merged after José approved it. It rewrote this README, enlarged the race and Present-mode UI, added most of the tests (153 to over 800), fixed the bugs those tests and live runs found, closed four gaps in the static guard, and refreshed the hero GIF.
 - **No prior work.** The first commit is 2026-12-16 17:55 UTC, during the build window. The race UI was written new for this project and is not copied from the earlier Instant Help prototype.
 

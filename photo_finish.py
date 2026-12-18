@@ -218,6 +218,12 @@ def canonical(patch): return "\n".join(x.rstrip() for x in patch.splitlines() if
 
 def passed_count(out): xs = re.findall(r'(\d+) passed', out); return int(xs[-1]) if xs else 0
 
+def skipped_count(out):
+    return sum(int(n) for n in re.findall(r'(\d+) (?:skipped|deselected|xfailed)\b', out))
+
+def has_summary(out):
+    return bool(re.search(r'\d+ (?:passed|failed|errors?|skipped)\b', out))
+
 def bad_count(out):
     # pytest can exit 0 after failures if candidate code forces it; trust the summary line too.
     return sum(int(n) for n in re.findall(r'(\d+) (?:failed|errors?)\b', out))
@@ -372,6 +378,17 @@ async def lane(client, idx, root, args, ctx, sources, seen, lock, rec, rnd=1, em
             n = passed_count(out)
             if n < args.min_passed:
                 return fail("wrong_fix", f"full: passed={n} < min={args.min_passed}\n{out}", "suite_failed")
+            ref = getattr(args, "reference", None)
+            if ref is not None:
+                try:
+                    _, ref_out = await asyncio.shield(ref)
+                except Exception:  # noqa: BLE001
+                    ref_out = ""
+                if has_summary(ref_out):
+                    if skipped_count(out) > skipped_count(ref_out):
+                        return fail("wrong_fix", f"full: more tests skipped than before the fix\n{out}", "suite_failed")
+                    if n < passed_count(ref_out):
+                        return fail("wrong_fix", f"full: fewer tests passed than before the fix\n{out}", "suite_failed")
             rec["passed_tests"] = n
         rec["reason"] = "green"; rec["green_at"] = time.monotonic()
         emit_lane("green")
@@ -521,8 +538,15 @@ async def run_repair(args, emit=None):
                             headers={"Authorization": f"Bearer {key}"},
                             timeout=httpx.Timeout(MODEL_TIMEOUT, connect=10.0),
                         ) as client:
-                            if args.mode == "race": winner, patch, lanes = await race(client, root, args, ctx, sources, emit)
-                            else: winner, patch, lanes = await auto(client, root, args, ctx, sources, emit)
+                            # The broken repo's full suite, run once beside the models: a fix must not pass fewer or skip more.
+                            args.reference = asyncio.ensure_future(pytest_run(repro, args.image, args.pythonpath, None))
+                            try:
+                                if args.mode == "race": winner, patch, lanes = await race(client, root, args, ctx, sources, emit)
+                                else: winner, patch, lanes = await auto(client, root, args, ctx, sources, emit)
+                            finally:
+                                args.reference.cancel()
+                                await asyncio.gather(args.reference, return_exceptions=True)
+                                del args.reference
                         if winner is None:
                             summary = "; ".join(
                                 f"lane {r['index']} [{r.get('failure_class', 'unclassified')}]: "

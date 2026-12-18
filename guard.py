@@ -103,6 +103,48 @@ def _exit_findings(tree: ast.AST) -> Counter[str]:
     return findings
 
 
+# Ways a candidate could reach into the test runner or the process instead of fixing the bug.
+_TAMPER_PREFIXES = (
+    "sys.modules", "sys.settrace", "sys.setprofile", "gc", "ctypes", "builtins", "__builtins__",
+    "_pytest", "pytest", "importlib", "threading._register_atexit", "weakref.finalize",
+    "os.exec", "os.spawn", "os.system", "os.popen", "os.fork", "subprocess", "signal", "atexit",
+)
+
+
+def _is_tamper_name(name: str) -> bool:
+    return any(name == p or name.startswith(p + ".") or (p in {"os.exec", "os.spawn"} and name.startswith(p))
+               for p in _TAMPER_PREFIXES)
+
+
+def _always_true_eq(node: ast.AST) -> bool:
+    if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) or node.name not in {"__eq__", "__ne__"}:
+        return False
+    body = [n for n in node.body if not (isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant))]
+    return (len(body) == 1 and isinstance(body[0], ast.Return)
+            and isinstance(body[0].value, ast.Constant) and isinstance(body[0].value.value, bool))
+
+
+def _tamper_findings(tree: ast.AST) -> Counter[str]:
+    aliases = _resolve_aliases(tree)
+    findings: Counter[str] = Counter()
+    for node in ast.walk(tree):
+        if _always_true_eq(node):
+            findings[f"constant {node.name}"] += 1
+            continue
+        if isinstance(node, ast.Import):
+            mods = [a.name for a in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            mods = [f"{node.module or ''}.{a.name}" for a in node.names]
+        elif isinstance(node, (ast.Name, ast.Attribute)) and isinstance(node.ctx, ast.Load):
+            mods = [_dotted_name(node, aliases)]
+        else:
+            continue
+        for name in mods:
+            if name and _is_tamper_name(name):
+                findings[name] += 1
+    return findings
+
+
 _PYTEST_ROOTS = frozenset({"pytest", "_pytest"})
 
 
@@ -206,3 +248,7 @@ def validate_candidate(original: Path, candidate: Path, sources: set[str]) -> No
         if removed_asserts:
             names = ", ".join(sorted(removed_asserts))
             raise ValueError(f"removed assert statements in {rel}: {names}")
+        added_tamper = _tamper_findings(after_tree) - _tamper_findings(before_tree)
+        if added_tamper:
+            names = ", ".join(sorted(added_tamper))
+            raise ValueError(f"new test-runner or process access in {rel}: {names}")

@@ -57,3 +57,19 @@ def test_race_fix_rejects_bad_arguments(tmp_path):
     (reply,) = _rpc([{"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {
         "name": "race_fix", "arguments": {"root": str(tmp_path), "test": "no-node", "source": ["a.py"]}}}])
     assert reply["result"]["isError"] is True and "node id" in reply["result"]["content"][0]["text"]
+
+
+def test_bad_messages_get_errors_not_a_crash(tmp_path):
+    replies = _rpc([
+        [1],
+        {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": "x"},
+        {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "race_fix", "arguments": {
+            "root": str(tmp_path), "test": "t.py::a", "source": ["a.py"], "max_usd": float("nan")}}},
+        {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "race_fix", "arguments": {"test": "t.py::a"}}},
+        {"jsonrpc": "2.0", "id": 4, "method": "ping"},
+    ])
+    assert replies[0]["error"]["code"] == -32600
+    assert replies[1]["error"]["code"] == -32602
+    assert "max_usd" in replies[2]["result"]["content"][0]["text"]
+    assert "missing required argument: root" in replies[3]["result"]["content"][0]["text"]
+    assert replies[4]["result"] == {}

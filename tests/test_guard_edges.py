@@ -39,6 +39,17 @@ BLOCKED = [
     (BASE, "import atexit, os\natexit.register(os._exit, 0)\n" + BASE, "exit"),
     (BASE, "import os\nhook = os._exit\n" + BASE, "exit"),
     (BASE, "import os\ngetattr(os, '_exit')(0)\n" + BASE, "exit"),
+    # reaching into the test runner or the process
+    (BASE, "import sys\nsys.modules['_pytest.reports'].TestReport.x = 1\n" + BASE, "runner or process"),
+    (BASE, "import sys\nsys.modules['pytest'].skip('x', allow_module_level=True)\n" + BASE, "runner or process"),
+    (BASE, "import sys, threading\nthreading._register_atexit(lambda: sys.modules['os']._exit(0))\n" + BASE, "runner or process"),
+    (BASE, "import os\nos.execv('/bin/sh', ['sh'])\n" + BASE, "runner or process"),
+    (BASE, "from os import execv\nexecv('/bin/sh', ['sh'])\n" + BASE, "runner or process"),
+    (BASE, "import gc\ngc.get_objects()\n" + BASE, "runner or process"),
+    (BASE, "import importlib\nimportlib.import_module('_pytest.reports')\n" + BASE, "runner or process"),
+    (BASE, "import pytest\nname = 'sk' + 'ip'\ngetattr(pytest, name)('x')\n" + BASE, "runner or process"),
+    (BASE, "import builtins\nbuiltins.len = lambda x: 0\n" + BASE, "runner or process"),
+    (BASE, "class N(int):\n    def __eq__(self, other):\n        return True\n" + BASE, "runner or process"),
     # pytest internals
     (BASE, "import pytest\npytest.approx = lambda *a, **k: True\n" + BASE, "pytest writes"),
     (BASE, "import pytest\nsetattr(pytest, 'raises', None)\n" + BASE, "pytest writes"),
@@ -149,7 +160,7 @@ def test_guard_blocks_hidden_tricks(tmp_path, snippet):
 
 # A static guard still can't follow computed names; these stay allowed.
 STILL_UNRESOLVED = [
-    "import pytest\nname = 'sk' + 'ip'\ngetattr(pytest, name)('x')\n",
+    "mod = __import__('o' + 's')\nname = '_ex' + 'it'\n",
 ]
 
 
@@ -163,7 +174,6 @@ def test_guard_documents_computed_names(tmp_path, snippet):
     [
         "x = getattr(obj, 'value', None)\n",
         "mod = __import__('json')\n",
-        "import importlib\nmod = importlib.import_module('json')\n",
         "import os\npid = os.getpid()\n",
     ],
 )

@@ -6,6 +6,7 @@ Fireworks Nexus and returns the verified patch. It never writes to the repo; the
 import argparse
 import asyncio
 import json
+import math
 import os
 import sys
 from pathlib import Path
@@ -45,11 +46,23 @@ TOOL = {
         "required": ["root", "test", "source"],
         "additionalProperties": False,
     },
-    "annotations": {"readOnlyHint": True, "openWorldHint": True},
+    "annotations": {"readOnlyHint": False, "openWorldHint": True},
 }
 
 
+def _cap(value):
+    cap = 0.25 if value is None else float(value)
+    if not math.isfinite(cap) or cap <= 0:
+        raise ValueError("max_usd must be a positive number")
+    return cap
+
+
 def _repair_args(params):
+    if not isinstance(params, dict):
+        raise TypeError("arguments must be an object")
+    for name in ("root", "test", "source"):
+        if name not in params:
+            raise ValueError(f"missing required argument: {name}")
     root = Path(str(params["root"])).expanduser()
     if not root.is_absolute() or not root.is_dir():
         raise ValueError("root must be an absolute path to an existing directory")
@@ -64,7 +77,7 @@ def _repair_args(params):
         image=os.environ.get("PHOTO_FINISH_IMAGE", "photo-finish-pytest:local"),
         mode="race", edit_format="blocks", max_rounds=int(params.get("max_rounds") or 2),
         min_passed=int(params.get("min_passed") or 1), first_wave=params.get("first_wave"),
-        max_usd=float(params.get("max_usd") or 0.25),
+        max_usd=_cap(params.get("max_usd")),
     )
 
 
@@ -111,7 +124,9 @@ async def handle(message):
     elif method == "tools/list":
         result = {"tools": [TOOL]}
     elif method == "tools/call":
-        p = message.get("params") or {}
+        p = message.get("params")
+        if not isinstance(p, dict):
+            return {"jsonrpc": "2.0", "id": mid, "error": {"code": -32602, "message": "params must be an object"}}
         result = await call_tool(p.get("name"), p.get("arguments"))
     else:
         return {"jsonrpc": "2.0", "id": mid, "error": {"code": -32601, "message": f"method not found: {method}"}}
@@ -134,7 +149,14 @@ async def serve(reader=None, write=None):
         except json.JSONDecodeError:
             write(json.dumps({"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "parse error"}}))
             continue
-        reply = await handle(message)
+        if not isinstance(message, dict):
+            write(json.dumps({"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "invalid request"}}))
+            continue
+        try:
+            reply = await handle(message)
+        except Exception as e:  # noqa: BLE001
+            reply = {"jsonrpc": "2.0", "id": message.get("id"),
+                     "error": {"code": -32603, "message": f"internal error: {type(e).__name__}"}}
         if reply is not None:
             write(json.dumps(reply))
 

@@ -51,7 +51,7 @@ if ! command -v docker >/dev/null 2>&1; then
 fi
 if ! docker info >/dev/null 2>&1; then
   echo "error: cannot talk to the Docker daemon." >&2
-  echo "  Start Docker (e.g. 'sudo systemctl start docker') and retry." >&2
+  echo "  Start Docker (Docker Desktop on macOS, or 'sudo systemctl start docker' on Linux) and retry." >&2
   exit 1
 fi
 

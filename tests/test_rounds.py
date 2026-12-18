@@ -61,6 +61,13 @@ def _stub_pytest(monkeypatch):
     return runs
 
 
+def _without_reference(runs):
+    """Drop the one full-suite reference run on the unfixed copy; keep the order of the rest."""
+    ref = [i for i, (test, src) in enumerate(runs) if test is None and "value = 3" not in src and "value = 2" not in src]
+    assert len(ref) == 1
+    return [test for i, (test, _) in enumerate(runs) if i != ref[0]]
+
+
 def _is_kimi(override):
     return bool(override and "kimi" in str(override).lower())
 
@@ -103,10 +110,11 @@ def test_run_repair_retries_with_kimi_and_feedback(tmp_path, monkeypatch):
     assert kimi[0] > 0
     assert ROUND_FAILURE in calls[kimi[0]][1]
     assert _round_numbers(events) == {1, 2}
-    assert [test for test, _ in runs] == [NODE, NODE, NODE, None]
-    assert "value = 2" in runs[1][1]
-    assert "value = 3" in runs[2][1]
-    assert "value = 3" in runs[3][1]
+    assert _without_reference(runs) == [NODE, NODE, NODE, None]
+    lane_runs = [src for test, src in runs if "value = 2" in src or "value = 3" in src]
+    assert "value = 2" in lane_runs[0]
+    assert "value = 3" in lane_runs[1]
+    assert "value = 3" in lane_runs[2]
     assert (tmp_path / "mod.py").read_text() == "value = 1\n"
 
 
@@ -144,5 +152,5 @@ def test_run_repair_first_green_skips_kimi_and_cancels_race(tmp_path, monkeypatc
     assert overrides
     assert not any(_is_kimi(override) for override in overrides)
     assert _round_numbers(events) == {1}
-    assert [test for test, _ in runs] == [NODE, NODE, None]
+    assert _without_reference(runs) == [NODE, NODE, None]
     assert (tmp_path / "mod.py").read_text() == "value = 1\n"
