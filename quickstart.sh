@@ -38,7 +38,7 @@ fi
 if [ -z "${FIREWORKS_NEXUS_API_KEY:-}" ]; then
   echo "error: FIREWORKS_NEXUS_API_KEY is not set." >&2
   echo "  Export the key you already provisioned, e.g.:" >&2
-  echo "    export FIREWORKS_NEXUS_API_KEY=..." >&2
+  echo "    export FIREWORKS_NEXUS_API_KEY   (already set in your shell or secret store; do not paste the key on the command line)" >&2
   exit 1
 fi
 export FIREWORKS_NEXUS_API_KEY
@@ -69,9 +69,9 @@ fi
 if python -c 'import httpx' >/dev/null 2>&1; then
   exec bash "${demo_script}"
 elif command -v uv >/dev/null 2>&1; then
-  exec uv run --no-project --with httpx==0.28.1 bash "${demo_script}"
+  exec uv run --no-project --with httpx==0.29.0 bash "${demo_script}"
 else
   echo "error: python cannot import httpx and 'uv' is not installed." >&2
-  echo "  Install httpx (pip install httpx==0.28.1) or install uv." >&2
+  echo "  Install httpx (pip install httpx==0.29.0) or install uv." >&2
   exit 1
 fi

@@ -85,24 +85,21 @@ def _ast_findings(tree: ast.AST) -> Counter[str]:
 _EXIT_NAMES = frozenset(
     {
         "sys.exit", "os._exit", "exit", "quit", "SystemExit", "KeyboardInterrupt",
-        "os.kill", "os.killpg", "os.abort", "signal.raise_signal",
+        "os.kill", "os.killpg", "os.abort", "signal.raise_signal", "atexit.register",
     }
 )
 
 
 def _exit_findings(tree: ast.AST) -> Counter[str]:
+    # Count references, not only calls: atexit.register(os._exit, 0) passes it as a value.
     aliases = _resolve_aliases(tree)
     findings: Counter[str] = Counter()
+    lookups = {"getattr", *_IMPORT_CALLS}
     for node in ast.walk(tree):
-        if isinstance(node, ast.Call):
-            name = _dotted_name(node.func, aliases)
-        elif isinstance(node, ast.Raise) and node.exc is not None:
-            exc = node.exc
-            name = _dotted_name(exc.func if isinstance(exc, ast.Call) else exc, aliases)
-        else:
-            continue
-        if name in _EXIT_NAMES:
-            findings[name] += 1
+        loaded = isinstance(node, (ast.Name, ast.Attribute)) and isinstance(node.ctx, ast.Load)
+        lookup = isinstance(node, ast.Call) and _dotted_name(node.func, aliases) in lookups
+        if (loaded or lookup) and _dotted_name(node, aliases) in _EXIT_NAMES:
+            findings[_dotted_name(node, aliases)] += 1
     return findings
 
 

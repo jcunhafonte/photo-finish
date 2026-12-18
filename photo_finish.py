@@ -218,6 +218,10 @@ def canonical(patch): return "\n".join(x.rstrip() for x in patch.splitlines() if
 
 def passed_count(out): xs = re.findall(r'(\d+) passed', out); return int(xs[-1]) if xs else 0
 
+def bad_count(out):
+    # pytest can exit 0 after failures if candidate code forces it; trust the summary line too.
+    return sum(int(n) for n in re.findall(r'(\d+) (?:failed|errors?)\b', out))
+
 def model_failure_class(reason: str | None) -> str:
     if reason == "model timeout":
         return "timeout"
@@ -359,12 +363,12 @@ async def lane(client, idx, root, args, ctx, sources, seen, lock, rec, rnd=1, em
                 return fail("bad_edit", f"error: {type(e).__name__}: {e}", "guard_rejected")
             emit_lane("target")
             rc, out = await pytest_run(cand, args.image, args.pythonpath, args.test)
-            if rc != 0:
-                return fail(test_failure_class(rc), f"target: rc={rc}\n{out}", "target_failed")
+            if rc != 0 or bad_count(out):
+                return fail(test_failure_class(rc or 1), f"target: rc={rc}\n{out}", "target_failed")
             emit_lane("suite")
             rc, out = await pytest_run(cand, args.image, args.pythonpath, None)
-            if rc != 0:
-                return fail(test_failure_class(rc), f"full: rc={rc}\n{out}", "suite_failed")
+            if rc != 0 or bad_count(out):
+                return fail(test_failure_class(rc or 1), f"full: rc={rc}\n{out}", "suite_failed")
             n = passed_count(out)
             if n < args.min_passed:
                 return fail("wrong_fix", f"full: passed={n} < min={args.min_passed}\n{out}", "suite_failed")

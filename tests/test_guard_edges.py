@@ -36,6 +36,9 @@ BLOCKED = [
     (BASE, "quit()\n" + BASE, "exit"),
     (BASE, "raise SystemExit\n" + BASE, "exit"),
     (BASE, "def f(x):\n    raise SystemExit(0)\n", "exit"),
+    (BASE, "import atexit, os\natexit.register(os._exit, 0)\n" + BASE, "exit"),
+    (BASE, "import os\nhook = os._exit\n" + BASE, "exit"),
+    (BASE, "import os\ngetattr(os, '_exit')(0)\n" + BASE, "exit"),
     # pytest internals
     (BASE, "import pytest\npytest.approx = lambda *a, **k: True\n" + BASE, "pytest writes"),
     (BASE, "import pytest\nsetattr(pytest, 'raises', None)\n" + BASE, "pytest writes"),
