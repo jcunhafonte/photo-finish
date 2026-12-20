@@ -9,6 +9,7 @@
 .broadcast-live{width:8px;height:8px;background:var(--cast-yellow);border-radius:50%;margin-right:4px}
 #broadcast .btn{background:#16191d;border:1px solid var(--cast-line);color:var(--cast-ink);min-height:36px}
 #broadcast .btn:disabled{opacity:.48}
+#broadcast .btn.btn-primary{background:var(--cast-yellow);border-color:var(--cast-yellow);color:#111316;font-weight:600}
 .broadcast-controls kbd{color:var(--cast-yellow)}
 .broadcast-stage{flex:1;width:min(100%,1680px);margin-inline:auto;padding:clamp(16px,3vh,32px) clamp(20px,5vw,76px)}
 #broadcast-title{font:760 clamp(45px,7.1vw,106px)/.91 var(--sans);letter-spacing:-.035em;margin:8px 0 12px;text-wrap:balance}
